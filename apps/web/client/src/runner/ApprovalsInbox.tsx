@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { ProtectedFile } from '../auth/ProtectedFile';
+import { getSession } from '../auth/session';
 import type { ApprovalRow } from '../api/contracts';
 import {
   useDecideApprovalMutation,
@@ -72,12 +73,16 @@ export function ApprovalCard({
   const actionsDisabled = busy || recordedDecision !== null;
 
   const run = async (decision: string) => {
+    const runtime = getSession().config;
+    const asyncStart = runtime?.mode === 'account' && runtime.manualApprovalAsyncStart === true &&
+      decision === 'approved' && a.scope === 'execution' && !a.step_id && !!a.run_id;
     try {
       const view = await decide({
         id: a.approval_id,
         decision,
         decided_by: 'human',
         comment: comment.trim() || undefined,
+        ...(asyncStart ? {respondAsync: true} : {}),
       }).unwrap();
       setComment('');
       onDecided?.(view as { run_id?: string });

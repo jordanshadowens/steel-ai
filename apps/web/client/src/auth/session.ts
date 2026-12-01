@@ -16,6 +16,7 @@ export type RuntimeConfig =
       authMethod?: 'session-cookie' | 'cloud-session';
       manualRunIdempotency?: true;
       manualRunAsyncStart?: true;
+      manualApprovalAsyncStart?: true;
     };
 export type ShadowAuthSession = {
   authenticated: boolean;
@@ -253,6 +254,7 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
     ...(v.authMethod ? { authMethod: v.authMethod } : {}),
     ...(v.manualRunIdempotency === true ? { manualRunIdempotency: true } : {}),
     ...(v.manualRunIdempotency === true && v.manualRunAsyncStart === true ? { manualRunAsyncStart: true } : {}),
+    ...(v.manualRunIdempotency === true && v.manualApprovalAsyncStart === true ? { manualApprovalAsyncStart: true } : {}),
     firebase: {
       apiKey: v.firebase.apiKey,
       projectId: v.firebase.projectId,

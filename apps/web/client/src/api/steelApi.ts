@@ -275,12 +275,13 @@ export const steelApi = createApi({
     }),
     decideApproval: build.mutation<
       { approval: ApprovalRow; [key: string]: unknown },
-      { id: number; decision: string; decided_by?: string; comment?: string }
+      { id: number; decision: string; decided_by?: string; comment?: string; respondAsync?: boolean }
     >({
-      query: ({ id, ...body }) => ({
+      query: ({ id, respondAsync, ...body }) => ({
         url: `/approvals/${id}/decide`,
         method: 'POST',
         body,
+        ...(respondAsync ? {params: {respondAsync: '1'}} : {}),
       }),
       invalidatesTags: [
         'Approval',
