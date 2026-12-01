@@ -58,7 +58,7 @@ export function DesignerPage() {
   const {status: connections, error: connectionError} = useConnectionStatus(cloud);
   const [showArchived, setShowArchived] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => routeSearch().get('model'));
-  const [tab, setTab] = useState<Tab>('schema');
+  const [tab, setTab] = useState<Tab>(() => routeSearch().get('tab') === 'records' ? 'records' : 'schema');
   const [typeError, setTypeError] = useState<string | null>(null);
   const [schemaError, setSchemaError] = useState<string | null>(null);
   const [recordError, setRecordError] = useState<string | null>(null);

@@ -317,8 +317,7 @@ function SignIn() {
     <AccountFrame title={code ? 'Finish signing in' : 'Open your workspace'}>
       {import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging' && (
         <p>
-          Test environment. Workspaces are temporary and may reset when the
-          server restarts.
+          Staging workspace. Data may be reset during a staging refresh.
         </p>
       )}
       <form hidden={Boolean(code && busy)} onSubmit={(event) => void submit(event)}>

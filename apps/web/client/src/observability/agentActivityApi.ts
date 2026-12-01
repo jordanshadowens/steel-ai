@@ -14,14 +14,23 @@ export type AgentRun = {
   latestStep?: string;
   heartbeatAware?: boolean;
   version?: string;
+  workflowVersion?: number;
   verification?: Verification;
 };
 export type Trace = {trace_id: string; span_id: string; parent_span_id?: string};
 export type Verification = {status: string; method?: string; expected?: unknown; observed?: unknown; timestamp?: string};
+export type AgentOutcomeCheck = {
+  id: 'runtime_receipt' | 'notification_payload' | 'log_evidence' | 'memory_evidence' | 'notification_delivery';
+  status: 'confirmed' | 'failed' | 'inconclusive' | 'not_applicable';
+  reason: string;
+};
 export type MonitoredAgent = { id: string; name: string; runs: AgentRun[]; sourceAvailable?: boolean;
   nextPageToken?: string; schedule?: {state?: string; next?: string};
-  reliability?: 'schedule_overdue' | 'execution_timed_out' | 'heartbeat_expired';
-  alerts?: {code: string; severity: string; executionId?: string; count?: number}[] };
+  scheduleUnavailable?: 'access_denied' | 'job_not_found' | 'unavailable';
+  heartbeatExpirySeconds?: number;
+  reliability?: 'schedule_overdue' | 'execution_timed_out' | 'heartbeat_expired' | 'completion_checkpoint_missing';
+  alertRules?: {executionFailures: number; stepFailures: number; heartbeatExpirySeconds: number; scheduleGraceSeconds?: number};
+  alerts?: {code: string; severity: string; executionId?: string; count?: number; at?: string; reason?: string}[] };
 export type Checkpoint = {
   id: string;
   executionId?: string;
@@ -42,6 +51,7 @@ export type Checkpoint = {
   evidenceRefs?: string[];
   error?: {code: string};
 };
+export type DecisionPage = {steps: Checkpoint[]; evidence?: Checkpoint[]; evidencePartial?: boolean; nextPageToken?: string};
 type SignalStatus = 'available' | 'partial' | 'unavailable';
 type SignalCoverage = {status: SignalStatus; observed_minutes: number};
 export type GoldenSignals = {
@@ -57,22 +67,30 @@ export type GoldenSignals = {
     cpu_p95_percent: number | null; memory_p95_percent: number | null};
   errors: SignalCoverage & {error_percent: number | null; error_count: number | null; request_count: number | null};
 };
-type AgentSteps = {steps: Checkpoint[]; nextPageToken?: string; workflowRunId?: string; goldenSignals?: GoldenSignals | null};
+export type AgentStepsPage = {
+  steps: Checkpoint[]; nextPageToken?: string; workflowRunId?: string; outcomeChecks?: AgentOutcomeCheck[];
+  goldenSignals?: GoldenSignals | null;
+};
 type StepsQuery = { agentId: string; runId: string; pageToken?: string; latest?: boolean };
+export type HistorySearch = {execution?: string; status?: string; outcome?: string; version?: string;
+  severity?: string; resource?: string; from?: string; to?: string};
 const path = '/observability/agent-runs';
 const api = steelApi.injectEndpoints({
   endpoints: build => ({
-    listAgentRuns: build.query<{agents: MonitoredAgent[]}, {agent: string; pageToken: string} | void>({
+    listAgentRuns: build.query<{agents: MonitoredAgent[]}, ({agent: string; pageToken?: string} & HistorySearch) | void>({
       query: params => ({ url: path, params: params || undefined, timeout: 30000 }),
     }),
-    getAgentSteps: build.query<AgentSteps, StepsQuery>({
+    getAgentSteps: build.query<AgentStepsPage, StepsQuery>({
       query: ({agentId, runId, pageToken, latest}) => ({
         url: path + '/' + encodeURIComponent(agentId) + '/' + encodeURIComponent(runId) + '/steps',
         params: {...(pageToken && {pageToken}), ...(latest && {order:'latest'})},
         timeout: 30000,
       }),
     }),
+    getAgentDecisions: build.query<DecisionPage, {agent: string; execution?: string; pageToken?: string}>({
+      query: params => ({url:path + '/logs', params:{...params, decisions:'1'}, timeout:15000}),
+    }),
   }),
 });
 
-export const {useListAgentRunsQuery, useGetAgentStepsQuery} = api;
+export const {useListAgentRunsQuery, useGetAgentStepsQuery, useGetAgentDecisionsQuery} = api;

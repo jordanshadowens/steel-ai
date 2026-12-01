@@ -1,0 +1,155 @@
+.agent-overview {
+  --agent-surface: #172336;
+  --agent-line: #34465f;
+  --agent-muted: #b5c3d7;
+  display: grid;
+  gap: 18px;
+}
+
+.agent-overview-heading, .agent-overview-refresh, .agent-overview-attention-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.agent-overview-heading h2 { font-size: 1.35rem; line-height: 1.2; }
+.agent-overview-refresh p { font-variant-numeric: tabular-nums; }
+.agent-overview-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid #547096;
+  border-radius: 6px;
+  background: #1c2d44;
+  color: #d1e8ff;
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.agent-overview-button:hover:not(:disabled) { background: #2a3e5b; border-color: #79a0cb; }
+.agent-overview-button:disabled { opacity: .7; cursor: wait; }
+.agent-overview-message {
+  padding: 12px 14px;
+  border: 1px solid var(--agent-line);
+  border-radius: 8px;
+  background: var(--agent-surface);
+}
+.agent-overview-message[role=alert] { border-color: #8b6a35; color: #ffe4ac; }
+
+.agent-overview-attention {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #765c39;
+  border-radius: 9px;
+  background: #201e20;
+}
+.agent-overview-attention-heading { justify-content: flex-start; gap: 6px 12px; }
+.agent-overview-attention-heading h3 { font-size: .975rem; color: #ffdfa3; }
+.agent-overview-attention-heading > span { font-size: .8rem; color: #dacdbb; }
+.agent-overview-attention ul, .agent-overview-grid { list-style: none; padding: 0; margin: 0; }
+.agent-overview-attention ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.agent-overview-attention li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #47403a;
+  border-radius: 6px;
+  background: #29252a;
+}
+.agent-overview-attention li p { display: grid; gap: 3px; overflow-wrap: anywhere; font-size: .85rem; line-height: 1.25; }
+.agent-overview-attention li p span { font-size: .74rem; color: #d3c6b9; }
+.agent-overview-attention > button { margin-top: 8px; }
+
+.agent-overview-content, .agent-overview-cards { display: grid; min-width: 0; gap: 12px; }
+.agent-overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.agent-overview-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid var(--agent-line);
+  border-radius: 10px;
+  background: var(--agent-surface);
+}
+.agent-overview-card[data-tone=error] { border-color: #985d64; }
+.agent-overview-card h3 { font-size: 1rem; }
+.agent-overview-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #d7ebff;
+  text-align: start;
+  font: inherit;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.agent-overview-open:hover { color: white; text-decoration: underline; text-underline-offset: 4px; }
+.agent-overview-open span { color: #9eccf7; }
+.agent-overview-statuses { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.agent-overview-status {
+  width: fit-content;
+  padding: 3px 7px;
+  border: 1px solid #53657d;
+  border-radius: 5px;
+  color: #d9e5f4;
+  background: #233248;
+  font-size: .73rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.agent-overview-status[data-tone=positive] { color: #a9f5cc; background: #173c35; border-color: #498679; }
+.agent-overview-status[data-tone=info] { color: #bfe0ff; background: #233c58; border-color: #5a80ac; }
+.agent-overview-status[data-tone=warning] { color: #ffe1a5; background: #47381f; border-color: #927446; }
+.agent-overview-status[data-tone=error] { color: #ffd0cb; background: #542c38; border-color: #ab6e75; }
+.agent-overview-summary { color: #e0eaf8; font-size: .87rem; line-height: 1.4; overflow-wrap: anywhere; }
+.agent-overview-card dl { margin: 0; }
+.agent-overview-card dt { color: var(--agent-muted); font-size: .75rem; }
+.agent-overview-card dd { margin: 0; }
+.agent-overview-card .agent-overview-facts { display: grid; gap: 6px; margin-block-end: auto; }
+.agent-overview-facts > div { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr); gap: 6px 9px; align-items: baseline; }
+.agent-overview-facts dd { color: #e8eff9; font-size: .8rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.agent-overview-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 10px; border-top: 1px solid var(--agent-line); }
+.agent-overview-rate dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; min-height: 27px; }
+.agent-overview-rate dd strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.agent-overview-rate dd small { font-size: .72rem; white-space: nowrap; }
+.agent-overview-rate dd > span { align-self: center; color: #e1eaf6; font-size: .8rem; }
+
+@media (max-width: 1190px) {
+  .agent-overview-attention li { grid-template-columns: auto minmax(0, 1fr); }
+  .agent-overview-attention li > button { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 780px) {
+  .agent-overview-grid, .agent-overview-attention ul { grid-template-columns: minmax(0, 1fr); }
+  .agent-overview-attention li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .agent-overview-attention li > button { grid-column: auto; }
+}
+@media (max-width: 425px) {
+  .agent-overview-attention li { grid-template-columns: auto minmax(0, 1fr); }
+  .agent-overview-attention li > button { grid-column: 2; }
+}
+@media (min-width: 1050px) {
+  .agent-overview-content[data-alerts=true] { grid-template-columns: minmax(235px, .84fr) minmax(0, 2.55fr); align-items: start; }
+  .agent-overview-attention ul { grid-template-columns: minmax(0, 1fr); }
+  .agent-overview-attention li { grid-template-columns: auto minmax(0, 1fr); }
+  .agent-overview-attention li > button { grid-column: 2; justify-self: start; }
+}

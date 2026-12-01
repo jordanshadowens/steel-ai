@@ -18,6 +18,7 @@ vi.mock('../api/steelApi', () => ({
   }),
 }));
 vi.mock('./HistoryPanel', () => ({ HistoryPanel: () => <p>History sidebar</p> }));
+vi.mock('./WorkspaceAgentSchedule', () => ({ WorkspaceAgentSchedule: () => <p>Agent schedule</p> }));
 vi.mock('./ApprovalsInbox', () => ({ ApprovalsInbox: () => <p>Approvals inbox</p> }));
 vi.mock('./DocumentsPanel', () => ({ DocumentsPanel: () => <p>Documents panel</p> }));
 

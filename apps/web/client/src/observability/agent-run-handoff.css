@@ -1,0 +1,22 @@
+.agent-run-handoff { min-width: 0; }
+.agent-run-handoff summary { width: fit-content; color: #b8ddff; font-size: .85rem; cursor: pointer; }
+.agent-run-handoff-preview { display: grid; gap: 6px; margin-block-start: 9px; }
+.agent-run-handoff textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 7rem;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 9px 10px;
+  border: 1px solid #547096;
+  border-radius: 6px;
+  background: #0e1828;
+  color: #edf4ff;
+  font: .82rem / 1.55 ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.agent-run-handoff textarea:focus-visible { outline: 2px solid #b8ddff; outline-offset: 3px; }
+.agent-run-handoff-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.agent-run-handoff-actions button { min-height: 36px; padding: 7px 12px; font-size: .8rem; }
+.agent-run-handoff-actions span { color: #c2d7ee; font-size: .8rem; }

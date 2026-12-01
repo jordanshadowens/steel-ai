@@ -87,13 +87,6 @@
 .run-summary > div { display: grid; align-content: start; min-width: 0; gap: 4px; padding: 11px; background: #162236; border: 1px solid #344660; border-radius: 8px; }
 .run-summary strong { font-size: clamp(14px, 2vw, 19px); font-variant-numeric: tabular-nums; }
 .run-summary small { font-size: 11px; }
-.golden-signals { display: grid; gap: 8px; min-width: 0; }
-.golden-signals h3, .golden-signals h4, .golden-signals p, .golden-signals dl, .golden-signals dd { margin: 0; }
-.golden-signals-context { display: flex; flex-wrap: wrap; gap: 4px 16px; overflow-wrap: anywhere; }
-.golden-signals-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin: 0; }
-.golden-signals-grid dl { display: grid; gap: 6px; }
-.golden-signals-grid dt, .golden-signals-grid small { color: #b5c3d7; }
-.golden-signals-grid dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .run-explorer-heading { align-items: center; margin-bottom: 8px; }
 .run-explorer-filters { padding: 10px; border: 1px solid #344660; border-radius: 8px; background: #162236; gap: 8px 12px; }
 .run-explorer-filters label:has(input:not([type=checkbox])) { flex: 1 1 150px; }
@@ -196,18 +189,50 @@
 
 .obs-toolbar { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-block: 12px; }
 .obs-toolbar > :is(h2,h3) { margin-inline-end: auto; }
-.obs-nav { align-items: center; border-block-end: 1px solid #334763; padding-block-end: 12px; }
-.obs-nav .run-link[aria-pressed=true] { background: #314d6f; color: white; }
+.obs-header { display: grid; gap: 12px; margin-bottom: 18px; }
+.obs-header h1 { font-size: clamp(1.5rem, 2vw + .35rem, 2.15rem); line-height: 1.12; }
+.obs-nav { display: flex; flex-wrap: wrap; gap: 4px 6px; border-block-end: 1px solid #334763; }
+.operations .obs-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 6px 6px 0 0;
+  border-block-end: 2px solid transparent;
+  color: #c7d6e9;
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.operations .obs-nav a:hover { background: #202e42; color: #f4f7fc; }
+.operations .obs-nav a[aria-current=page] { background: #20344d; border-block-end-color: #8fc9ff; color: #eef7ff; }
+.operations .obs-nav a:focus-visible { outline: 2px solid #b8ddff; outline-offset: -2px; }
 .obs-execution { display: grid; gap: 12px; min-width: 0; }
+.workspace-agents { margin-block: 18px; }
+.workspace-agent-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.workspace-agent-actions .run-link { margin: 0; }
+.run-log-storage { display: grid; gap: 5px; padding: 12px 14px; border: 1px solid #334763; border-radius: 8px; }
+.run-log-storage :is(h3, p) { margin: 0; }
+.run-log-storage h3 { font-size: .95rem; }
 .obs-note { color: #b5c3d7; font-size: .85rem; }
 .obs-execution .run-table { table-layout: auto; min-width: 700px; }
-.obs-execution .run-table :is(td, th) { vertical-align: top; overflow-wrap: anywhere; white-space: normal; }
+.obs-execution .run-table :is(td, th) { vertical-align: top; white-space: normal; }
 .obs-execution .run-table th[scope=row] { text-align: start; }
-.obs-execution .run-table td code { white-space: normal; }
-.obs-timeline .run-table { min-width: 920px; }
-.obs-timeline .run-table td:nth-child(8) { min-width: 18rem; }
+.obs-execution .run-table :is(td code, .run-row-button) { white-space: normal; overflow-wrap: anywhere; }
+.obs-execution .run-table time { white-space: nowrap; }
+.obs-timeline .run-table { min-width: 960px; }
+.obs-timeline .run-table > thead th:nth-child(2) { min-width: 10rem; }
+.obs-timeline .run-table > thead th:nth-child(8) { min-width: 16rem; }
 .obs-values { width: 100%; border-collapse: collapse; }
-.obs-values :is(td,th) { padding: 6px 8px; vertical-align: top; border: 1px solid #334763; text-align: start; }
+.obs-values :is(td,th) { padding: 6px 8px; vertical-align: top; border: 1px solid #334763; text-align: start; overflow-wrap: anywhere; }
 .obs-values th { color: #c8def7; }
 .obs-evidence td > details { margin-block-start: 8px; }
 .obs-evidence pre { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.golden-signals { display: grid; gap: 8px; min-width: 0; }
+.golden-signals h3, .golden-signals h4, .golden-signals p, .golden-signals dl, .golden-signals dd { margin: 0; }
+.golden-signals-context { display: flex; flex-wrap: wrap; gap: 4px 16px; overflow-wrap: anywhere; }
+.golden-signals-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin: 0; }
+.golden-signals-grid dl { display: grid; gap: 6px; }
+.golden-signals-grid dt, .golden-signals-grid small { color: #b5c3d7; }
+.golden-signals-grid dd { font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,68 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { WorkspaceAgent, WorkspaceSchedule } from '../api/workspaceAgentsApi';
+import { WorkspaceAgentSchedule } from './WorkspaceAgentSchedule';
+
+const mocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), setState: vi.fn() }));
+vi.mock('../api/workspaceAgentsApi', async (original) => ({
+  ...await original<typeof import('../api/workspaceAgentsApi')>(),
+  useListWorkspaceAgentsQuery: mocks.list,
+  useSaveWorkspaceScheduleMutation: () => [mocks.save, { isLoading: false }],
+  useSetWorkspaceScheduleStateMutation: () => [mocks.setState, { isLoading: false }],
+}));
+
+const schedule: WorkspaceSchedule = {
+  version: 3, cadence: 'weekly', local_time: '09:00', time_zone: 'America/New_York', weekdays: [1, 5],
+  enabled: false, revision: 1, acknowledged_revision: 0,
+};
+const base: WorkspaceAgent = {
+  workflow_id: 'health-check', name: 'Health Check', version: 3, connection_status: 'awaiting_connection',
+  schedule: null, latest_run: null,
+};
+
+function publish(record: WorkspaceAgent) {
+  mocks.list.mockReturnValue({ currentData: { agents: [record], next_cursor: null }, refetch: vi.fn() });
+}
+
+beforeEach(() => { vi.clearAllMocks(); publish(base); });
+afterEach(cleanup);
+
+it('saves a weekly schedule as paused and sends separate start and stop commands with the current revision', async () => {
+  mocks.save.mockReturnValue({ unwrap: async () => ({ agent: { ...base, schedule } }) });
+  mocks.setState
+    .mockReturnValueOnce({ unwrap: async () => ({ agent: { ...base, schedule: { ...schedule, enabled: true, revision: 2 } } }) })
+    .mockReturnValueOnce({ unwrap: async () => ({ agent: { ...base, schedule: { ...schedule, revision: 3 } } }) });
+  render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} />);
+  expect(screen.getByText('Awaiting runner connection')).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText('Frequency'), { target: { value: 'weekly' } });
+  fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/New_York' } });
+  fireEvent.click(screen.getByLabelText('Fri'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save schedule' }));
+
+  expect(mocks.save).toHaveBeenCalledWith({ workflowId: base.workflow_id, revision: 0, config: {
+    version: 3, cadence: 'weekly', local_time: '09:00', time_zone: 'America/New_York', weekdays: [1, 5],
+  } });
+  expect(mocks.setState).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole('button', { name: 'Start schedule' }));
+  expect(mocks.setState).toHaveBeenCalledWith({ workflowId: base.workflow_id, action: 'start', revision: 1 });
+  fireEvent.click(await screen.findByRole('button', { name: 'Stop schedule' }));
+  expect(mocks.setState).toHaveBeenCalledWith({ workflowId: base.workflow_id, action: 'stop', revision: 2 });
+  expect(await screen.findByText('Schedule paused.')).toBeTruthy();
+});
+
+it('preserves an edited draft when a newer revision is fetched and explains the last skipped occurrence', () => {
+  publish({ ...base, schedule });
+  const page = render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} />);
+  fireEvent.change(screen.getByLabelText('Local time'), { target: { value: '10:00' } });
+  publish({ ...base, schedule: { ...schedule, revision: 2, last_dispatch: {
+    status: 'skipped', due_at: '2026-11-26T14:00:00Z', reason: 'missed_while_offline',
+  } } });
+  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} />);
+
+  expect(screen.getByText('The runner was offline when this run was due.')).toBeTruthy();
+  expect((screen.getByLabelText('Local time') as HTMLInputElement).value).toBe('10:00');
+  expect((screen.getByRole('button', { name: 'Save schedule' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Reload schedule' }));
+  expect((screen.getByLabelText('Local time') as HTMLInputElement).value).toBe('09:00');
+});

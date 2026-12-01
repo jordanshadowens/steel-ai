@@ -16,6 +16,7 @@ import { ResultsView, fmtValue } from './ResultsView';
 import { DocumentsPanel } from './DocumentsPanel';
 import { ApprovalsInbox } from './ApprovalsInbox';
 import { HistoryPanel } from './HistoryPanel';
+import { WorkspaceAgentSchedule } from './WorkspaceAgentSchedule';
 import './runner.css';
 
 // Guided sequence: select → inputs → review → execution → results →
@@ -230,6 +231,10 @@ export function RunnerPage() {
           </>
         )}
       </section>
+
+      {import.meta.env.VITE_STEEL_CLOUD === '1' && def && effectiveVersion && !viewingRunId && (
+        <WorkspaceAgentSchedule key={workflowId} workflowId={workflowId} version={effectiveVersion} />
+      )}
 
       {def && !viewingRunId && (
         <section aria-label="Project inputs" className="section-card">
