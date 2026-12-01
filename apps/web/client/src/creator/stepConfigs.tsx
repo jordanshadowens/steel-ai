@@ -467,6 +467,7 @@ export function DatabaseConfig({
     project_id_from?: { from?: string };
     limit?: number;
     designer?: DesignerScope;
+    retry_on_busy?: boolean;
   };
   const ws = useGetDesignerWorkspaceQuery(undefined);
   const designerTypes = ws.data?.types ?? [];
@@ -489,6 +490,7 @@ export function DatabaseConfig({
       const c = { ...(t.config ?? {}) } as Record<string, unknown>;
       if (next === null) {
         delete c.designer;
+        delete c.retry_on_busy;
         if (typeof c.table !== 'string') {
           c.table = PROJECT_TABLES[0];
         }
@@ -584,6 +586,14 @@ export function DatabaseConfig({
             }
             onChange={(v) => patchScope({ type: v, filters: [] })}
           />
+          <label className="status-line">
+            <input
+              type="checkbox"
+              checked={cfg.retry_on_busy === true}
+              onChange={(e) => patchCfg(edit, step.step_id, bodyOf, { retry_on_busy: e.target.checked })}
+            />{' '}
+            Retry once if the database is busy
+          </label>
           {(scope.filters ?? []).map((f, i) => (
             <div key={i} className="map-row">
               <select

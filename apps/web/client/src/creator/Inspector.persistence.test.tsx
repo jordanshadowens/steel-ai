@@ -151,6 +151,27 @@ it('uses the shared configuration layout and routing controls for every step typ
   }
 });
 
+it('stores busy-read retry only for the Designer lookup scope', () => {
+  const store = configureStore({reducer: {workflowEditor: workflowEditorReducer}});
+  store.dispatch(openDefinition({workflowId: 'lookup', version: null, definition: {
+    workflow_id: 'lookup', inputs: [], steps: [{step_id: 'lookup-step', type: 'database_retrieval',
+      config: defaultConfig('database_retrieval'), on_success: 'end'}],
+  }}));
+  store.dispatch(selectStep('lookup-step'));
+  render(<Provider store={store}><Inspector bodySel={null} setBodySel={() => {}} /></Provider>);
+  const label = 'Retry once if the database is busy';
+  expect(screen.queryByLabelText(label)).toBeNull();
+  fireEvent.click(screen.getByRole('radio', {name: 'Designer records'}));
+  const retry = screen.getByRole('checkbox', {name: label}) as HTMLInputElement;
+  expect(retry.checked).toBe(false);
+  fireEvent.click(retry);
+  const config = () => store.getState().workflowEditor.draft?.steps?.[0]?.config;
+  expect(config()).toMatchObject({designer: {type: 'project'}, retry_on_busy: true});
+  fireEvent.click(screen.getByRole('radio', {name: 'Project table'}));
+  expect(screen.queryByLabelText(label)).toBeNull();
+  expect(config()?.retry_on_busy).toBeUndefined();
+});
+
 it('retains all Creator checkbox values and calculation modes after leaving and returning', async () => {
   const store = configureStore({
     reducer: { workflowEditor: workflowEditorReducer },
