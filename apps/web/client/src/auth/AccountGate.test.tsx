@@ -200,6 +200,36 @@ it('reuses the verified email sign-in when workspace provisioning is retryable',
   expect(getSession().idToken).toBeUndefined();
 });
 
+it('reopens the workspace after repeated unavailability without redeeming the email link twice', async () => {
+  const email = 'alice@example.invalid';
+  localStorage.setItem('steel.account.pending-email.v1', email);
+  window.history.replaceState(null, '', '/app/?mode=signIn&oobCode=one-time-test-code');
+  const redeem = vi.fn(() => response({ idToken: 'synthetic-token', localId: 'alice', email }));
+  const open = vi.fn()
+    .mockReturnValueOnce(new Response(null, { status: 503, headers: { 'Retry-After': '1' } }))
+    .mockReturnValueOnce(new Response(JSON.stringify({ error: 'The workspace is temporarily unavailable.' }), { status: 503 }))
+    .mockReturnValueOnce(response({ uid: 'alice', email, expiresAt: Date.now() + 60_000 }));
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === workspaceApiPath('/api/runtime-config')) return response({ ...config, authMethod: 'cloud-session' });
+    if (url.startsWith('https://identitytoolkit.googleapis.com/')) return redeem();
+    expect(url).toBe(workspaceApiPath('/api/session'));
+    expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer synthetic-token');
+    return open();
+  }));
+
+  render(<AccountGate><div>Private Creator</div></AccountGate>);
+  const retry = await screen.findByRole('button', { name: 'Retry opening workspace' }, { timeout: 3_000 });
+  expect(screen.getByRole('status').textContent).toContain('The workspace is temporarily unavailable.');
+  fireEvent.click(retry);
+
+  expect(await screen.findByText('Private Creator')).toBeTruthy();
+  expect(redeem).toHaveBeenCalledOnce();
+  expect(open).toHaveBeenCalledTimes(3);
+  expect(getSession().cookieAuthenticated).toBe(true);
+  expect(getSession().idToken).toBeUndefined();
+});
+
 it('shares the established Cloud session without broadcasting the Firebase token', async () => {
   localStorage.setItem('steel.account.pending-email.v1', 'alice@example.invalid');
   localStorage.setItem('steel.account.pending-handoff.v1', 'test-handoff');

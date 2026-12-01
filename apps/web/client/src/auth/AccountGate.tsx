@@ -143,28 +143,41 @@ export async function accountIdentity(
   }
   return result;
 }
-export async function authorizeAccount(value: {
+type VerifiedAccount = {
   idToken: string;
   localId: string;
   email: string;
   expiresIn?: string;
-}) {
+};
+
+class WorkspaceOpeningError extends Error {}
+
+const retryableWorkspaceStatus = (status: number) => [502, 503, 504].includes(status);
+
+export async function authorizeAccount(value: VerifiedAccount) {
   const epoch = getSession().epoch;
   if (!value.idToken || !value.localId || !value.email) {
     throw new Error('Sign-in response was incomplete. Request a fresh link.');
   }
   const config = getSession().config;
   if (config?.mode === 'account' && config.authMethod === 'cloud-session') {
-    const open = () => fetch(workspaceApiPath('/api/session'), {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${value.idToken}`, 'X-Steel-CSRF': '1' },
-      credentials: 'same-origin',
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.timeout(55_000),
-    });
+    async function open() {
+      try {
+        return await fetch(workspaceApiPath('/api/session'), {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${value.idToken}`, 'X-Steel-CSRF': '1' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.timeout(55_000),
+        });
+      } catch {
+        if (!sessionIsCurrent(epoch)) throw new Error('The session changed. Sign in again.');
+        throw new WorkspaceOpeningError('Could not reach your workspace. Try opening it again.');
+      }
+    }
     let established = await open();
-    if (established.status === 503) {
+    if (retryableWorkspaceStatus(established.status)) {
       const retryAfter = Number(established.headers.get('retry-after') ?? 2);
       await established.body?.cancel();
       await new Promise(resolve => setTimeout(resolve, (Number.isFinite(retryAfter) ? Math.max(1, Math.min(5, retryAfter)) : 2) * 1000));
@@ -173,7 +186,9 @@ export async function authorizeAccount(value: {
     }
     if (!established.ok) {
       const failure = await established.json().catch(() => ({}));
-      throw new Error(typeof failure.error === 'string' ? failure.error : 'Unable to open your workspace. Try signing in again.');
+      const reason = typeof failure.error === 'string' ? failure.error : 'Unable to open your workspace. Try again.';
+      if (retryableWorkspaceStatus(established.status) && sessionIsCurrent(epoch)) throw new WorkspaceOpeningError(reason);
+      throw new Error(reason);
     }
     const account = await established.json();
     if (!sessionIsCurrent(epoch) || account.uid !== value.localId || account.email !== value.email) {
@@ -214,7 +229,9 @@ function SignIn() {
   const [handoffId] = useState(() => (savedEmail ? pendingHandoff() : null));
   const [email, setEmail] = useState(savedEmail);
   const [busy, setBusy] = useState(false);
+  const [retryOpening, setRetryOpening] = useState(false);
   const autoAttempted = useRef(false);
+  const verifiedSignIn = useRef<{ account: VerifiedAccount; email: string; code: string; epoch: number } | null>(null);
   const handoff = useRef<BroadcastChannel | null>(null);
   useEffect(() => () => handoff.current?.close(), []);
   const [message, setMessage] = useState(
@@ -223,13 +240,19 @@ function SignIn() {
   const finishSignIn = useCallback(async (email: string, oobCode: string) => {
     setBusy(true);
     setMessage('Signing in…');
+    const epoch = getSession().epoch;
     try {
-      const result = await accountIdentity('signInWithEmailLink', {
+      const previous = verifiedSignIn.current;
+      const result: VerifiedAccount = previous?.epoch === epoch && previous.email === email && previous.code === oobCode ?
+        previous.account : await accountIdentity('signInWithEmailLink', {
         email,
         oobCode,
         returnSecureToken: true,
       });
+      verifiedSignIn.current = { account: result, email, code: oobCode, epoch };
       await authorizeAccount(result);
+      verifiedSignIn.current = null;
+      setRetryOpening(false);
       if (handoffId && result.email.toLowerCase() === savedEmail) {
         const channel = handoffChannel(handoffId);
         try {
@@ -246,6 +269,9 @@ function SignIn() {
       }
       setCode(null);
     } catch (error) {
+      const retry = error instanceof WorkspaceOpeningError && sessionIsCurrent(epoch);
+      if (!retry) verifiedSignIn.current = null;
+      setRetryOpening(retry);
       setMessage(error instanceof Error ? error.message : 'Unable to sign in.');
     } finally {
       setBusy(false);
@@ -359,15 +385,15 @@ function SignIn() {
           autoComplete="email"
           required
           value={email}
-          disabled={busy}
+          disabled={busy || retryOpening}
           onChange={(event) => setEmail(event.target.value)}
         />
         <button className="btn btn-primary" disabled={busy} type="submit">
           {busy
             ? 'Working…'
-            : code
-              ? 'Confirm email and sign in'
-              : 'Send sign-in link'}
+            : retryOpening
+              ? 'Retry opening workspace'
+              : code ? 'Confirm email and sign in' : 'Send sign-in link'}
         </button>
       </form>
       <p role="status">{message}</p>
@@ -376,6 +402,8 @@ function SignIn() {
           className="btn"
           disabled={busy}
           onClick={() => {
+            verifiedSignIn.current = null;
+            setRetryOpening(false);
             setCode(null);
             setMessage('Request a fresh sign-in link.');
           }}
