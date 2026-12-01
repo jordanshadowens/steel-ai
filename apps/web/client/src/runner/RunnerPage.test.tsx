@@ -140,3 +140,40 @@ test('retries the same reviewed submission after a lost response', async () => {
   fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
   expect(startRun.mock.calls[2][0].idempotencyKey).not.toBe(first.idempotencyKey);
 });
+
+test('monitors a hosted run as soon as asynchronous start returns its identifier', async () => {
+  const workflowId = 'long-review';
+  const runId = 'long-review-run';
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ workflow: workflowId }));
+  vi.mocked(useListWorkflowsQuery).mockReturnValue({
+    data: { workflows: [{ workflow_id: workflowId, name: 'Long review', status: 'published' }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useListWorkflowsQuery>);
+  vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
+    data: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
+      definition: { workflow_id: workflowId, inputs: [], steps: [] } }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useGetWorkflowVersionsQuery>);
+  const payload = { run: { run_id: runId, workflow_id: workflowId, version: 1,
+    status: 'running', current_step: 'gather' } };
+  vi.mocked(useGetRunQuery).mockImplementation((id) => (id === runId ? {
+    data: payload, currentData: payload, refetch: vi.fn(),
+  } : {}) as ReturnType<typeof useGetRunQuery>);
+  startRun.mockReset();
+  startRun.mockImplementation(() => ({ unwrap: async () => ({ run_id: runId, status: 'running' }) }));
+
+  const view = render(<RunnerPage idempotentStarts asyncStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByText('Running · gather');
+  expect(startRun).toHaveBeenCalledWith({ workflow_id: workflowId, version: 1, inputs: {},
+    idempotencyKey: expect.any(String), respondAsync: true });
+  expect(useGetRunQuery).toHaveBeenCalledWith(runId, expect.objectContaining({ pollingInterval: 2000 }));
+
+  view.unmount();
+  vi.mocked(useGetRunQuery).mockClear();
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ run: runId }));
+  render(<RunnerPage idempotentStarts asyncStarts />);
+  expect(screen.getByText('Running · gather')).toBeTruthy();
+  expect(useGetRunQuery).toHaveBeenCalledWith(runId, expect.objectContaining({ pollingInterval: 2000 }));
+});

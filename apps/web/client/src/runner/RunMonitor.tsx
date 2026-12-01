@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGetRunQuery } from '../api/steelApi';
 import { isTerminalRun, runStatusLabel } from '../api/runStatus';
 import { ApprovalsInbox } from './ApprovalsInbox';
 
-const POLL_CAP = 120;
+const INITIAL_INTERVAL_MS = 2_000;
+const ACTIVE_INTERVAL_MS = 15_000;
+const INITIAL_WINDOW_MS = 30_000;
 
 // Live execution view. Polls only while the run is active, stops on terminal
 // states and unmount, and never invents progress for unknown branches.
@@ -15,20 +17,19 @@ export function RunMonitor({
   onTerminal: (runId: string) => void;
 }) {
   const [done, setDone] = useState(false);
-  const [timedOut, setTimedOut] = useState(false);
-  const polls = useRef(0);
+  const [pollInterval, setPollInterval] = useState(INITIAL_INTERVAL_MS);
   const query = useGetRunQuery(runId, {
-    pollingInterval: done || timedOut ? 0 : 2000,
+    pollingInterval: done ? 0 : pollInterval,
     skipPollingIfUnfocused: true,
   });
   const run = query.data?.run;
 
   useEffect(() => {
-    polls.current += 1;
-    if (polls.current > POLL_CAP) {
-      setTimedOut(true);
-      return;
-    }
+    const timer = setTimeout(() => setPollInterval(ACTIVE_INTERVAL_MS), INITIAL_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     if (run && isTerminalRun(run.status) && !done) {
       setDone(true);
       onTerminal(runId);
@@ -50,14 +51,6 @@ export function RunMonitor({
   }
   if (!run) {
     return null;
-  }
-  if (timedOut) {
-    return (
-      <p className="status-line status-warn">
-        Monitoring timed out; the run continues on the server — open it from
-        history.
-      </p>
-    );
   }
   const waiting =
     run.status === 'waiting_approval' ||

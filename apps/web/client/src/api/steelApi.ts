@@ -243,11 +243,13 @@ export const steelApi = createApi({
         version?: number;
         inputs?: Record<string, unknown>;
         idempotencyKey?: string;
+        respondAsync?: boolean;
       }
     >({
-      query: ({idempotencyKey, ...body}) => ({
+      query: ({idempotencyKey, respondAsync, ...body}) => ({
         url: '/runs', method: 'POST', body,
         ...(idempotencyKey ? {headers: {'Idempotency-Key': idempotencyKey}} : {}),
+        ...(respondAsync ? {params: {respondAsync: '1'}} : {}),
       }),
       invalidatesTags: ['Run', 'Approval'],
     }),

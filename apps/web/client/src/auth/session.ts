@@ -15,6 +15,7 @@ export type RuntimeConfig =
       emailLinkContinueUrl?: string;
       authMethod?: 'session-cookie' | 'cloud-session';
       manualRunIdempotency?: true;
+      manualRunAsyncStart?: true;
     };
 export type ShadowAuthSession = {
   authenticated: boolean;
@@ -251,6 +252,7 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
     mode: 'account',
     ...(v.authMethod ? { authMethod: v.authMethod } : {}),
     ...(v.manualRunIdempotency === true ? { manualRunIdempotency: true } : {}),
+    ...(v.manualRunIdempotency === true && v.manualRunAsyncStart === true ? { manualRunAsyncStart: true } : {}),
     firebase: {
       apiKey: v.firebase.apiKey,
       projectId: v.firebase.projectId,

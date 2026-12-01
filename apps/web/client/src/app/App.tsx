@@ -159,7 +159,8 @@ function WorkspaceApp({ route }: { route: Route }) {
             {page === 'creator' && (billing.isLoading ? <p className="page-pad" role="status">Preparing your workspace…</p> : <CreatorPage />)}
             <Suspense fallback={<p role="status">Loading page...</p>}>
               {page === 'runner' && <RunnerPage platformObservability={platformObservability}
-                idempotentStarts={session.config?.mode === 'account' && session.config.manualRunIdempotency === true} />}
+                idempotentStarts={session.config?.mode === 'account' && session.config.manualRunIdempotency === true}
+                asyncStarts={session.config?.mode === 'account' && session.config.manualRunAsyncStart === true} />}
               {page === 'designer' && <DesignerPage />}
               {page === 'observability' && (
                 platformObservability ? <Observability /> :

@@ -1,5 +1,6 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import type { UnknownAction } from '@reduxjs/toolkit';
+import { setupListeners } from '@reduxjs/toolkit/query';
 import { steelApi } from '../api/steelApi';
 import { workflowEditorReducer } from './workflowEditor';
 import { workflowAssistReducer } from './workflowAssist';
@@ -37,6 +38,7 @@ export const store = configureStore({
   reducer: workspaceRootReducer,
   middleware: (getDefault) => getDefault().concat(steelApi.middleware),
 });
+setupListeners(store.dispatch);
 
 let previousWorkflow = store.getState().workflowEditor;
 store.subscribe(() => {

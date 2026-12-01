@@ -24,8 +24,8 @@ type ReviewedRun = { workflow_id: string; version: number; inputs: Record<string
 // Guided sequence: select → inputs → review → execution → results →
 // document, with history and approvals alongside. Reusing inputs opens a
 // new review and requires the user to start execution.
-export function RunnerPage({ platformObservability = true, idempotentStarts = false }:
-  { platformObservability?: boolean; idempotentStarts?: boolean }) {
+export function RunnerPage({ platformObservability = true, idempotentStarts = false, asyncStarts = false }:
+  { platformObservability?: boolean; idempotentStarts?: boolean; asyncStarts?: boolean }) {
   const [workflowId, setWorkflowId] = useState(() => routeSearch().get('workflow') ?? '');
   const [version, setVersion] = useState<number | null>(() => {
     const value = Number(routeSearch().get('version'));
@@ -107,7 +107,10 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     setRunError(null);
     try {
       if (idempotentStarts) attempt.key ??= crypto.randomUUID();
-      const view = await createRun({...submitted, ...(attempt.key ? {idempotencyKey: attempt.key} : {})}).unwrap();
+      const view = await createRun({...submitted,
+        ...(attempt.key ? {idempotencyKey: attempt.key} : {}),
+        ...(attempt.key && asyncStarts ? {respondAsync: true} : {}),
+      }).unwrap();
       setRunId(view.run_id);
       setVisited((view as { visited?: string[] }).visited ?? []);
       setViewStatus(view.status);
@@ -385,7 +388,7 @@ function ViewingRun({ run, onPrepare }: {
   onPrepare: (run: RunRow, values: Record<string, unknown>) => void;
 }) {
   if (!isTerminalRun(run.status)) {
-    return <RunMonitor runId={run.run_id} onTerminal={() => {}} />;
+    return <RunMonitor key={run.run_id} runId={run.run_id} onTerminal={() => {}} />;
   }
   const inputs = savedInputs(run);
   return (
