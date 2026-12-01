@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { navigate, routeSearch } from '../app/router';
+import type { WorkflowDefinition } from '../api/contracts';
 import { useGetRunQuery, useGetWorkflowVersionsQuery, useListWorkflowsQuery } from '../api/steelApi';
+import { acceptCookieAccount, configureRuntime, endAccount } from '../auth/session';
 import { RunnerPage } from './RunnerPage';
 
 const listWorkspaceAgents = vi.hoisted(() => vi.fn());
@@ -43,7 +45,10 @@ vi.mock('./RunnerLogs', () => ({ RunnerLogs: () => <p>Detailed run logs</p> }));
 const originalUrl = location.href;
 afterEach(() => {
   cleanup();
+  endAccount();
+  sessionStorage.clear();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   history.replaceState(history.state, '', originalUrl);
 });
 
@@ -90,7 +95,7 @@ test('opens the latest scheduled execution in Runner for a BASIC account', () =>
     refetch: vi.fn(),
   } as ReturnType<typeof useListWorkflowsQuery>);
   vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
-    data: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
+    currentData: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
       definition: { workflow_id: workflowId, name: 'Scheduled review', inputs: [], steps: [] } }] },
     refetch: vi.fn(),
   } as ReturnType<typeof useGetWorkflowVersionsQuery>);
@@ -113,7 +118,7 @@ test('opens the latest scheduled execution in Runner for a BASIC account', () =>
   expect(screen.queryByText('Detailed run logs')).toBeNull();
 });
 
-test('retries the same reviewed submission after a lost response', async () => {
+test('retries the same reviewed submission and consumes the review after acknowledgment', async () => {
   const workflowId = 'manual-review';
   const published = (version: number) => ({ workflow_id: workflowId, version, status: 'published',
     definition: { workflow_id: workflowId, inputs: [], steps: [] } });
@@ -123,7 +128,7 @@ test('retries the same reviewed submission after a lost response', async () => {
     refetch: vi.fn(),
   } as ReturnType<typeof useListWorkflowsQuery>);
   vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
-    data: { versions: [published(1)] }, refetch: vi.fn(),
+    currentData: { versions: [published(1)] }, refetch: vi.fn(),
   } as ReturnType<typeof useGetWorkflowVersionsQuery>);
   const payload = { run: { run_id: 'own-run', workflow_id: workflowId, version: 1, status: 'pending_approval' } };
   vi.mocked(useGetRunQuery).mockImplementation((id) => (id === 'own-run' ? {
@@ -133,7 +138,7 @@ test('retries the same reviewed submission after a lost response', async () => {
   startRun.mockImplementationOnce(() => ({unwrap: async () => {throw new Error('Connection interrupted.');}}));
   startRun.mockImplementation(() => ({unwrap: async () => ({run_id: 'own-run', status: 'pending_approval'})}));
 
-  const {rerender} = render(<RunnerPage idempotentStarts />);
+  const {rerender, unmount} = render(<RunnerPage idempotentStarts />);
   fireEvent.click(screen.getByRole('button', {name: 'Review inputs'}));
   fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
   await screen.findByRole('alert');
@@ -141,17 +146,141 @@ test('retries the same reviewed submission after a lost response', async () => {
   expect(first).toEqual({workflow_id: workflowId, version: 1, inputs: {}, idempotencyKey: expect.any(String)});
 
   vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
-    data: { versions: [published(2), published(1)] }, refetch: vi.fn(),
+    currentData: { versions: [published(2), published(1)] }, refetch: vi.fn(),
   } as ReturnType<typeof useGetWorkflowVersionsQuery>);
   rerender(<RunnerPage idempotentStarts />);
-  fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Retry start'}));
   await screen.findByRole('button', { name: 'Approve own-run' });
   expect(screen.getAllByRole('button', { name: 'Approve own-run' })).toHaveLength(1);
   expect(screen.getByText('Workspace approvals').getAttribute('data-excluded-run')).toBe('own-run');
   expect(startRun.mock.calls[1][0]).toEqual(first);
+  expect(screen.queryByRole('button', { name: 'Start run' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Retry start' })).toBeNull();
+  expect(location.hash).toBe('#/runner?run=own-run');
 
+  fireEvent.click(screen.getByRole('button', {name: 'Review inputs'}));
   fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
   expect(startRun.mock.calls[2][0].idempotencyKey).not.toBe(first.idempotencyKey);
+  await screen.findByRole('button', { name: 'Approve own-run' });
+  unmount();
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams(location.hash.split('?')[1]));
+  render(<RunnerPage idempotentStarts />);
+  expect(screen.getByRole('heading', { name: workflowId })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Approve own-run' })).toBeTruthy();
+  expect(startRun).toHaveBeenCalledTimes(3);
+});
+
+function signInRunner(sessionRef: string) {
+  configureRuntime({ mode: 'account', authMethod: 'cloud-session',
+    firebase: { apiKey: 'public-fixture', projectId: 'fixture', authDomain: 'fixture.firebaseapp.com' },
+  });
+  acceptCookieAccount({ sessionRef, expiresAt: Date.now() + 60_000 });
+}
+
+function lostStart(workflowId: string, inputs: WorkflowDefinition['inputs'] = []) {
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ workflow: workflowId }));
+  vi.mocked(useListWorkflowsQuery).mockReturnValue({
+    data: { workflows: [{ workflow_id: workflowId, name: 'Pending workflow', status: 'published' }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useListWorkflowsQuery>);
+  vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
+    currentData: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
+      definition: { workflow_id: workflowId, inputs, steps: [] } }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useGetWorkflowVersionsQuery>);
+  vi.mocked(useGetRunQuery).mockImplementation(id => {
+    const payload = { run: { run_id: id, workflow_id: workflowId, version: 1, status: 'pending_approval' } };
+    return (id === 'previous-run' ? { data: payload, currentData: payload, refetch: vi.fn() } : {}) as ReturnType<typeof useGetRunQuery>;
+  });
+  startRun.mockReset();
+  startRun.mockImplementationOnce(() => ({ unwrap: async () => { throw new Error('Connection interrupted.'); } }));
+  startRun.mockImplementation(() => ({ unwrap: async () => ({ run_id: 'previous-run', status: 'pending_approval' }) }));
+}
+
+test('restores an empty-input start in the same session and reuses the exact key after reload', async () => {
+  signInRunner('original-browser-session');
+  lostStart('gcp-operations-review');
+  const view = render(<RunnerPage idempotentStarts asyncStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByText('Connection interrupted.');
+  const original = startRun.mock.calls[0][0];
+  view.unmount();
+
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams());
+  const priorRuntime = render(<RunnerPage />);
+  expect(screen.queryByRole('button', { name: 'Retry previous start' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Find previous run' })).toBeTruthy();
+  expect(startRun).toHaveBeenCalledOnce();
+  priorRuntime.unmount();
+
+  render(<RunnerPage idempotentStarts asyncStarts />);
+  expect(screen.getByRole('heading', { name: 'Unconfirmed workflow start' })).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Review inputs' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry previous start' }));
+  await screen.findByRole('button', { name: 'Approve previous-run' });
+  expect(startRun.mock.calls.map(([body]) => body)).toEqual([original, original]);
+  expect(location.hash).toBe('#/runner?run=previous-run');
+  expect(sessionStorage.length).toBe(0);
+});
+
+test('finds a restored input-bearing submission without posting again or saving its inputs', async () => {
+  signInRunner('original-browser-session');
+  lostStart('invoice-review', [{ name: 'invoice', type: 'string', required: true }]);
+  const view = render(<RunnerPage idempotentStarts />);
+  fireEvent.change(screen.getByLabelText(/invoice/i), { target: { value: 'private-invoice-content' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByText('Connection interrupted.');
+  const stored = sessionStorage.getItem(sessionStorage.key(0)!);
+  expect(JSON.parse(stored!)).toEqual({ scope: 'session:original-browser-session', key: startRun.mock.calls[0][0].idempotencyKey,
+    workflowId: 'invoice-review', version: 1, emptyInputs: false });
+  view.unmount();
+
+  const fetchReceipt = vi.fn()
+    .mockResolvedValueOnce(Response.json({ error: 'Not found' }, { status: 404 }))
+    .mockResolvedValueOnce(Response.json({ run_id: 'unrelated-run', workflow_id: 'invoice-review', version: 2 }))
+    .mockResolvedValueOnce(Response.json({ run_id: 'previous-run', workflow_id: 'invoice-review', version: 1 }));
+  vi.stubGlobal('fetch', fetchReceipt);
+  render(<RunnerPage idempotentStarts />);
+  expect(screen.queryByRole('button', { name: 'Retry previous start' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Find previous run' }));
+  await screen.findByText(/No previous run could be confirmed/);
+  expect(sessionStorage.length).toBe(1);
+  expect(startRun).toHaveBeenCalledOnce();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Find previous run' }));
+  await screen.findByText(/Could not verify the previous run/);
+  expect(sessionStorage.length).toBe(1);
+  expect(startRun).toHaveBeenCalledOnce();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Find previous run' }));
+  await screen.findByRole('button', { name: 'Approve previous-run' });
+  expect(fetchReceipt).toHaveBeenCalledTimes(3);
+  const [url, request] = fetchReceipt.mock.calls[2];
+  expect(new URL(url).pathname).toBe('/api/runs/submission');
+  expect(request.headers.get('Idempotency-Key')).toBe(startRun.mock.calls[0][0].idempotencyKey);
+  expect(request.credentials).toBe('same-origin');
+  expect(request.body).toBeUndefined();
+  expect(startRun).toHaveBeenCalledOnce();
+  expect(sessionStorage.length).toBe(0);
+  expect(location.hash).toBe('#/runner?run=previous-run');
+});
+
+test('does not restore a pending start from another account session', async () => {
+  signInRunner('original-browser-session');
+  lostStart('invoice-review');
+  const view = render(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByText('Connection interrupted.');
+  view.unmount();
+
+  signInRunner('different-browser-session');
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams());
+  render(<RunnerPage idempotentStarts />);
+  expect(screen.queryByRole('heading', { name: 'Unconfirmed workflow start' })).toBeNull();
+  expect(startRun).toHaveBeenCalledOnce();
 });
 
 test('reopened hosted runs show scoped approval controls and follow the recorded run status', () => {
@@ -201,7 +330,7 @@ test('monitors a hosted run as soon as asynchronous start returns its identifier
     refetch: vi.fn(),
   } as ReturnType<typeof useListWorkflowsQuery>);
   vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
-    data: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
+    currentData: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
       definition: { workflow_id: workflowId, inputs: [], steps: [] } }] },
     refetch: vi.fn(),
   } as ReturnType<typeof useGetWorkflowVersionsQuery>);

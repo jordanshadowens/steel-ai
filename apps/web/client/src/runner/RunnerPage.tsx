@@ -1,7 +1,8 @@
 import { navigate, routeHref, routeSearch } from '../app/router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RunRow } from '../api/contracts';
 import { isLocalRun, isTerminalRun, runStatusLabel } from '../api/runStatus';
+import { authenticatedFetch, getSession, sessionIsCurrent } from '../auth/session';
 import {
   useCreateRunMutation,
   useGetRunQuery,
@@ -17,28 +18,47 @@ import { DocumentsPanel } from './DocumentsPanel';
 import { ApprovalsInbox } from './ApprovalsInbox';
 import { HistoryPanel } from './HistoryPanel';
 import { WorkspaceAgentSchedule } from './WorkspaceAgentSchedule';
+import { forgetPendingStart, manualStartScope, readPendingStart, rememberPendingStart, type PendingManualStart } from './pendingManualStart';
 import './runner.css';
 
 type ReviewedRun = { workflow_id: string; version: number; inputs: Record<string, unknown> };
+type RunSubmission = { body: string; key?: string; sending: boolean; acknowledged?: boolean };
+
+function replaceRunLocation(runId: string) {
+  history.replaceState(history.state, '', routeHref('runner', new URLSearchParams({ run: runId })));
+}
 
 // Guided sequence: select → inputs → review → execution → results →
 // document, with history and approvals alongside. Reusing inputs opens a
 // new review and requires the user to start execution.
 export function RunnerPage({ platformObservability = true, idempotentStarts = false, asyncStarts = false }:
   { platformObservability?: boolean; idempotentStarts?: boolean; asyncStarts?: boolean }) {
-  const [workflowId, setWorkflowId] = useState(() => routeSearch().get('workflow') ?? '');
+  const scope = manualStartScope(getSession());
+  const [pending, setPending] = useState(() => readPendingStart(scope));
+  const [workflowId, setWorkflowId] = useState(() => routeSearch().get('workflow') ?? pending?.workflowId ?? '');
   const [version, setVersion] = useState<number | null>(() => {
-    const value = Number(routeSearch().get('version'));
-    return Number.isSafeInteger(value) && value > 0 ? value : null;
+    const route = routeSearch();
+    const value = Number(route.get('version'));
+    if (Number.isSafeInteger(value) && value > 0) return value;
+    return pending && workflowId === pending.workflowId ? pending.version : null;
   });
   const [inputValues, setInputValues] = useState<Record<string, unknown>>({});
   const [inputErrors, setInputErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<ReviewedRun | null>(null);
-  const submission = useRef<{body: string; key?: string; sending: boolean} | null>(null);
+  const submission = useRef<RunSubmission | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
   const [viewingRunId, setViewingRunId] = useState<string | null>(() => routeSearch().get('run'));
   const [runError, setRunError] = useState<string | null>(null);
+  const [findingPrevious, setFindingPrevious] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const retryingReview = pending && submitted && submission.current?.key === pending.key &&
+    submission.current.body === JSON.stringify(submitted);
+  const unresolved = pending && !retryingReview ? pending : null;
 
   const published = useListWorkflowsQuery('published', { skip: !!viewingRunId });
   const publishedWorkflows = new Map(
@@ -47,7 +67,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   const versions = useGetWorkflowVersionsQuery(workflowId, {
     skip: !workflowId || !!viewingRunId,
   });
-  const pubVersions = (versions.data?.versions ?? []).filter(
+  const pubVersions = (versions.currentData?.versions ?? []).filter(
     (v) => v.status === 'published',
   );
   const effectiveVersion = version ?? pubVersions[0]?.version ?? null;
@@ -60,7 +80,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   const viewRun = (id: string) => {
     setViewingRunId(id);
     setRunId(null);
-    history.replaceState(history.state, '', routeHref('runner', new URLSearchParams({ run: id })));
+    replaceRunLocation(id);
   };
 
   const pickWorkflow = (id: string) => {
@@ -83,39 +103,53 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   };
 
   const review = () => {
-    if (!def || effectiveVersion === null) {
+    if (!def || effectiveVersion === null || unresolved || submission.current?.sending) {
       return;
     }
     const { values, errors } = validateInputs(def, inputValues);
     setInputErrors(errors);
     setRunError(null);
     const valid = Object.keys(errors).length === 0;
+    if (valid && submission.current?.acknowledged) submission.current = null;
     if (valid) setVersion(effectiveVersion);
     setSubmitted(valid ? {workflow_id: workflowId, version: effectiveVersion, inputs: values} : null);
   };
 
-  const start = async () => {
-    if (!def || !submitted || submission.current?.sending) {
-      return;
-    }
-    const body = JSON.stringify(submitted);
-    const attempt = submission.current?.body === body ? submission.current : {body, sending: false};
+  const start = async (request: ReviewedRun, recoveryKey?: string) => {
+    if (submission.current?.sending) return;
+    const body = JSON.stringify(request);
+    const attempt = submission.current?.body === body ? submission.current : { body, sending: false, key: recoveryKey };
+    if (attempt.acknowledged || (pending && pending.key !== attempt.key)) return;
     submission.current = attempt;
     attempt.sending = true;
     setRunError(null);
+    const epoch = getSession().epoch;
     try {
       if (idempotentStarts) attempt.key ??= crypto.randomUUID();
-      const view = await createRun({...submitted,
+      if (attempt.key) {
+        const saved: PendingManualStart = { key: attempt.key, workflowId: request.workflow_id, version: request.version,
+          emptyInputs: Object.keys(request.inputs).length === 0 };
+        rememberPendingStart(scope, saved);
+        setPending(saved);
+      }
+      const view = await createRun({...request,
         ...(attempt.key ? {idempotencyKey: attempt.key} : {}),
         ...(attempt.key && asyncStarts ? {respondAsync: true} : {}),
       }).unwrap();
+      if (!mounted.current || !sessionIsCurrent(epoch)) return;
+      if (!view.run_id) throw new Error('The Runtime did not confirm a run ID.');
+      attempt.acknowledged = true;
+      if (attempt.key) forgetPendingStart(scope, attempt.key);
+      setPending(null);
+      setSubmitted(null);
       setRunId(view.run_id);
       setVisited((view as { visited?: string[] }).visited ?? []);
       setViewingRunId(null);
-      submission.current = null;
+      replaceRunLocation(view.run_id);
       // The live-run query starts itself once runId is set; never refetch
       // here — the subscription does not exist yet (RTK error #38).
     } catch (err) {
+      if (!mounted.current || !sessionIsCurrent(epoch)) return;
       const message =
         err && typeof err === 'object' && 'data' in err
           ? String(
@@ -128,6 +162,42 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
       setRunError(message);
     } finally {
       attempt.sending = false;
+    }
+  };
+
+  const dismissUnresolved = () => {
+    if (!unresolved || findingPrevious || submission.current?.sending) return;
+    forgetPendingStart(scope, unresolved.key);
+    submission.current = null;
+    setPending(null);
+    setRunError(null);
+  };
+
+  const findPreviousRun = async () => {
+    if (!unresolved || findingPrevious) return;
+    const epoch = getSession().epoch;
+    setFindingPrevious(true);
+    setRunError(null);
+    try {
+      const response = await authenticatedFetch('/api/runs/submission', {
+        headers: { 'Idempotency-Key': unresolved.key },
+      });
+      if (response.status === 404) throw new Error('No previous run could be confirmed. Check Run history or try again.');
+      if (!response.ok) throw new Error('Could not check the previous start. Try again.');
+      const receipt = await response.json().catch(() => null);
+      if (!mounted.current || !sessionIsCurrent(epoch)) return;
+      if (typeof receipt?.run_id !== 'string' || !receipt.run_id || receipt.workflow_id !== unresolved.workflowId ||
+          receipt.version !== unresolved.version) throw new Error('Could not verify the previous run. Check Run history.');
+      forgetPendingStart(scope, unresolved.key);
+      setPending(null);
+      submission.current = null;
+      viewRun(receipt.run_id);
+    } catch (error) {
+      if (mounted.current && sessionIsCurrent(epoch)) {
+        setRunError(error instanceof Error ? error.message : 'Could not check the previous start. Try again.');
+      }
+    } finally {
+      if (mounted.current && sessionIsCurrent(epoch)) setFindingPrevious(false);
     }
   };
 
@@ -180,6 +250,25 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
 
       <div className="runner-workspace">
       <div className="runner-workspace-main">
+      {unresolved && <section aria-label="Unconfirmed workflow start" className="section-card">
+        <h2>Unconfirmed workflow start</h2>
+        <p>The Runtime may have accepted {unresolved.workflowId} v{unresolved.version}.</p>
+        {unresolved.emptyInputs && idempotentStarts ? <>
+          <p>Retry this request to recover the run without starting a duplicate.</p>
+          <button type="button" className="btn btn-primary" disabled={createState.isLoading} onClick={() => void start({
+            workflow_id: unresolved.workflowId, version: unresolved.version, inputs: {},
+          }, unresolved.key)}>Retry previous start</button>
+        </> : <>
+          <p>Look up the original run or check Run history before starting another run.</p>
+          <button type="button" className="btn btn-primary" disabled={findingPrevious} onClick={() => void findPreviousRun()}>
+            {findingPrevious ? 'Finding run…' : 'Find previous run'}
+          </button>
+        </>}
+        {workflowId !== unresolved.workflowId && <button type="button" className="btn" disabled={createState.isLoading || findingPrevious}
+          onClick={() => pickWorkflow(unresolved.workflowId)}>Open workflow history</button>}
+        <button type="button" className="btn" disabled={createState.isLoading || findingPrevious} onClick={dismissUnresolved}>Dismiss recovery reminder</button>
+        {runError && <p className="status-bad" role="alert">{runError}</p>}
+      </section>}
       <section aria-label="Select workflow" className="section-card">
         <h2>New run</h2>
         {published.isLoading && <p role="status">Loading published workflows…</p>}
@@ -269,7 +358,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
             errors={inputErrors}
             disabled={createState.isLoading}
           />
-          <button type="button" className="btn btn-primary" onClick={review} disabled={createState.isLoading}>
+          <button type="button" className="btn btn-primary" onClick={review} disabled={createState.isLoading || Boolean(unresolved)}>
             Review inputs
           </button>
         </section>
@@ -302,10 +391,10 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
           <button
             type="button"
             className="btn btn-primary"
-            disabled={createState.isLoading}
-            onClick={() => void start()}
+            disabled={createState.isLoading || Boolean(unresolved)}
+            onClick={() => void start(submitted)}
           >
-            {createState.isLoading ? 'Starting…' : 'Start run'}
+            {createState.isLoading ? 'Starting…' : retryingReview && runError ? 'Retry start' : 'Start run'}
           </button>
         </section>
       )}
