@@ -17,6 +17,7 @@ export type RuntimeConfig =
       manualRunIdempotency?: true;
       manualRunAsyncStart?: true;
       manualApprovalAsyncStart?: true;
+      agentScheduleReconnect?: true;
     };
 export type ShadowAuthSession = {
   authenticated: boolean;
@@ -255,6 +256,7 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
     ...(v.manualRunIdempotency === true ? { manualRunIdempotency: true } : {}),
     ...(v.manualRunIdempotency === true && v.manualRunAsyncStart === true ? { manualRunAsyncStart: true } : {}),
     ...(v.manualRunIdempotency === true && v.manualApprovalAsyncStart === true ? { manualApprovalAsyncStart: true } : {}),
+    ...(v.agentScheduleReconnect === true ? { agentScheduleReconnect: true } : {}),
     firebase: {
       apiKey: v.firebase.apiKey,
       projectId: v.firebase.projectId,

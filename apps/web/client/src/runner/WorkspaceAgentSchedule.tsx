@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { runStatusLabel } from '../api/runStatus';
 import {
   useListWorkspaceAgentsQuery,
@@ -11,6 +11,7 @@ import {
   type WorkspaceScheduleConfig,
 } from '../api/workspaceAgentsApi';
 import { routeHref } from '../app/router';
+import { getSession } from '../auth/session';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const toolkitHref = '/app/assets/steel-agent-toolkit.zip';
@@ -45,6 +46,7 @@ interface ScheduleDraft {
   interval: string;
   localTime: string;
   days: number[];
+  catchUp: boolean;
   revision: number;
 }
 
@@ -55,11 +57,12 @@ function toDraft(schedule: WorkspaceSchedule | null): ScheduleDraft {
     interval: schedule?.cadence === 'interval' ? String(schedule.interval_minutes) : '60',
     localTime: schedule && schedule.cadence !== 'interval' ? schedule.local_time : '09:00',
     days: schedule?.cadence === 'weekly' ? schedule.weekdays : [1],
+    catchUp: schedule?.catch_up === true,
     revision: schedule?.revision ?? 0,
   };
 }
 
-function configuration(form: ScheduleDraft, version: number): WorkspaceScheduleConfig {
+function configuration(form: ScheduleDraft, version: number, reconnectSupported: boolean): WorkspaceScheduleConfig {
   const time_zone = form.timeZone.trim();
   try {
     if (!time_zone || /^[+-]/.test(time_zone)) throw new Error();
@@ -67,17 +70,18 @@ function configuration(form: ScheduleDraft, version: number): WorkspaceScheduleC
   } catch {
     throw new Error('Enter a time zone such as America/New_York or UTC.');
   }
+  const common = { version, time_zone, ...(reconnectSupported ? { catch_up: form.catchUp } : {}) };
   if (form.cadence === 'interval') {
     const interval_minutes = Number(form.interval);
     if (!Number.isInteger(interval_minutes) || interval_minutes < 1 || interval_minutes > 10080) {
       throw new Error('Enter a whole number from 1 to 10,080 minutes.');
     }
-    return { cadence: 'interval', version, time_zone, interval_minutes };
+    return { ...common, cadence: 'interval', interval_minutes };
   }
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.localTime)) throw new Error('Enter a time of day.');
-  if (form.cadence === 'daily') return { cadence: 'daily', version, time_zone, local_time: form.localTime };
+  if (form.cadence === 'daily') return { ...common, cadence: 'daily', local_time: form.localTime };
   if (!form.days.length) throw new Error('Select at least one day of the week.');
-  return { cadence: 'weekly', version, time_zone, local_time: form.localTime, weekdays: [...form.days].sort() };
+  return { ...common, cadence: 'weekly', local_time: form.localTime, weekdays: [...form.days].sort() };
 }
 
 function describeError(error: unknown, fallback: string) {
@@ -115,12 +119,14 @@ function GoogleCloudReportInstructions() {
   </>;
 }
 
-function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
+function ScheduleForm({ record, version, requiresInputs, reconnectSupported, onViewRun }: {
   record: WorkspaceAgent;
   version: number;
   requiresInputs: boolean;
+  reconnectSupported: boolean;
   onViewRun: (runId: string) => void;
 }) {
+  const reconnectHelp = useId();
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
   const [updated, setUpdated] = useState<WorkspaceAgent | null>(null);
   const [error, setError] = useState('');
@@ -151,7 +157,7 @@ function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
     setError('');
     setNotice('');
     try {
-      const config = configuration(form, version);
+      const config = configuration(form, version, reconnectSupported);
       const result = await save({ workflowId, config, revision: form.revision }).unwrap();
       setUpdated(result.agent);
       setDraft(null);
@@ -242,6 +248,12 @@ function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
             })} /> {day}
           </label>)}
         </fieldset>}
+        {reconnectSupported && <div className="runner-schedule-reconnect">
+          <label><input type="checkbox" checked={form.catchUp} aria-describedby={reconnectHelp}
+            onChange={(event) => edit({ catchUp: event.currentTarget.checked })} /> Run after a brief disconnect</label>
+          <p id={reconnectHelp} className="status-line">If the runner reconnects within one minute of the scheduled time, it can start the missed run.
+            Older runs and runs that would overlap an active scheduled run are skipped.</p>
+        </div>}
         {schedule && schedule.version !== version && <p className="status-line">Save to schedule v{version}.</p>}
         {!canScheduleVersion && <p className="status-line">The hosted Framework Runtime cannot schedule v{version}.
           Select a compatible published version to schedule.</p>}
@@ -271,11 +283,14 @@ export function WorkspaceAgentSchedule({ workflowId, version, requiresInputs, on
 }) {
   const agents = useListWorkspaceAgentsQuery({ workflow_id: workflowId }, { pollingInterval: 10000 });
   const agent = agents.currentData?.agents.find((entry) => entry.workflow_id === workflowId);
+  const runtime = getSession().config;
+  const reconnectSupported = runtime?.mode === 'account' && runtime.agentScheduleReconnect === true;
   return <section className="section-card runner-schedule" aria-label="Agent schedule">
     <h2>Agent schedule</h2>
     {agents.isError && <p className="status-line" role="alert">Could not refresh the agent schedule. <button type="button"
       className="btn" onClick={() => void agents.refetch()}>Retry</button></p>}
-    {agent ? <ScheduleForm key={version} record={agent} version={version} requiresInputs={requiresInputs} onViewRun={onViewRun} />
+    {agent ? <ScheduleForm key={version} record={agent} version={version} requiresInputs={requiresInputs}
+      reconnectSupported={reconnectSupported} onViewRun={onViewRun} />
       : !agents.isError && <p className="status-line">{agents.isFetching
         ? 'Loading the agent schedule…' : 'This workflow has no published workspace agent.'}</p>}
   </section>;

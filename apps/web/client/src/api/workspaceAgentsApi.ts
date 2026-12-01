@@ -3,6 +3,7 @@ import { steelApi } from './steelApi';
 export type WorkspaceScheduleConfig = {
   version: number;
   time_zone: string;
+  catch_up?: boolean;
 } & (
   | { cadence: 'interval'; interval_minutes: number }
   | { cadence: 'daily'; local_time: string }
