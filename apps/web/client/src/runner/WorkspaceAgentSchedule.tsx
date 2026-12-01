@@ -16,6 +16,7 @@ const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const toolkitHref = '/app/assets/steel-agent-toolkit.zip';
 const googleCloudReviewWorkflow = 'gcp-operations-review';
 const privateStatePath = 'ABSOLUTE_PRIVATE_STATE_PATH';
+const workflowInputsPath = 'ABSOLUTE_WORKFLOW_INPUTS_PATH';
 const timeZoneOptions = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])]
   .map((zone) => <option key={zone} value={zone} />);
 const dispatchLabels = {
@@ -205,8 +206,8 @@ function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
       <p>Replace <code>{privateStatePath}</code> with an absolute path to the runner’s private state directory on persistent storage outside the toolkit.
         Use the same directory after restarting the runner or replacing the toolkit. Keep the runner running under your host’s process supervisor.</p>
       {useReportRunner ? <GoogleCloudReportInstructions /> : <>
-        {requiresInputs && <p>Save a JSON object with the required inputs for v{version} as <code>inputs.json</code>.</p>}
-        <pre className="runner-launch-command"><code>{`python steel-agent.py listen --workflow "${workflowId}"${requiresInputs ? ' --inputs "./inputs.json"' : ''} --state-dir "${privateStatePath}"`}</code></pre>
+        {requiresInputs && <p>Save the required inputs for v{version} in a JSON file outside the toolkit. Replace <code>{workflowInputsPath}</code> with the file’s absolute path.</p>}
+        <pre className="runner-launch-command"><code>{`python steel-agent.py listen --workflow "${workflowId}"${requiresInputs ? ` --inputs "${workflowInputsPath}"` : ''} --state-dir "${privateStatePath}"`}</code></pre>
       </>}
       <p>Save and start the schedule after the runner connects.</p>
     </section>}

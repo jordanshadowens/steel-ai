@@ -76,7 +76,7 @@ it('offers the toolkit and scoped command when the selected workflow runner is o
   expect(screen.getByText(/on persistent storage outside the toolkit/)).toBeTruthy();
 
   page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={4} requiresInputs onViewRun={mocks.viewRun} />);
-  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --inputs "./inputs.json" --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"')).toBeTruthy();
+  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --inputs "ABSOLUTE_WORKFLOW_INPUTS_PATH" --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"')).toBeTruthy();
   expect(screen.getByText(/required inputs for v4/)).toBeTruthy();
 
   publish({ ...base, connection_status: 'online' });
@@ -109,7 +109,7 @@ it('explains why a modified Google Cloud review with required inputs uses a stan
   publish({ ...base, workflow_id: workflowId });
   render(<WorkspaceAgentSchedule workflowId={workflowId} version={3} requiresInputs onViewRun={mocks.viewRun} />);
   expect(screen.getByText('Scheduled reports require a review version without required inputs.')).toBeTruthy();
-  expect(screen.getByText(/python steel-agent\.py listen .*inputs\.json/)).toBeTruthy();
+  expect(screen.getByText(/python steel-agent\.py listen .*ABSOLUTE_WORKFLOW_INPUTS_PATH/)).toBeTruthy();
   expect(screen.queryByText(/python -m agents\.gcp_monitoring\.report/)).toBeNull();
 });
 

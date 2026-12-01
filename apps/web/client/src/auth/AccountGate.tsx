@@ -243,12 +243,13 @@ function SignIn() {
     const epoch = getSession().epoch;
     try {
       const previous = verifiedSignIn.current;
-      const result: VerifiedAccount = previous?.epoch === epoch && previous.email === email && previous.code === oobCode ?
+      const verified = previous?.epoch === epoch && previous.email === email && previous.code === oobCode ?
         previous.account : await accountIdentity('signInWithEmailLink', {
         email,
         oobCode,
         returnSecureToken: true,
       });
+      const result: VerifiedAccount = { idToken: verified.idToken, localId: verified.localId, email: verified.email, expiresIn: verified.expiresIn };
       verifiedSignIn.current = { account: result, email, code: oobCode, epoch };
       await authorizeAccount(result);
       verifiedSignIn.current = null;
