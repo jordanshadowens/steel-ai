@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { GcpMonitoring, monitoringObservations, summarizeMonitoring } from './GcpMonitoring';
 
 const { types, records } = vi.hoisted(() => ({ types: vi.fn(), records: vi.fn() }));
@@ -11,6 +11,8 @@ const event = (record_id: string, values: Record<string, unknown> = {}) => ({ re
 } });
 
 describe('Google Cloud monitoring', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
     types.mockReturnValue({ data: { types: [{ name: 'GcpOperationalEvent', type_id: 'gcp-model', status: 'active', version: 1 }] } });
     records.mockReturnValue({ currentData: { records: [] } });
@@ -47,6 +49,30 @@ describe('Google Cloud monitoring', () => {
     expect(summary.success).toBe(Date.parse('2026-11-30T04:53:00Z'));
     expect(summary.failure).toBe(Date.parse('2026-11-30T04:55:00Z'));
     expect(summary.failures).toBe(1);
+  });
+
+  it('shows exact revision and source times for readiness and HTTP success while uptime is unknown', () => {
+    const revision = 'cloud_run_revision/us-central1/service-one/service-one-current';
+    records.mockReturnValue({ currentData: { records: [
+      event('ready', { kind: 'metric', metric: 'steel:cloud-run-deployment-ready', metric_value: '1', resource: revision,
+        timestamp: '2026-11-30T04:30:15.400Z', availability: 'available' }),
+      event('http-current', { kind: 'metric', metric: 'steel:cloud-run-http-success', metric_value: '204', resource: revision,
+        timestamp: '2026-11-30T04:29:08.200Z' }),
+      event('http-older', { kind: 'metric', metric: 'steel:cloud-run-http-success', metric_value: '200', resource: revision,
+        timestamp: '2026-11-30T04:10:10.000Z', collected_at: '2026-11-30T04:50:00Z' }),
+    ] } });
+    render(<GcpMonitoring/>);
+    const scope = (title: string) => within(screen.getByRole('heading', { name: title }).closest('section')!);
+    const deployments = scope('Deployment readiness');
+    expect(deployments.getByText(revision)).toBeTruthy();
+    expect(deployments.getByText('Ready')).toBeTruthy();
+    expect(deployments.getByText(/Cloud Run Admin API/).querySelector('time')?.dateTime).toBe('2026-11-30T04:30:15.400Z');
+    const requests = scope('Last observed successful request');
+    expect(requests.getByText('HTTP 204')).toBeTruthy();
+    expect(requests.queryByText('HTTP 200')).toBeNull();
+    expect(requests.getByText(/Cloud Logging/).querySelector('time')?.dateTime).toBe('2026-11-30T04:29:08.200Z');
+    expect(scope('Service availability').getByText('No uptime observations in these records.')).toBeTruthy();
+    expect(scope('Resource utilization').getByText('No resource measurements in these records.')).toBeTruthy();
   });
 
   it('prompts for the model before fetching records and distinguishes a read error', () => {

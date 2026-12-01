@@ -5,9 +5,14 @@ import './monitoring.css';
 
 const modelName = 'GcpOperationalEvent';
 const observationLimit = 250;
+const deploymentReady = 'steel:cloud-run-deployment-ready';
+const httpSuccess = 'steel:cloud-run-http-success';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+});
+const preciseTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC',
 });
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 const timestamp = (value: unknown) => isText(value) ? Date.parse(value) : NaN;
@@ -57,6 +62,8 @@ export function monitoringObservations(records: Array<{ record_id: string; value
 
 export function summarizeMonitoring(events: Observation[]) {
   const services = new Map<string, Observation>();
+  const deployments = new Map<string, Observation>();
+  const successfulRequests = new Map<string, Observation>();
   const metrics = new Map<string, Observation>();
   const incidents = new Map<string, Observation>();
   const errors: Observation[] = [];
@@ -66,10 +73,17 @@ export function summarizeMonitoring(events: Observation[]) {
   let failures = 0;
   for (const event of events) {
     const resource = JSON.stringify([event.project, event.resource]);
-    if (event.availability && !services.has(resource)) services.set(resource, event);
-    if (event.metric && event.value !== undefined) {
-      const key = JSON.stringify([resource, event.metric]);
-      if (!metrics.has(key)) metrics.set(key, event);
+    if (event.metric === deploymentReady) {
+      if (!deployments.has(resource)) deployments.set(resource, event);
+    } else if (event.metric === httpSuccess) {
+      if (event.value !== undefined && Number.isInteger(event.value) &&
+          event.value >= 200 && event.value < 300 && !successfulRequests.has(resource)) successfulRequests.set(resource, event);
+    } else {
+      if (event.availability && !services.has(resource)) services.set(resource, event);
+      if (event.metric && event.value !== undefined) {
+        const key = JSON.stringify([resource, event.metric]);
+        if (!metrics.has(key)) metrics.set(key, event);
+      }
     }
     if (event.incident && event.state) {
       const key = JSON.stringify([event.project, event.incident]);
@@ -86,19 +100,21 @@ export function summarizeMonitoring(events: Observation[]) {
       success = Math.max(success ?? 0, event.collectedAt);
     }
   }
-  return { services: [...services.values()], metrics: [...metrics.values()], incidents: [...incidents.values()],
+  return { services: [...services.values()], deployments: [...deployments.values()], successfulRequests: [...successfulRequests.values()],
+    metrics: [...metrics.values()], incidents: [...incidents.values()],
     errors, warnings, success, failure, failures };
 }
 
-function RecordedTime({ value }: { value: number }) {
-  return <time dateTime={new Date(value).toISOString()}>{timeFormat.format(value)} UTC</time>;
+function RecordedTime({ value, precise }: { value: number; precise?: boolean }) {
+  return <time dateTime={new Date(value).toISOString()}>{(precise ? preciseTimeFormat : timeFormat).format(value)} UTC</time>;
 }
 
-function ObservationList({ title, items, empty, describe }: {
+function ObservationList({ title, items, empty, describe, source }: {
   title: string;
   items: Observation[];
   empty: string;
   describe: (item: Observation) => string;
+  source?: string;
 }) {
   return <section className="monitoring-panel">
     <h2>{title}</h2>
@@ -106,7 +122,7 @@ function ObservationList({ title, items, empty, describe }: {
       {items.slice(0, 10).map((item) => <li key={item.id}>
         <strong>{item.resource}</strong>
         <span>{describe(item)}</span>
-        <small>{item.project} · <RecordedTime value={item.at}/></small>
+        <small>{item.project} · {source && `${source} · `}<RecordedTime value={item.at} precise={Boolean(source)}/></small>
       </li>)}
     </ul>}
   </section>;
@@ -155,6 +171,10 @@ export function GcpMonitoring() {
           </section>
           <ObservationList title="Service availability" items={summary.services} empty="No uptime observations in these records."
             describe={(item) => item.availability === 'available' ? 'Available' : 'Unavailable'}/>
+          <ObservationList title="Deployment readiness" items={summary.deployments} empty="No deployment readiness observations in these records."
+            source="Cloud Run Admin API" describe={(item) => item.value === 1 ? 'Ready' : item.value === 0 ? 'Not ready' : 'Unknown'}/>
+          <ObservationList title="Last observed successful request" items={summary.successfulRequests} empty="No successful requests observed for these revisions."
+            source="Cloud Logging" describe={(item) => `HTTP ${item.value}`}/>
           <ObservationList title="Resource utilization" items={summary.metrics} empty="No resource measurements in these records."
             describe={(item) => `${item.metric} · ${item.value}${item.unit ? ` ${item.unit}` : ''}`}/>
           <ObservationList title="Incident history" items={summary.incidents} empty="No incident notifications in these records."
