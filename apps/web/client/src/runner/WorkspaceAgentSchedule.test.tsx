@@ -72,10 +72,11 @@ it('offers the toolkit and scoped command when the selected workflow runner is o
   expect(screen.getByRole('link', { name: 'Download the Steel Agent toolkit' }).getAttribute('href'))
     .toBe('/app/assets/steel-agent-toolkit.zip');
   expect(screen.getByRole('link', { name: /Personal access tokens/ }).getAttribute('href')).toContain('/settings?section=tokens');
-  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --state-dir "./private-steel-state"')).toBeTruthy();
+  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"')).toBeTruthy();
+  expect(screen.getByText(/on persistent storage outside the toolkit/)).toBeTruthy();
 
   page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={4} requiresInputs onViewRun={mocks.viewRun} />);
-  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --inputs "./inputs.json" --state-dir "./private-steel-state"')).toBeTruthy();
+  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --inputs "./inputs.json" --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"')).toBeTruthy();
   expect(screen.getByText(/required inputs for v4/)).toBeTruthy();
 
   publish({ ...base, connection_status: 'online' });
