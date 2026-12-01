@@ -29,6 +29,7 @@ import { useListSkillsQuery } from '../api/steelApi';
 import { findStep } from './stepConfigs';
 import { runPreflight } from './preflight';
 import type { PreflightIssue } from './preflight';
+import { isGoogleCloudWorkflowId } from '../monitoring/googleCloudSetup';
 import './creator.css';
 
 const LibraryPanel = lazy(() => import('./LibraryPanel').then(
@@ -91,12 +92,22 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
       ? { id, version }
       : undefined;
   });
-  const [libraryOpen, setLibraryOpen] = useState(() => Boolean(openTarget));
+  const [initialPreset, setInitialPreset] = useState(() => {
+    const preset = routeSearch().get('preset');
+    return !openTarget && isGoogleCloudWorkflowId(preset) ? preset : undefined;
+  });
+  const [libraryOpen, setLibraryOpen] = useState(() => Boolean(openTarget || initialPreset));
   const [assistDock, setAssistDock] = useState<HTMLDivElement | null>(null);
   const libraryTrigger = useRef<HTMLButtonElement>(null);
   const closeLibrary = useCallback(() => {
     setLibraryOpen(false);
     setOpenTarget(undefined);
+    setInitialPreset(undefined);
+    const params = routeSearch();
+    if (isGoogleCloudWorkflowId(params.get('preset'))) {
+      params.delete('preset');
+      window.history.replaceState(window.history.state, '', routeHref('creator', params));
+    }
     libraryTrigger.current?.focus({ preventScroll: true });
     window.requestAnimationFrame(() => {
       if (document.activeElement?.closest('.workflow-library')) {
@@ -436,7 +447,7 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
             <Suspense key="lib" fallback={
               <LibraryStatus onClose={closeLibrary}>Loading workflows…</LibraryStatus>
             }>
-              <LibraryPanel onClose={closeLibrary} initialTarget={openTarget} />
+              <LibraryPanel onClose={closeLibrary} initialTarget={openTarget} initialPreset={initialPreset} />
             </Suspense>
           )}
           {(inspectorVisible || needsSetup) && draft && (

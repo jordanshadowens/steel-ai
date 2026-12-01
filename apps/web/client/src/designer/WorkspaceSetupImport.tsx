@@ -10,13 +10,13 @@ import {
 
 const MAX_SETUP_BYTES = 1024 * 1024;
 
-function workspaceRequest(): DesignerRequest {
-  const epoch = getSession().epoch;
+export function workspaceRequest(epoch = getSession().epoch, signal?: AbortSignal): DesignerRequest {
   return async (path, body) => {
     if (!sessionIsCurrent(epoch)) throw new Error('Your workspace session changed. Open the setup again.');
-    const response = await authenticatedFetch(`/api/designer${path}`, body === undefined ? undefined : {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-    });
+    const options = body === undefined ? (signal ? { signal } : undefined) : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...(signal ? { signal } : {}),
+    };
+    const response = await authenticatedFetch(`/api/designer${path}`, options);
     const result = await response.json().catch(() => null);
     if (!sessionIsCurrent(epoch)) throw new Error('Your workspace session changed. Open the setup again.');
     if (!response.ok) {

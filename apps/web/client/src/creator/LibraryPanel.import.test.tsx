@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
@@ -12,7 +13,10 @@ import { LibraryPanel } from './LibraryPanel';
 import { NoticeProvider } from './notices';
 import { openDefinition, updateDraft, workflowEditorReducer } from '../store/workflowEditor';
 import { blankDefinition } from './adapter';
-const mocks = vi.hoisted(() => ({ validate: vi.fn() }));
+import type { GoogleCloudWorkflowId } from '../monitoring/googleCloudSetup';
+const mocks = vi.hoisted(() => ({ validate: vi.fn(), loadSetup: vi.fn() }));
+vi.mock('../auth/session', () => ({ getSession: () => ({ epoch: 3 }) }));
+vi.mock('../monitoring/googleCloudSetup', () => ({ readGoogleCloudSetup: mocks.loadSetup }));
 vi.mock('../api/steelApi', () => ({
   steelApi: {},
   useListWorkflowsQuery: () => ({ data: { workflows: [] } }),
@@ -35,7 +39,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-function setup() {
+function setup(preset?: GoogleCloudWorkflowId) {
   const store = configureStore({
     reducer: { workflowEditor: workflowEditorReducer },
   });
@@ -43,13 +47,35 @@ function setup() {
   const { unmount } = render(
     <Provider store={store}>
       <NoticeProvider>
-        <LibraryPanel onClose={close} />
+        <LibraryPanel onClose={close} initialPreset={preset} />
       </NoticeProvider>
     </Provider>,
   );
-  fireEvent.click(screen.getByText('Import JSON'));
+  if (!preset) fireEvent.click(screen.getByText('Import JSON'));
   return { store, close, unmount };
 }
+it('prefills a packaged workflow and asks before replacing an existing dirty draft', async () => {
+  const workflowId = 'gcp-collect-operations';
+  const template = { ...blankDefinition(), workflow_id: workflowId };
+  mocks.loadSetup.mockResolvedValue({ workflows: [template] });
+  mocks.validate.mockReturnValue({ unwrap: async () => ({ ok: true, errors: [] }) });
+  const { store, close } = setup(workflowId);
+  const draft = { ...blankDefinition(), workflow_id: 'existing-work' };
+  act(() => {
+    store.dispatch(openDefinition({ workflowId: draft.workflow_id, version: null, definition: draft }));
+    store.dispatch(updateDraft({ ...draft, name: 'My unsaved edits' }));
+  });
+  const input = screen.getByLabelText('Workflow definition') as HTMLTextAreaElement;
+  await waitFor(() => expect(input.value).toBe(JSON.stringify(template, null, 2)));
+  expect(mocks.loadSetup).toHaveBeenCalledWith(3, expect.any(AbortSignal));
+  expect(mocks.validate).not.toHaveBeenCalled();
+  expect(store.getState().workflowEditor.draft?.name).toBe('My unsaved edits');
+  await act(async () => { fireEvent.click(screen.getByText('Validate and import')); });
+  expect(mocks.validate).toHaveBeenCalledWith({ definition: template });
+  fireEvent.click(screen.getByRole('button', { name: 'Back to import' }));
+  expect(close).not.toHaveBeenCalled();
+  expect(store.getState().workflowEditor.draft?.name).toBe('My unsaved edits');
+});
 it.each(['response', 'rejection'])('requires successful server validation before opening the imported definition (%s)', async (kind) => {
   const errors = ['Invalid approval route'];
   mocks.validate.mockReturnValue({

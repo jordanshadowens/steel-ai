@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useListDesignerRecordsQuery, useListDesignerTypesQuery } from '../api/steelApi';
-import { routeHref } from '../app/router';
+import { GcpMonitoringSetup } from './GcpMonitoringSetup';
 import './monitoring.css';
 
 const modelName = 'GcpOperationalEvent';
@@ -146,6 +146,7 @@ export function GcpMonitoring() {
   return <div className="gcp-monitoring">
     <header className="monitoring-heading">
       <h1>Google Cloud monitoring</h1>
+      <GcpMonitoringSetup onModelChange={() => void types.refetch()} />
       {events.length > 0 && <label>Project <select value={selected} onChange={(event) => setProject(event.currentTarget.value)}>
         <option value="">All projects</option>
         {projects.map((name) => <option key={name}>{name}</option>)}
@@ -159,12 +160,6 @@ export function GcpMonitoring() {
       <section className="monitoring-panel" aria-labelledby="monitoring-setup-title">
         <h2 id="monitoring-setup-title">Connect Google Cloud</h2>
         <p>{model ? 'No Google Cloud observations have arrived in this workspace.' : 'Set up a data model and collection workflow to display observations from your project.'}</p>
-        <ol>
-          <li><a href="/app/assets/steel-agent-toolkit.zip" download>Download the Steel Agent toolkit</a> and open the included Google Cloud monitoring guide.</li>
-          {!model && <li>Import and publish the included <code>{modelName}</code> schema in <a href={routeHref('designer')}>Data Designer</a>.</li>}
-          <li>Import and publish <strong>Collect Google Cloud operations</strong> and <strong>Review Google Cloud operations</strong> in <a href={routeHref('creator')}>Workflow Creator</a>.</li>
-          <li>Issue one <a href={routeHref('settings', new URLSearchParams({section: 'tokens'}))}>workflow-scoped token</a> for each workflow. Follow the guide to connect the collector to a Pub/Sub subscription you can read.</li>
-        </ol>
       </section> : <>
         <p className="monitoring-scope">{filtered.length} stored observations in the latest {observationLimit} workspace records.</p>
         <div className="monitoring-grid">

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { applyWorkspaceSetup, parseWorkspaceSetup, prepareWorkspaceSetup } from './workspaceSetup';
+import { applyWorkspaceSetup, googleCloudModelSetup, parseWorkspaceSetup, prepareWorkspaceSetup } from './workspaceSetup';
 
 const project = 'steelai-staging-2026';
 const resource = 'run:us-central1:steel-api-staging';
@@ -117,4 +117,12 @@ it('rejects unrelated model names and unscoped or duplicate bindings', () => {
     const doc = { ...packageDocument, bindings: { ...packageDocument.bindings, MetricBinding: rows } };
     expect(() => parseWorkspaceSetup(JSON.stringify(doc))).toThrow('invalid or duplicate MetricBinding');
   }
+});
+
+it('limits the built-in Google Cloud setup to its event model and keeps the uploaded setup allowlist', () => {
+  const schema = { format: 'steel-schema/1', types: [{ ...spec, name: 'GcpOperationalEvent' }] };
+  const setup = googleCloudModelSetup(schema);
+  expect(setup.bindings).toEqual({ MetricBinding: [], SloDefinition: [] });
+  expect(() => parseWorkspaceSetup(JSON.stringify(setup))).toThrow('unsupported model');
+  expect(() => googleCloudModelSetup(packageDocument.schema)).toThrow('operational event model');
 });

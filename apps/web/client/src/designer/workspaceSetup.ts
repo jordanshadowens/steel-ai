@@ -32,13 +32,13 @@ function object(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function equal(left: unknown, right: unknown): boolean {
+export function equalSetupValue(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((value, index) => equal(value, right[index]));
+    return left.length === right.length && left.every((value, index) => equalSetupValue(value, right[index]));
   }
   return object(left) && object(right) && Object.keys(left).length === Object.keys(right).length &&
-    Object.entries(left).every(([name, value]) => Object.hasOwn(right, name) && equal(value, right[name]));
+    Object.entries(left).every(([name, value]) => Object.hasOwn(right, name) && equalSetupValue(value, right[name]));
 }
 
 function fieldShape(field: JsonObject) {
@@ -67,6 +67,18 @@ function parseTypes(value: unknown): SetupType[] {
     }
   }
   return value.types as SetupType[];
+}
+
+export function googleCloudModelSetup(schema: unknown): WorkspaceSetup {
+  const types = parseTypes(schema);
+  if (types.length !== 1 || types[0].name !== 'GcpOperationalEvent') {
+    throw new Error('The Google Cloud setup must contain its operational event model.');
+  }
+  return {
+    format: 'steel-workspace-setup/1',
+    schema: { format: 'steel-schema/1', types },
+    bindings: { MetricBinding: [], SloDefinition: [] },
+  };
 }
 
 function parseBindings(value: unknown, name: BindingType, model: SetupType | undefined): Binding[] {
@@ -147,7 +159,7 @@ async function verifyPublished(request: DesignerRequest, model: SetupType, type:
   const incompatible = shared ? shared.some((name) => !live.has(name)) :
     model.fields.some((field) => {
       const current = live.get(field.name);
-      return !current || !equal(fieldShape(current), fieldShape(field));
+      return !current || !equalSetupValue(fieldShape(current), fieldShape(field));
     }) || fields.some((field) => !model.fields.some(({ name }) => name === field.name) &&
       ((field.required && field.default == null) || (field.unique && field.default != null)));
   if (incompatible) throw new Error(`Review the published ${model.name} schema before applying setup.`);
@@ -174,7 +186,7 @@ async function verifyDraft(request: DesignerRequest, model: SetupType, type: Des
   const expectedRelationships = Object.fromEntries(relationships.map((relationship) => [
     relationship.name, relationshipShape(relationship, relationship.dst),
   ]));
-  if (!equal(active, expected) || !equal(activeRelationships, expectedRelationships)) {
+  if (!equalSetupValue(active, expected) || !equalSetupValue(activeRelationships, expectedRelationships)) {
     throw new Error(`Review the existing ${model.name} draft before applying setup.`);
   }
   return draft.draft_sha256;
@@ -209,7 +221,7 @@ async function planSetup(request: DesignerRequest, bundle: WorkspaceSetup) {
           throw new Error(`The ${name} list reached the Designer read limit. Review existing records first.`);
         }
         pending.push({ name, row });
-      } else if (Object.entries(row).some(([field, value]) => !equal(current[field], value))) {
+      } else if (Object.entries(row).some(([field, value]) => !equalSetupValue(current[field], value))) {
         throw new Error(`Review the existing ${name} record ${row.id} before applying setup.`);
       }
     }
@@ -226,6 +238,26 @@ async function planSetup(request: DesignerRequest, bundle: WorkspaceSetup) {
 export async function prepareWorkspaceSetup(request: DesignerRequest, bundle: WorkspaceSetup) {
   const { missing, pending } = await planSetup(request, bundle);
   return { missingModels: missing.map(({ name }) => name), missingBindings: pending.length };
+}
+
+export type GoogleCloudModelStatus = { state: 'missing' } | { state: 'draft' | 'published'; typeId: string };
+
+function googleCloudStatus(type?: DesignerTypeRow): GoogleCloudModelStatus {
+  return type ? { state: type.version === 0 ? 'draft' : 'published', typeId: type.type_id } : { state: 'missing' };
+}
+
+export async function inspectGoogleCloudModel(request: DesignerRequest, bundle: WorkspaceSetup) {
+  const { known } = await planSetup(request, googleCloudModelSetup(bundle.schema));
+  return googleCloudStatus(known.get('GcpOperationalEvent'));
+}
+
+export async function importGoogleCloudModelDraft(request: DesignerRequest, bundle: WorkspaceSetup) {
+  const { known, imports, importBody } = await planSetup(request, googleCloudModelSetup(bundle.schema));
+  if (imports.length === 0) return googleCloudStatus(known.get('GcpOperationalEvent'));
+  await request('/import', importBody);
+  const model = await inspectGoogleCloudModel(request, bundle);
+  if (model.state === 'missing') throw new Error('Data Designer did not return the new Google Cloud model.');
+  return model;
 }
 
 export async function applyWorkspaceSetup(request: DesignerRequest, bundle: WorkspaceSetup) {
