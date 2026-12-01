@@ -49,6 +49,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   const [runId, setRunId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
   const [viewingRunId, setViewingRunId] = useState<string | null>(() => routeSearch().get('run'));
+  const [receiptRunId, setReceiptRunId] = useState<string | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [findingPrevious, setFindingPrevious] = useState(false);
   const [separateRunKey, setSeparateRunKey] = useState<string | null>(null);
@@ -76,7 +77,20 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     pubVersions.find((v) => v.version === effectiveVersion)?.definition ?? null;
   const [createRun, createState] = useCreateRunMutation();
   const liveRun = useGetRunQuery(runId ?? '', { skip: !runId });
-  const viewing = useGetRunQuery(viewingRunId ?? '', { skip: !viewingRunId });
+  const findingRunDetails = receiptRunId !== null && receiptRunId === viewingRunId;
+  const viewing = useGetRunQuery(viewingRunId ?? '', { skip: !viewingRunId, ...(findingRunDetails && { pollingInterval: 1_000 }) });
+  const runRecorded = Boolean(viewing.currentData?.run);
+  const detailsMayBePending = viewing.error && 'status' in viewing.error && viewing.error.status === 404;
+  const stopReceiptPolling = runRecorded || (viewing.isError && !detailsMayBePending);
+  useEffect(() => {
+    if (!findingRunDetails) return;
+    if (stopReceiptPolling) {
+      setReceiptRunId(null);
+      return;
+    }
+    const timer = setTimeout(() => setReceiptRunId(null), 5_000);
+    return () => clearTimeout(timer);
+  }, [findingRunDetails, stopReceiptPolling]);
 
   const viewRun = (id: string) => {
     setViewingRunId(id);
@@ -193,6 +207,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
       forgetPendingStart(scope, unresolved.key);
       setPending(null);
       submission.current = null;
+      setReceiptRunId(receipt.run_id);
       viewRun(receipt.run_id);
     } catch (error) {
       if (mounted.current && sessionIsCurrent(epoch)) {
@@ -213,6 +228,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     const local = run && isLocalRun(run.status);
     const startNew = () => {
       setViewingRunId(null);
+      setReceiptRunId(null);
       history.replaceState(history.state, '', routeHref('runner'));
     };
     return <div className="page-pad runner runner-detail">
@@ -226,8 +242,9 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
           {platformObservability && <ObserveRunLink runId={viewingRunId} primary />}
         </div>
       </div>
-      {viewing.isError && <p role="alert">Could not load this run. <button type="button" className="btn" onClick={viewing.refetch}>Retry</button></p>}
-      {!run && !viewing.isError && <p role="status">Loading run…</p>}
+      {findingRunDetails && !run && !stopReceiptPolling && <p role="status">The start was recorded. Waiting for run details…</p>}
+      {viewing.isError && (!findingRunDetails || stopReceiptPolling) && <p role="alert">Could not load this run. <button type="button" className="btn" onClick={viewing.refetch}>Retry</button></p>}
+      {!run && !viewing.isError && !findingRunDetails && <p role="status">Loading run…</p>}
       {run && <section aria-label="Run details" className="section-card runner-run-summary">
         <div className="runner-run-heading">
           <h2>Execution</h2>

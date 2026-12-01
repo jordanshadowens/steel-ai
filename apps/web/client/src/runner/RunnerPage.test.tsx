@@ -243,7 +243,15 @@ test('finds a restored input-bearing submission without posting again or saving 
     .mockResolvedValueOnce(Response.json({ run_id: 'unrelated-run', workflow_id: 'invoice-review', version: 2 }))
     .mockResolvedValueOnce(Response.json({ run_id: 'previous-run', workflow_id: 'invoice-review', version: 1 }));
   vi.stubGlobal('fetch', fetchReceipt);
-  render(<RunnerPage idempotentStarts />);
+  const loadedDetails = vi.mocked(useGetRunQuery).getMockImplementation()!;
+  let hasDetails = false;
+  vi.mocked(useGetRunQuery).mockImplementation((id, options) => {
+    if (id === 'previous-run' && !hasDetails) return {
+      isError: true, error: { status: 404, data: {} }, refetch: vi.fn(),
+    } as ReturnType<typeof useGetRunQuery>;
+    return loadedDetails(id, options);
+  });
+  const recovered = render(<RunnerPage idempotentStarts />);
   expect(screen.queryByRole('button', { name: 'Retry previous start' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Find previous run' }));
   await screen.findByText(/No previous run could be confirmed/);
@@ -256,7 +264,13 @@ test('finds a restored input-bearing submission without posting again or saving 
   expect(startRun).toHaveBeenCalledOnce();
 
   fireEvent.click(screen.getByRole('button', { name: 'Find previous run' }));
+  await screen.findByText(/The start was recorded/);
+  expect(useGetRunQuery).toHaveBeenCalledWith('previous-run', expect.objectContaining({ pollingInterval: 1_000 }));
+  vi.mocked(useGetRunQuery).mockClear();
+  hasDetails = true;
+  recovered.rerender(<RunnerPage idempotentStarts />);
   await screen.findByRole('button', { name: 'Approve previous-run' });
+  expect(useGetRunQuery).toHaveBeenCalledWith('previous-run', { skip: false });
   expect(fetchReceipt).toHaveBeenCalledTimes(3);
   const [url, request] = fetchReceipt.mock.calls[2];
   expect(new URL(url).pathname).toBe('/api/runs/submission');
