@@ -28,13 +28,16 @@ test('slows foreground polling for long runs and stops when the run finishes', (
   try {
     update('running');
     const view = render(<RunMonitor runId="test" onTerminal={callback} />);
-    expect(query).toHaveBeenLastCalledWith('test', { pollingInterval: 2_000, skipPollingIfUnfocused: true });
+    const active = { skipPollingIfUnfocused: true, refetchOnFocus: true, refetchOnReconnect: true };
+    expect(query).toHaveBeenLastCalledWith('test', { ...active, pollingInterval: 2_000 });
     act(() => vi.advanceTimersByTime(30_000));
-    expect(query).toHaveBeenLastCalledWith('test', { pollingInterval: 15_000, skipPollingIfUnfocused: true });
+    expect(query).toHaveBeenLastCalledWith('test', { ...active, pollingInterval: 15_000 });
     update('sealed');
     view.rerender(<RunMonitor runId="test" onTerminal={callback} />);
     expect(callback).toHaveBeenCalledExactlyOnceWith('test');
-    expect(query).toHaveBeenLastCalledWith('test', { pollingInterval: 0, skipPollingIfUnfocused: true });
+    expect(query).toHaveBeenLastCalledWith('test', {
+      pollingInterval: 0, skipPollingIfUnfocused: true, refetchOnFocus: false, refetchOnReconnect: false,
+    });
   } finally {
     cleanup();
     vi.useRealTimers();

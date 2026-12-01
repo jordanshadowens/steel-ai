@@ -159,27 +159,37 @@ test('reopened hosted runs show scoped approval controls and follow the recorded
   vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ run: runId }));
   const refetch = vi.fn();
   let status = 'pending_approval';
+  let readFailed = false;
   vi.mocked(useGetRunQuery).mockImplementation((id) => {
     if (id !== runId) return {} as ReturnType<typeof useGetRunQuery>;
     const payload = { run: { run_id: runId, workflow_id: 'invoice_review', version: 1, status } };
-    return { data: payload, currentData: payload, refetch } as ReturnType<typeof useGetRunQuery>;
+    return { data: payload, currentData: payload, refetch, isError: readFailed } as ReturnType<typeof useGetRunQuery>;
   });
   const view = render(<RunnerPage platformObservability={false} />);
   expect(screen.getByText('Waiting for execution approval…')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: `Approve ${runId}` })).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: `Approve ${runId}` }));
   expect(refetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Decision recorded. Checking run status…')).toBeTruthy();
+  expect(useGetRunQuery).toHaveBeenCalledWith(runId, expect.objectContaining({
+    pollingInterval: 2000, skipPollingIfUnfocused: false, refetchOnFocus: true,
+  }));
 
+  readFailed = true;
+  view.rerender(<RunnerPage platformObservability={false} />);
+  expect(screen.getByText('Could not refresh the run. Its last known status is shown.')).toBeTruthy();
+  expect(screen.getByText('Decision recorded. Checking run status…')).toBeTruthy();
+
+  readFailed = false;
   status = 'waiting_skill_approval';
   view.rerender(<RunnerPage platformObservability={false} />);
-  expect(screen.getByText('The run is waiting for a decision:')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: `Approve ${runId}` })).toHaveLength(1);
 
   status = 'running';
   view.rerender(<RunnerPage platformObservability={false} />);
   expect(screen.getByText('Running…')).toBeTruthy();
   expect(screen.queryByRole('button', { name: `Approve ${runId}` })).toBeNull();
-  expect(screen.queryByText('The run is waiting for a decision:')).toBeNull();
+  expect(screen.queryByText('Decision recorded. Checking run status…')).toBeNull();
 });
 
 test('monitors a hosted run as soon as asynchronous start returns its identifier', async () => {
