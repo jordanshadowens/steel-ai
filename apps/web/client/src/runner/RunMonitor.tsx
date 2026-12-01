@@ -7,6 +7,10 @@ const INITIAL_INTERVAL_MS = 2_000;
 const ACTIVE_INTERVAL_MS = 15_000;
 const INITIAL_WINDOW_MS = 30_000;
 
+export function isAwaitingRunApproval(status?: string) {
+  return status === 'pending_approval' || status === 'waiting_approval' || status === 'waiting_skill_approval';
+}
+
 // Live execution view. Polls only while the run is active, stops on terminal
 // states and unmount, and never invents progress for unknown branches.
 export function RunMonitor({
@@ -52,9 +56,7 @@ export function RunMonitor({
   if (!run) {
     return null;
   }
-  const waiting =
-    run.status === 'waiting_approval' ||
-    run.status === 'waiting_skill_approval';
+  const waiting = isAwaitingRunApproval(run.status);
   return (
     <div>
       <p className="status-line num" role="status">
@@ -62,18 +64,15 @@ export function RunMonitor({
       </p>
       {waiting && (
         <>
-          <p className="status-line">The run is waiting for a decision:</p>
-          <ApprovalsInbox runId={runId} />
+          <p className="status-line">
+            {run.status === 'pending_approval' ? 'Waiting for execution approval…' : 'The run is waiting for a decision:'}
+          </p>
+          <ApprovalsInbox runId={runId} onDecided={(view) => {
+            if (view.run_id === runId) void query.refetch();
+          }} />
         </>
       )}
-      {run.status === 'pending_approval' && (
-        <p className="status-line">Waiting for execution approval…</p>
-      )}
-      {!isTerminalRun(run.status) &&
-        !waiting &&
-        run.status !== 'pending_approval' && (
-          <p className="status-line">Running…</p>
-        )}
+      {!isTerminalRun(run.status) && !waiting && <p className="status-line">Running…</p>}
     </div>
   );
 }

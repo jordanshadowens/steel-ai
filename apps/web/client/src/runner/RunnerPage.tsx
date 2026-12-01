@@ -10,7 +10,7 @@ import {
 } from '../api/steelApi';
 import { InputForm } from './InputForm';
 import { validateInputs } from './inputPresentation';
-import { RunMonitor } from './RunMonitor';
+import { isAwaitingRunApproval, RunMonitor } from './RunMonitor';
 import { RunnerLogs } from './RunnerLogs';
 import { ResultsView, fmtValue } from './ResultsView';
 import { DocumentsPanel } from './DocumentsPanel';
@@ -37,7 +37,6 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   const submission = useRef<{body: string; key?: string; sending: boolean} | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
-  const [viewStatus, setViewStatus] = useState<string | null>(null);
   const [viewingRunId, setViewingRunId] = useState<string | null>(() => routeSearch().get('run'));
   const [runError, setRunError] = useState<string | null>(null);
 
@@ -70,7 +69,6 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     setInputErrors({});
     setRunId(null);
     setViewingRunId(null);
-    setViewStatus(null);
     setSubmitted(null);
     submission.current = null;
     setInputValues({});
@@ -113,7 +111,6 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
       }).unwrap();
       setRunId(view.run_id);
       setVisited((view as { visited?: string[] }).visited ?? []);
-      setViewStatus(view.status);
       setViewingRunId(null);
       submission.current = null;
       // The live-run query starts itself once runId is set; never refetch
@@ -134,7 +131,8 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     }
   };
 
-  const liveStatus = liveRun.data?.run.status ?? viewStatus;
+  const activeRun = liveRun.currentData?.run;
+  const liveStatus = activeRun?.status;
   const terminal = !!liveStatus && isTerminalRun(liveStatus);
   const policy = (def?.policy ?? {}) as { execution_approval?: string };
 
@@ -316,39 +314,15 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
         <section aria-label="Execution" className="section-card">
           <h2>Execution</h2>
           {platformObservability && <ObserveRunLink runId={runId} />}
-          {(viewStatus === 'pending_approval' ||
-            liveStatus === 'pending_approval') &&
-            !terminal && (
-              <>
-                <p className="status-line">
-                  Waiting for execution approval before the run starts:
-                </p>
-                <ApprovalsInbox
-                  runId={runId}
-                  onDecided={(view) => {
-                    if (view.run_id) {
-                      setViewStatus(null);
-                      liveRun.refetch();
-                    }
-                  }}
-                />
-              </>
-            )}
-          {!(viewStatus === 'pending_approval' && !liveRun.data) && (
-            <RunMonitor
-              key={runId}
-              runId={runId}
-              onTerminal={() => liveRun.refetch()}
-            />
-          )}
+          <RunMonitor key={runId} runId={runId} onTerminal={() => liveRun.refetch()} />
         </section>
       )}
 
-      {runId && terminal && liveRun.data && !viewingRunId && (
+      {runId && terminal && activeRun && !viewingRunId && (
         <>
           <section aria-label="Results" className="section-card">
             <h2>Results</h2>
-            <ResultsView run={liveRun.data.run} visited={visited} />
+            <ResultsView run={activeRun} visited={visited} />
           </section>
           <section aria-label="Document" className="section-card">
             <h2>Customer document</h2>
@@ -369,7 +343,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
         />
       </section>}
 
-      <ApprovalsInbox workspace />
+      <ApprovalsInbox workspace excludeRunId={isAwaitingRunApproval(liveStatus) ? runId ?? undefined : undefined} />
       </aside>
       </div>
     </div>

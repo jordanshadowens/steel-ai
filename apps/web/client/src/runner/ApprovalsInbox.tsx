@@ -14,10 +14,12 @@ export function ApprovalsInbox({
   runId,
   onDecided,
   workspace = false,
+  excludeRunId,
 }: {
   runId?: string;
   onDecided?: (view: { run_id?: string }) => void;
   workspace?: boolean;
+  excludeRunId?: string;
 }) {
   const inbox = useListApprovalsQuery(
     runId ? { run_id: runId, pending: true } : { pending: true },
@@ -26,7 +28,7 @@ export function ApprovalsInbox({
       skipPollingIfUnfocused: true,
     },
   );
-  const approvals = inbox.data?.approvals ?? [];
+  const approvals = (inbox.data?.approvals ?? []).filter((approval) => !excludeRunId || approval.run_id !== excludeRunId);
   if (workspace && approvals.length === 0 && !inbox.isError) return null;
   const content = (
     <div>
@@ -64,7 +66,8 @@ export function ApprovalCard({
 }) {
   const [decide, decideState] = useDecideApprovalMutation();
   const [comment, setComment] = useState('');
-  const [recordedDecision, setRecordedDecision] = useState<'approved' | 'rejected' | null>(null);
+  const [decisionReceipt, setDecisionReceipt] = useState<{ approvalId: number; message: string } | null>(null);
+  const recordedDecision = decisionReceipt?.approvalId === a.approval_id ? decisionReceipt.message : null;
   const commentId = useId();
   const askKind =
     (a.metadata as Record<string, unknown> | undefined)?.question ===
@@ -85,13 +88,17 @@ export function ApprovalCard({
         ...(asyncStart ? {respondAsync: true} : {}),
       }).unwrap();
       setComment('');
+      if (asyncStart && view.approval?.approval_id === a.approval_id && view.approval.run_id === a.run_id &&
+          view.approval.decision === 'approved') {
+        setDecisionReceipt({ approvalId: a.approval_id, message: 'Approval recorded.' });
+      }
       onDecided?.(view as { run_id?: string });
     } catch (error) {
       const conflict = error as {status?: unknown; data?: {approval?: ApprovalRow}} | null;
       const existing = conflict?.status === 409 ? conflict.data?.approval : undefined;
       if (a.scope === 'execution' && !a.step_id && a.run_id && existing?.approval_id === a.approval_id &&
           existing.run_id === a.run_id && (existing.decision === 'approved' || existing.decision === 'rejected')) {
-        setRecordedDecision(existing.decision);
+        setDecisionReceipt({ approvalId: a.approval_id, message: `This run was already ${existing.decision}.` });
         onDecided?.({run_id: a.run_id});
       }
     }
@@ -122,7 +129,7 @@ export function ApprovalCard({
         />
       </div>
       {recordedDecision && <p className="status-line" role="status">
-        This run was already {recordedDecision}.
+        {recordedDecision}
       </p>}
       {decideState.isError && !recordedDecision && (
         <p className="status-bad" role="alert">

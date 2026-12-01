@@ -28,7 +28,15 @@ vi.mock('../api/workspaceAgentsApi', () => ({
   workspaceScheduleLabel: () => 'No schedule',
 }));
 vi.mock('./HistoryPanel', () => ({ HistoryPanel: () => <p>History sidebar</p> }));
-vi.mock('./ApprovalsInbox', () => ({ ApprovalsInbox: () => <p>Approvals inbox</p> }));
+vi.mock('./ApprovalsInbox', () => ({
+  ApprovalsInbox: ({ runId, workspace, excludeRunId, onDecided }: {
+    runId?: string;
+    workspace?: boolean;
+    excludeRunId?: string;
+    onDecided?: (view: { run_id?: string }) => void;
+  }) => workspace ? <p data-excluded-run={excludeRunId}>Workspace approvals</p> :
+    <button type="button" onClick={() => onDecided?.({ run_id: runId })}>Approve {runId}</button>,
+}));
 vi.mock('./DocumentsPanel', () => ({ DocumentsPanel: () => <p>Documents panel</p> }));
 vi.mock('./RunnerLogs', () => ({ RunnerLogs: () => <p>Detailed run logs</p> }));
 
@@ -117,7 +125,10 @@ test('retries the same reviewed submission after a lost response', async () => {
   vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
     data: { versions: [published(1)] }, refetch: vi.fn(),
   } as ReturnType<typeof useGetWorkflowVersionsQuery>);
-  vi.mocked(useGetRunQuery).mockReturnValue({} as ReturnType<typeof useGetRunQuery>);
+  const payload = { run: { run_id: 'own-run', workflow_id: workflowId, version: 1, status: 'pending_approval' } };
+  vi.mocked(useGetRunQuery).mockImplementation((id) => (id === 'own-run' ? {
+    data: payload, currentData: payload, refetch: vi.fn(),
+  } : {}) as ReturnType<typeof useGetRunQuery>);
   startRun.mockReset();
   startRun.mockImplementationOnce(() => ({unwrap: async () => {throw new Error('Connection interrupted.');}}));
   startRun.mockImplementation(() => ({unwrap: async () => ({run_id: 'own-run', status: 'pending_approval'})}));
@@ -134,11 +145,41 @@ test('retries the same reviewed submission after a lost response', async () => {
   } as ReturnType<typeof useGetWorkflowVersionsQuery>);
   rerender(<RunnerPage idempotentStarts />);
   fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
-  await screen.findByText('Approvals inbox');
+  await screen.findByRole('button', { name: 'Approve own-run' });
+  expect(screen.getAllByRole('button', { name: 'Approve own-run' })).toHaveLength(1);
+  expect(screen.getByText('Workspace approvals').getAttribute('data-excluded-run')).toBe('own-run');
   expect(startRun.mock.calls[1][0]).toEqual(first);
 
   fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
   expect(startRun.mock.calls[2][0].idempotencyKey).not.toBe(first.idempotencyKey);
+});
+
+test('reopened hosted runs show scoped approval controls and follow the recorded run status', () => {
+  const runId = 'pending-hosted-run';
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ run: runId }));
+  const refetch = vi.fn();
+  let status = 'pending_approval';
+  vi.mocked(useGetRunQuery).mockImplementation((id) => {
+    if (id !== runId) return {} as ReturnType<typeof useGetRunQuery>;
+    const payload = { run: { run_id: runId, workflow_id: 'invoice_review', version: 1, status } };
+    return { data: payload, currentData: payload, refetch } as ReturnType<typeof useGetRunQuery>;
+  });
+  const view = render(<RunnerPage platformObservability={false} />);
+  expect(screen.getByText('Waiting for execution approval…')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: `Approve ${runId}` })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: `Approve ${runId}` }));
+  expect(refetch).toHaveBeenCalledTimes(1);
+
+  status = 'waiting_skill_approval';
+  view.rerender(<RunnerPage platformObservability={false} />);
+  expect(screen.getByText('The run is waiting for a decision:')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: `Approve ${runId}` })).toHaveLength(1);
+
+  status = 'running';
+  view.rerender(<RunnerPage platformObservability={false} />);
+  expect(screen.getByText('Running…')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: `Approve ${runId}` })).toBeNull();
+  expect(screen.queryByText('The run is waiting for a decision:')).toBeNull();
 });
 
 test('monitors a hosted run as soon as asynchronous start returns its identifier', async () => {
