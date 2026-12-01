@@ -1,4 +1,4 @@
-import { routeSearch } from '../app/router';
+import { routeHref, routeSearch } from '../app/router';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
 import type { RootState } from '../store/store';
@@ -15,6 +15,7 @@ import {
   updateDraft,
 } from '../store/workflowEditor';
 import { END_NODE_ID, blankDefinition, withPositions, workflowCheckKey } from './adapter';
+import { INCIDENT_INTAKE_EXAMPLE, incidentIntakeExample, isIncidentIntakeExample } from './incidentIntakeExample';
 import { CommandBar } from './CommandBar';
 import type { ValidationReport } from './CommandBar';
 import { GraphCanvas, graphViewPadding } from './GraphCanvas';
@@ -80,7 +81,7 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
   const selectedStepId = useAppSelector((s) => s.workflowEditor.selectedStepId);
   const openSequence = useAppSelector((s) => s.workflowEditor.openSequence);
   const openVersion = useAppSelector((s) => s.workflowEditor.openVersion);
-  const needsSetup = !!draft && openVersion === null;
+  const needsSetup = !!draft && openVersion === null && !isIncidentIntakeExample(draft);
   const wasSettingUp = useRef(false);
   const [openTarget, setOpenTarget] = useState(() => {
     const params = routeSearch();
@@ -104,6 +105,32 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
     });
   }, []);
   const reduxStore = useStore<RootState>();
+  const openExample = useCallback(() => {
+    if (reduxStore.getState().workflowEditor.draft) return;
+    const workflowId = `${INCIDENT_INTAKE_EXAMPLE}-${crypto.randomUUID().slice(0, 8)}`;
+    dispatch(openDefinition({
+      workflowId,
+      version: null,
+      status: 'new',
+      definition: incidentIntakeExample(workflowId),
+    }));
+  }, [dispatch, reduxStore]);
+  useEffect(() => {
+    function handleExampleRoute() {
+      const params = routeSearch();
+      if (params.get('example') !== INCIDENT_INTAKE_EXAMPLE) return;
+      params.delete('example');
+      window.history.replaceState(window.history.state, '', routeHref('creator', params));
+      if (!params.has('workflow')) openExample();
+    }
+    handleExampleRoute();
+    window.addEventListener('popstate', handleExampleRoute);
+    window.addEventListener('hashchange', handleExampleRoute);
+    return () => {
+      window.removeEventListener('popstate', handleExampleRoute);
+      window.removeEventListener('hashchange', handleExampleRoute);
+    };
+  }, [openExample]);
   const [issuesOpen, setIssuesOpen] = useState(false);
   const issuesButton = useRef<HTMLButtonElement>(null);
   const observedDraft = useMemo(
@@ -378,9 +405,12 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
             <div className="creator-start-card">
               <h1>Workflow Creator</h1>
               <div className="creator-start-actions">
+                <button type="button" className="btn btn-primary" onClick={openExample}>
+                  Start with an example
+                </button>
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn"
                   onClick={() =>
                     dispatch(openDefinition({
                       workflowId: '',
