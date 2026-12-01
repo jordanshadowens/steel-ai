@@ -63,11 +63,13 @@ export function ApprovalCard({
 }) {
   const [decide, decideState] = useDecideApprovalMutation();
   const [comment, setComment] = useState('');
+  const [recordedDecision, setRecordedDecision] = useState<'approved' | 'rejected' | null>(null);
   const commentId = useId();
   const askKind =
     (a.metadata as Record<string, unknown> | undefined)?.question ===
     'acquire_or_abort';
   const busy = decideState.isLoading;
+  const actionsDisabled = busy || recordedDecision !== null;
 
   const run = async (decision: string) => {
     try {
@@ -79,8 +81,14 @@ export function ApprovalCard({
       }).unwrap();
       setComment('');
       onDecided?.(view as { run_id?: string });
-    } catch {
-      // RTK surfaces the error; the card stays for retry.
+    } catch (error) {
+      const conflict = error as {status?: unknown; data?: {approval?: ApprovalRow}} | null;
+      const existing = conflict?.status === 409 ? conflict.data?.approval : undefined;
+      if (a.scope === 'execution' && !a.step_id && a.run_id && existing?.approval_id === a.approval_id &&
+          existing.run_id === a.run_id && (existing.decision === 'approved' || existing.decision === 'rejected')) {
+        setRecordedDecision(existing.decision);
+        onDecided?.({run_id: a.run_id});
+      }
     }
   };
 
@@ -101,14 +109,17 @@ export function ApprovalCard({
           id={commentId}
           type="text"
           value={comment}
-          disabled={busy}
+          disabled={actionsDisabled}
           onChange={(e) => setComment(e.target.value)}
           placeholder={
             askKind ? 'comment (optional)' : 'required for rejection'
           }
         />
       </div>
-      {decideState.isError && (
+      {recordedDecision && <p className="status-line" role="status">
+        This run was already {recordedDecision}.
+      </p>}
+      {decideState.isError && !recordedDecision && (
         <p className="status-bad" role="alert">
           Decision failed. Retry below.
         </p>
@@ -119,7 +130,7 @@ export function ApprovalCard({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy}
+              disabled={actionsDisabled}
               onClick={() => void run('propose')}
             >
               {busy ? '…' : 'Propose skill'}
@@ -127,7 +138,7 @@ export function ApprovalCard({
             <button
               type="button"
               className="btn btn-danger"
-              disabled={busy}
+              disabled={actionsDisabled}
               onClick={() => void run('abort')}
             >
               {busy ? '…' : 'Abort'}
@@ -138,7 +149,7 @@ export function ApprovalCard({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy}
+              disabled={actionsDisabled}
               onClick={() => void run('approved')}
             >
               {busy ? '…' : 'Approve'}
@@ -146,7 +157,7 @@ export function ApprovalCard({
             <button
               type="button"
               className="btn btn-danger"
-              disabled={busy || comment.trim() === ''}
+              disabled={actionsDisabled || comment.trim() === ''}
               title={
                 comment.trim() === ''
                   ? 'Describe what must change before rejecting'
