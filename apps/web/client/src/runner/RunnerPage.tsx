@@ -1,5 +1,5 @@
 import { navigate, routeHref, routeSearch } from '../app/router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { RunRow } from '../api/contracts';
 import { isLocalRun, isTerminalRun, runStatusLabel } from '../api/runStatus';
 import {
@@ -19,10 +19,13 @@ import { HistoryPanel } from './HistoryPanel';
 import { WorkspaceAgentSchedule } from './WorkspaceAgentSchedule';
 import './runner.css';
 
+type ReviewedRun = { workflow_id: string; version: number; inputs: Record<string, unknown> };
+
 // Guided sequence: select → inputs → review → execution → results →
 // document, with history and approvals alongside. Reusing inputs opens a
 // new review and requires the user to start execution.
-export function RunnerPage({ platformObservability = true }: { platformObservability?: boolean }) {
+export function RunnerPage({ platformObservability = true, idempotentStarts = false }:
+  { platformObservability?: boolean; idempotentStarts?: boolean }) {
   const [workflowId, setWorkflowId] = useState(() => routeSearch().get('workflow') ?? '');
   const [version, setVersion] = useState<number | null>(() => {
     const value = Number(routeSearch().get('version'));
@@ -30,9 +33,8 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
   });
   const [inputValues, setInputValues] = useState<Record<string, unknown>>({});
   const [inputErrors, setInputErrors] = useState<Record<string, string>>({});
-  const [submitted, setSubmitted] = useState<Record<string, unknown> | null>(
-    null,
-  );
+  const [submitted, setSubmitted] = useState<ReviewedRun | null>(null);
+  const submission = useRef<{body: string; key?: string; sending: boolean} | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
   const [viewStatus, setViewStatus] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
     setViewingRunId(null);
     setViewStatus(null);
     setSubmitted(null);
+    submission.current = null;
     setInputValues({});
     setRunError(null);
   };
@@ -82,29 +85,34 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
   };
 
   const review = () => {
-    if (!def) {
+    if (!def || effectiveVersion === null) {
       return;
     }
     const { values, errors } = validateInputs(def, inputValues);
     setInputErrors(errors);
-    setSubmitted(Object.keys(errors).length === 0 ? values : null);
+    setRunError(null);
+    const valid = Object.keys(errors).length === 0;
+    if (valid) setVersion(effectiveVersion);
+    setSubmitted(valid ? {workflow_id: workflowId, version: effectiveVersion, inputs: values} : null);
   };
 
   const start = async () => {
-    if (!def || !submitted) {
+    if (!def || !submitted || submission.current?.sending) {
       return;
     }
+    const body = JSON.stringify(submitted);
+    const attempt = submission.current?.body === body ? submission.current : {body, sending: false};
+    submission.current = attempt;
+    attempt.sending = true;
     setRunError(null);
     try {
-      const view = await createRun({
-        workflow_id: workflowId,
-        version: effectiveVersion ?? undefined,
-        inputs: submitted,
-      }).unwrap();
+      if (idempotentStarts) attempt.key ??= crypto.randomUUID();
+      const view = await createRun({...submitted, ...(attempt.key ? {idempotencyKey: attempt.key} : {})}).unwrap();
       setRunId(view.run_id);
       setVisited((view as { visited?: string[] }).visited ?? []);
       setViewStatus(view.status);
       setViewingRunId(null);
+      submission.current = null;
       // The live-run query starts itself once runId is set; never refetch
       // here — the subscription does not exist yet (RTK error #38).
     } catch (err) {
@@ -118,6 +126,8 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
             ? err.message
             : 'Run failed to start.';
       setRunError(message);
+    } finally {
+      attempt.sending = false;
     }
   };
 
@@ -192,6 +202,7 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
             </span>
             <select
               id="runner-workflow"
+              disabled={createState.isLoading}
               value={workflowId}
               onChange={(e) => pickWorkflow(e.target.value)}
             >
@@ -218,8 +229,9 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
               </span>
               <select
                 id="runner-version"
+                disabled={createState.isLoading}
                 value={effectiveVersion ?? ''}
-                onChange={(e) => setVersion(Number(e.target.value))}
+                onChange={(e) => { setVersion(Number(e.target.value)); setSubmitted(null); setRunError(null); }}
               >
                 {pubVersions.map((v) => (
                   <option key={v.version} value={v.version}>
@@ -256,7 +268,7 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
             errors={inputErrors}
             disabled={createState.isLoading}
           />
-          <button type="button" className="btn btn-primary" onClick={review}>
+          <button type="button" className="btn btn-primary" onClick={review} disabled={createState.isLoading}>
             Review inputs
           </button>
         </section>
@@ -273,7 +285,7 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
               </tr>
             </thead>
             <tbody>
-              {Object.entries(submitted).map(([k, v]) => (
+              {Object.entries(submitted.inputs).map(([k, v]) => (
                 <tr key={k}>
                   <td>{k}</td>
                   <td className="num">{fmtValue(v)}</td>

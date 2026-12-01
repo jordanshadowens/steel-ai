@@ -5,6 +5,7 @@ import { useGetRunQuery, useGetWorkflowVersionsQuery, useListWorkflowsQuery } fr
 import { RunnerPage } from './RunnerPage';
 
 const listWorkspaceAgents = vi.hoisted(() => vi.fn());
+const startRun = vi.hoisted(() => vi.fn());
 
 vi.mock('../app/router', () => ({
   routeSearch: vi.fn(() => new URLSearchParams('run=local-fixture')),
@@ -12,7 +13,7 @@ vi.mock('../app/router', () => ({
   navigate: vi.fn(),
 }));
 vi.mock('../api/steelApi', () => ({
-  useCreateRunMutation: () => [vi.fn(), {}],
+  useCreateRunMutation: () => [startRun, {}],
   useGetWorkflowVersionsQuery: vi.fn(() => ({})),
   useListWorkflowsQuery: vi.fn(() => ({})),
   useGetRunQuery: vi.fn(() => ({
@@ -102,4 +103,40 @@ test('opens the latest scheduled execution in Runner for a BASIC account', () =>
   expect(screen.getByText('Saved workspace result')).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Inspect in Observability' })).toBeNull();
   expect(screen.queryByText('Detailed run logs')).toBeNull();
+});
+
+test('retries the same reviewed submission after a lost response', async () => {
+  const workflowId = 'manual-review';
+  const published = (version: number) => ({ workflow_id: workflowId, version, status: 'published',
+    definition: { workflow_id: workflowId, inputs: [], steps: [] } });
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ workflow: workflowId }));
+  vi.mocked(useListWorkflowsQuery).mockReturnValue({
+    data: { workflows: [{ workflow_id: workflowId, name: 'Manual review', status: 'published' }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useListWorkflowsQuery>);
+  vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
+    data: { versions: [published(1)] }, refetch: vi.fn(),
+  } as ReturnType<typeof useGetWorkflowVersionsQuery>);
+  vi.mocked(useGetRunQuery).mockReturnValue({} as ReturnType<typeof useGetRunQuery>);
+  startRun.mockReset();
+  startRun.mockImplementationOnce(() => ({unwrap: async () => {throw new Error('Connection interrupted.');}}));
+  startRun.mockImplementation(() => ({unwrap: async () => ({run_id: 'own-run', status: 'pending_approval'})}));
+
+  const {rerender} = render(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', {name: 'Review inputs'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
+  await screen.findByRole('alert');
+  const first = startRun.mock.calls[0][0];
+  expect(first).toEqual({workflow_id: workflowId, version: 1, inputs: {}, idempotencyKey: expect.any(String)});
+
+  vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
+    data: { versions: [published(2), published(1)] }, refetch: vi.fn(),
+  } as ReturnType<typeof useGetWorkflowVersionsQuery>);
+  rerender(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
+  await screen.findByText('Approvals inbox');
+  expect(startRun.mock.calls[1][0]).toEqual(first);
+
+  fireEvent.click(screen.getByRole('button', {name: 'Start run'}));
+  expect(startRun.mock.calls[2][0].idempotencyKey).not.toBe(first.idempotencyKey);
 });

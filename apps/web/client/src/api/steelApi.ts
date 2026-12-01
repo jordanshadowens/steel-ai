@@ -242,9 +242,13 @@ export const steelApi = createApi({
         workflow_id: string;
         version?: number;
         inputs?: Record<string, unknown>;
+        idempotencyKey?: string;
       }
     >({
-      query: (body) => ({ url: '/runs', method: 'POST', body }),
+      query: ({idempotencyKey, ...body}) => ({
+        url: '/runs', method: 'POST', body,
+        ...(idempotencyKey ? {headers: {'Idempotency-Key': idempotencyKey}} : {}),
+      }),
       invalidatesTags: ['Run', 'Approval'],
     }),
     listApprovals: build.query<
