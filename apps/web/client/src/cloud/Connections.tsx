@@ -68,7 +68,7 @@ export function Connections({section}: {section: Kind}) {
         </div>
       </header>
       {status && <form className="workspace-token-form" method="post" onSubmit={event => submit(event, 'database')} autoComplete="off">
-        <p>Saving tests the connection. Data Designer and Runner currently use workspace storage.</p>
+        <p>Use a publicly reachable PostgreSQL hostname with TLS. Steel tests the connection before saving it. Data Designer and Runner use your managed workspace database.</p>
         <div className="workspace-setting-fields">
           <label>Hostname <input name="host" defaultValue={database?.host} placeholder="db.example.com" required maxLength={253} disabled={busy} /></label>
           <label>Port <input name="port" type="number" min={1} max={65535} defaultValue={database?.port ?? 5432} required disabled={busy} /></label>
