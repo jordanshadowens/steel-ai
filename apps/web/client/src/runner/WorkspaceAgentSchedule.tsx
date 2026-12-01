@@ -94,7 +94,11 @@ function ScheduleTime({ value, timeZone }: { value: string; timeZone?: string })
   })}</time>;
 }
 
-function ScheduleForm({ record, version }: { record: WorkspaceAgent; version: number }) {
+function ScheduleForm({ record, version, onViewRun }: {
+  record: WorkspaceAgent;
+  version: number;
+  onViewRun: (runId: string) => void;
+}) {
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
   const [updated, setUpdated] = useState<WorkspaceAgent | null>(null);
   const [error, setError] = useState('');
@@ -102,7 +106,7 @@ function ScheduleForm({ record, version }: { record: WorkspaceAgent; version: nu
   const [save, saving] = useSaveWorkspaceScheduleMutation();
   const [setState, changing] = useSetWorkspaceScheduleStateMutation();
   const agent = updated && (updated.schedule?.revision ?? 0) > (record.schedule?.revision ?? 0) ? updated : record;
-  const { schedule, workflow_id: workflowId } = agent;
+  const { schedule, workflow_id: workflowId, latest_run: latestRun } = agent;
   const form = draft ?? toDraft(schedule);
   const pending = saving.isLoading || changing.isLoading;
   const changedElsewhere = draft !== null && draft.revision !== (schedule?.revision ?? 0);
@@ -158,8 +162,12 @@ function ScheduleForm({ record, version }: { record: WorkspaceAgent; version: nu
       {dispatch && <div><dt>Last dispatch</dt><dd>{dispatchLabels[dispatch.status]} · <ScheduleTime value={dispatch.due_at} timeZone={schedule?.time_zone} />
         {dispatch.reason && <span className="runner-schedule-reason">{dispatchReasons[dispatch.reason] ?? dispatch.reason}</span>}
       </dd></div>}
-      {agent.latest_run && <div><dt>Latest run</dt><dd><a href={routeHref('observability', new URLSearchParams({ run: agent.latest_run.run_id }))}>
-        {runStatusLabel(agent.latest_run.status)} · View execution
+      {latestRun && <div><dt>Latest run</dt><dd><a href={routeHref('runner', new URLSearchParams({ run: latestRun.run_id }))} onClick={(event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        onViewRun(latestRun.run_id);
+      }}>
+        {runStatusLabel(latestRun.status)} · View execution
       </a></dd></div>}
     </dl>
     {schedule && schedule.acknowledged_revision !== schedule.revision && <p className="status-line">
@@ -214,14 +222,18 @@ function ScheduleForm({ record, version }: { record: WorkspaceAgent; version: nu
   </>;
 }
 
-export function WorkspaceAgentSchedule({ workflowId, version }: { workflowId: string; version: number }) {
+export function WorkspaceAgentSchedule({ workflowId, version, onViewRun }: {
+  workflowId: string;
+  version: number;
+  onViewRun: (runId: string) => void;
+}) {
   const agents = useListWorkspaceAgentsQuery({ workflow_id: workflowId }, { pollingInterval: 10000 });
   const agent = agents.currentData?.agents.find((entry) => entry.workflow_id === workflowId);
   return <section className="section-card runner-schedule" aria-label="Agent schedule">
     <h2>Agent schedule</h2>
     {agents.isError && <p className="status-line" role="alert">Could not refresh the agent schedule. <button type="button"
       className="btn" onClick={() => void agents.refetch()}>Retry</button></p>}
-    {agent ? <ScheduleForm key={version} record={agent} version={version} />
+    {agent ? <ScheduleForm key={version} record={agent} version={version} onViewRun={onViewRun} />
       : !agents.isError && <p className="status-line">{agents.isFetching
         ? 'Loading the agent schedule…' : 'This workflow has no published workspace agent.'}</p>}
   </section>;

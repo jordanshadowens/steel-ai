@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { navigate, routeSearch } from '../app/router';
-import { useListWorkflowsQuery } from '../api/steelApi';
+import { useGetRunQuery, useGetWorkflowVersionsQuery, useListWorkflowsQuery } from '../api/steelApi';
 import { RunnerPage } from './RunnerPage';
+
+const listWorkspaceAgents = vi.hoisted(() => vi.fn());
 
 vi.mock('../app/router', () => ({
   routeSearch: vi.fn(() => new URLSearchParams('run=local-fixture')),
@@ -11,19 +13,30 @@ vi.mock('../app/router', () => ({
 }));
 vi.mock('../api/steelApi', () => ({
   useCreateRunMutation: () => [vi.fn(), {}],
-  useGetWorkflowVersionsQuery: () => ({}),
+  useGetWorkflowVersionsQuery: vi.fn(() => ({})),
   useListWorkflowsQuery: vi.fn(() => ({})),
-  useGetRunQuery: () => ({
+  useGetRunQuery: vi.fn(() => ({
     currentData:{run:{run_id:'local-fixture',workflow_id:'meta-briefing-agent',version:1,status:'local_completed'}},
-  }),
+  })),
+}));
+vi.mock('../api/workspaceAgentsApi', () => ({
+  useListWorkspaceAgentsQuery: listWorkspaceAgents,
+  useSaveWorkspaceScheduleMutation: () => [vi.fn(), { isLoading: false }],
+  useSetWorkspaceScheduleStateMutation: () => [vi.fn(), { isLoading: false }],
+  workspaceConnectionLabel: { online: 'Online' },
+  workspaceScheduleLabel: () => 'No schedule',
 }));
 vi.mock('./HistoryPanel', () => ({ HistoryPanel: () => <p>History sidebar</p> }));
-vi.mock('./WorkspaceAgentSchedule', () => ({ WorkspaceAgentSchedule: () => <p>Agent schedule</p> }));
 vi.mock('./ApprovalsInbox', () => ({ ApprovalsInbox: () => <p>Approvals inbox</p> }));
 vi.mock('./DocumentsPanel', () => ({ DocumentsPanel: () => <p>Documents panel</p> }));
 vi.mock('./RunnerLogs', () => ({ RunnerLogs: () => <p>Detailed run logs</p> }));
 
-afterEach(cleanup);
+const originalUrl = location.href;
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  history.replaceState(history.state, '', originalUrl);
+});
 
 test('opens a completed local run as a focused read-only detail', () => {
   render(<RunnerPage />);
@@ -56,4 +69,37 @@ test('points an empty workspace to Creator instead of showing an empty workflow 
   expect(screen.queryByLabelText('Workflow')).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'Open Creator' }));
   expect(navigate).toHaveBeenCalledWith('creator');
+});
+
+test('opens the latest scheduled execution in Runner for a BASIC account', () => {
+  const workflowId = 'scheduled-review';
+  const runId = 'scheduled-review-1';
+  vi.stubEnv('VITE_STEEL_CLOUD', '1');
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams({ workflow: workflowId }));
+  vi.mocked(useListWorkflowsQuery).mockReturnValue({
+    isSuccess: true, data: { workflows: [{ workflow_id: workflowId, name: 'Scheduled review', status: 'published' }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useListWorkflowsQuery>);
+  vi.mocked(useGetWorkflowVersionsQuery).mockReturnValue({
+    data: { versions: [{ workflow_id: workflowId, version: 1, status: 'published',
+      definition: { workflow_id: workflowId, name: 'Scheduled review', inputs: [], steps: [] } }] },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useGetWorkflowVersionsQuery>);
+  vi.mocked(useGetRunQuery).mockImplementation((id) => (id === runId ? {
+    currentData: { run: { run_id: runId, workflow_id: workflowId, version: 1, status: 'sealed', outputs: { report: 'Saved workspace result' } } },
+  } : {}) as ReturnType<typeof useGetRunQuery>);
+  listWorkspaceAgents.mockReturnValue({ currentData: { agents: [{ workflow_id: workflowId, version: 1, connection_status: 'online',
+    schedule: null, latest_run: { run_id: runId, status: 'sealed' } }] } });
+
+  render(<RunnerPage platformObservability={false} />);
+  const execution = screen.getByRole('link', { name: /View execution/ });
+  expect(execution.getAttribute('href')).toBe(`/app/#/runner?run=${runId}`);
+  fireEvent.click(execution);
+
+  expect(location.hash).toBe(`#/runner?run=${runId}`);
+  expect(useGetRunQuery).toHaveBeenCalledWith(runId, { skip: false });
+  expect(screen.getByRole('heading', { name: 'Execution' })).toBeTruthy();
+  expect(screen.getByText('Saved workspace result')).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Inspect in Observability' })).toBeNull();
+  expect(screen.queryByText('Detailed run logs')).toBeNull();
 });

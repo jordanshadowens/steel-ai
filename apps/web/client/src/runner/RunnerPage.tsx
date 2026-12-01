@@ -56,6 +56,12 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
   const liveRun = useGetRunQuery(runId ?? '', { skip: !runId });
   const viewing = useGetRunQuery(viewingRunId ?? '', { skip: !viewingRunId });
 
+  const viewRun = (id: string) => {
+    setViewingRunId(id);
+    setRunId(null);
+    history.replaceState(history.state, '', routeHref('runner', new URLSearchParams({ run: id })));
+  };
+
   const pickWorkflow = (id: string) => {
     setWorkflowId(id);
     setVersion(null);
@@ -233,7 +239,7 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
       </section>
 
       {import.meta.env.VITE_STEEL_CLOUD === '1' && def && effectiveVersion && !viewingRunId && (
-        <WorkspaceAgentSchedule key={workflowId} workflowId={workflowId} version={effectiveVersion} />
+        <WorkspaceAgentSchedule key={workflowId} workflowId={workflowId} version={effectiveVersion} onViewRun={viewRun} />
       )}
 
       {def && !viewingRunId && (
@@ -343,11 +349,7 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
         <HistoryPanel
           workflowId={workflowId}
           selectedRunId={viewingRunId ?? runId}
-          onSelect={(id) => {
-            setViewingRunId(id);
-            setRunId(null);
-            history.replaceState(history.state, '', routeHref('runner', new URLSearchParams({run:id})));
-          }}
+          onSelect={viewRun}
         />
       </section>}
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { WorkspaceAgent, WorkspaceSchedule } from '../api/workspaceAgentsApi';
 import { WorkspaceAgentSchedule } from './WorkspaceAgentSchedule';
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), setState: vi.fn() }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), setState: vi.fn(), viewRun: vi.fn() }));
 vi.mock('../api/workspaceAgentsApi', async (original) => ({
   ...await original<typeof import('../api/workspaceAgentsApi')>(),
   useListWorkspaceAgentsQuery: mocks.list,
@@ -32,7 +32,7 @@ it('saves a weekly schedule as paused and sends separate start and stop commands
   mocks.setState
     .mockReturnValueOnce({ unwrap: async () => ({ agent: { ...base, schedule: { ...schedule, enabled: true, revision: 2 } } }) })
     .mockReturnValueOnce({ unwrap: async () => ({ agent: { ...base, schedule: { ...schedule, revision: 3 } } }) });
-  render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} />);
+  render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} onViewRun={mocks.viewRun} />);
   expect(screen.getByText('Awaiting runner connection')).toBeTruthy();
 
   fireEvent.change(screen.getByLabelText('Frequency'), { target: { value: 'weekly' } });
@@ -53,12 +53,12 @@ it('saves a weekly schedule as paused and sends separate start and stop commands
 
 it('preserves an edited draft when a newer revision is fetched and explains the last skipped occurrence', () => {
   publish({ ...base, schedule });
-  const page = render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} />);
+  const page = render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} onViewRun={mocks.viewRun} />);
   fireEvent.change(screen.getByLabelText('Local time'), { target: { value: '10:00' } });
   publish({ ...base, schedule: { ...schedule, revision: 2, last_dispatch: {
     status: 'skipped', due_at: '2026-11-26T14:00:00Z', reason: 'missed_while_offline',
   } } });
-  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} />);
+  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} onViewRun={mocks.viewRun} />);
 
   expect(screen.getByText('The runner was offline when this run was due.')).toBeTruthy();
   expect((screen.getByLabelText('Local time') as HTMLInputElement).value).toBe('10:00');
