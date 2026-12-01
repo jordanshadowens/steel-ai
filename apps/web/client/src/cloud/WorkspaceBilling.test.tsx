@@ -61,6 +61,20 @@ test('shows the remaining plan storage and keeps undefined BASIC allowance expli
   expect(screen.getByRole('button', { name: 'Upgrade to Developer' })).toBeTruthy();
 });
 
+test('shows a configured BASIC request allowance with warnings and its UTC month', () => {
+  billing.usage.mockReturnValue({ refetch: billing.refresh, data: {
+    ...basic,
+    basicRequestActivity: {requests:11, start:Date.parse('2026-11-01T00:00:00Z'), end:Date.parse('2026-12-01T00:00:00Z')},
+    requests: {limit:10, used:8, warning:80},
+  } satisfies WorkspaceUsage });
+  render(<WorkspaceUsagePage />);
+  expect(screen.getByRole('meter', {name:'Standard workspace API requests'})).toBeTruthy();
+  expect(screen.getByText('8 used of 10 · 2 remaining')).toBeTruthy();
+  expect(screen.getByText('80% usage warning')).toBeTruthy();
+  expect(screen.getByText(/Nov 1, 2026 – Nov 30, 2026 \(UTC\)/)).toBeTruthy();
+  expect(screen.queryByText('The BASIC request allowance is pending configuration.')).toBeNull();
+});
+
 test('shows Developer limits separately after the entitlement is active', () => {
   billing.usage.mockReturnValue({ refetch: billing.refresh, data: {
     ...basic, plan: 'pro', checkoutAvailable: false, portalAvailable: true,

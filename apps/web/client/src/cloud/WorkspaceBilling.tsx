@@ -113,7 +113,9 @@ export function WorkspaceWelcome({ usage }: { usage?: WorkspaceUsage }) {
 
 const numeric = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const utcDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
-function UsageMeter({ label, value, unit }: { label: string; value: NonNullable<WorkspaceUsage['storage']>; unit: 'GB' | 'GiB' | 'requests' }) {
+function UsageMeter({ label, value, unit, period }: {
+  label: string; value: NonNullable<WorkspaceUsage['storage']>; unit: 'GB' | 'GiB' | 'requests'; period?: string;
+}) {
   const divisor = unit === 'GiB' ? 2 ** 30 : unit === 'GB' ? 1e9 : 1;
   function format(amount: number) {
     return numeric.format(amount / divisor) + (unit === 'requests' ? '' : ' ' + unit);
@@ -122,6 +124,7 @@ function UsageMeter({ label, value, unit }: { label: string; value: NonNullable<
     <h2>{label}</h2>
     <meter aria-label={label} min={0} max={value.limit} value={Math.min(value.used, value.limit)} low={value.limit * 0.8} high={value.limit * 0.95} optimum={0} />
     <p>{format(value.used)} used of {format(value.limit)} · {format(Math.max(0, value.limit - value.used))} remaining</p>
+    {period && <p>{period}</p>}
     {value.used >= value.limit ? <strong>Limit reached</strong> : value.warning && <strong>{value.warning}% usage warning</strong>}
   </section>;
 }
@@ -130,6 +133,9 @@ export function WorkspaceUsagePage() {
   const { data: usage, isFetching, error, refetch } = useWorkspaceUsageQuery();
   const billing = useBillingAction();
   const returnFromCheckout = routeSearch().get('checkout') === 'complete';
+  const basicActivity = usage?.basicRequestActivity;
+  const basicWindow = basicActivity
+    ? `${utcDate.format(basicActivity.start)} – ${utcDate.format(basicActivity.end - 1)} (UTC)` : undefined;
   useEffect(() => {
     if (!returnFromCheckout || usage?.plan === 'pro') return;
     const timer = setInterval(() => void refetch(), 4_000);
@@ -147,12 +153,12 @@ export function WorkspaceUsagePage() {
       <div className="billing-grid">
         {usage.storage && <UsageMeter label="Total storage" value={usage.storage} unit={usage.plan === 'free' ? 'GiB' : 'GB'} />}
         {usage.sqlite && <UsageMeter label="Active SQLite data" value={usage.sqlite} unit="GiB" />}
-        {usage.requests ? <UsageMeter label="Standard workspace API requests" value={usage.requests} unit="requests" /> :
+        {usage.requests ? <UsageMeter label="Standard workspace API requests" value={usage.requests} unit="requests" period={basicWindow} /> :
           usage.plan === 'free' && <section className="billing-card">
             <h2>Standard workspace API requests</h2>
-            {usage.basicRequestActivity && <>
-              <p>{numeric.format(usage.basicRequestActivity.requests)} successful requests</p>
-              <p>{utcDate.format(usage.basicRequestActivity.start)} – {utcDate.format(usage.basicRequestActivity.end - 1)} (UTC)</p>
+            {basicActivity && <>
+              <p>{numeric.format(basicActivity.requests)} successful requests</p>
+              <p>{basicWindow}</p>
             </>}
             <p>The BASIC request allowance is pending configuration.</p>
           </section>}
