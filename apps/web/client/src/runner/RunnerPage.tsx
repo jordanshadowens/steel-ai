@@ -239,7 +239,8 @@ export function RunnerPage({ platformObservability = true }: { platformObservabi
       </section>
 
       {import.meta.env.VITE_STEEL_CLOUD === '1' && def && effectiveVersion && !viewingRunId && (
-        <WorkspaceAgentSchedule key={workflowId} workflowId={workflowId} version={effectiveVersion} onViewRun={viewRun} />
+        <WorkspaceAgentSchedule key={workflowId} workflowId={workflowId} version={effectiveVersion}
+          requiresInputs={(def.inputs ?? []).some((input) => input.required)} onViewRun={viewRun} />
       )}
 
       {def && !viewingRunId && (

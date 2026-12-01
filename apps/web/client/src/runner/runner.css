@@ -36,6 +36,7 @@
 .runner-schedule-summary dt { margin-block-end: 3px; color: var(--color-ink-muted); font-size: 13px; }
 .runner-schedule-summary dd { margin: 0; overflow-wrap: anywhere; }
 .runner-schedule-reason { display: block; margin-block-start: 3px; }
+.runner-launch-command { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .runner-schedule-form > fieldset { margin-block: 12px; min-inline-size: 0; }
 .runner-schedule-fields .field { display: grid; gap: 5px; margin: 0; min-width: 0; }
 .runner-schedule-fields :is(input, select) { width: 100%; min-width: 0; }

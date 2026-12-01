@@ -13,6 +13,7 @@ import {
 import { routeHref } from '../app/router';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const toolkitHref = '/app/assets/steel-agent-toolkit.zip';
 const timeZoneOptions = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])]
   .map((zone) => <option key={zone} value={zone} />);
 const dispatchLabels = {
@@ -94,9 +95,10 @@ function ScheduleTime({ value, timeZone }: { value: string; timeZone?: string })
   })}</time>;
 }
 
-function ScheduleForm({ record, version, onViewRun }: {
+function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
   record: WorkspaceAgent;
   version: number;
+  requiresInputs: boolean;
   onViewRun: (runId: string) => void;
 }) {
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
@@ -112,6 +114,8 @@ function ScheduleForm({ record, version, onViewRun }: {
   const changedElsewhere = draft !== null && draft.revision !== (schedule?.revision ?? 0);
   const canScheduleVersion = agent.schedule_capable !== false || agent.version !== version;
   const canStartSchedule = agent.schedule_capable !== false || agent.version !== schedule?.version;
+  const launchCommand = canScheduleVersion && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(workflowId) &&
+    `python steel-agent.py listen --workflow "${workflowId}"${requiresInputs ? ' --inputs "./inputs.json"' : ''} --state-dir "./private-steel-state"`;
 
   function edit(patch: Partial<ScheduleDraft>) {
     setDraft({ ...form, ...patch });
@@ -170,6 +174,15 @@ function ScheduleForm({ record, version, onViewRun }: {
         {runStatusLabel(latestRun.status)} · View execution
       </a></dd></div>}
     </dl>
+    {agent.connection_status !== 'online' && launchCommand && <section className="runner-schedule-connect" aria-label="Connect a runner">
+      <h3>Connect a runner</h3>
+      <p><a href={toolkitHref} download>Download the Steel Agent toolkit</a> and extract it on your runner host. Use Python 3.11 or later.</p>
+      <p>Create a token for this workflow in <a href={routeHref('settings', new URLSearchParams({ section: 'tokens' }))}>Settings → Personal access tokens</a>.
+        Set <code>STEEL_AGENT_URL</code> to <code>{location.origin}</code>. Load the token as <code>STEEL_AGENT_KEY</code> from your host’s secret environment.</p>
+      {requiresInputs && <p>Save a JSON object with the required inputs for v{version} as <code>inputs.json</code>.</p>}
+      <pre className="runner-launch-command"><code>{launchCommand}</code></pre>
+      <p>Save and start the schedule after the runner connects.</p>
+    </section>}
     {schedule && schedule.acknowledged_revision !== schedule.revision && <p className="status-line">
       Waiting for the runner to acknowledge this schedule. Its next check-in can apply the change.
     </p>}
@@ -222,9 +235,10 @@ function ScheduleForm({ record, version, onViewRun }: {
   </>;
 }
 
-export function WorkspaceAgentSchedule({ workflowId, version, onViewRun }: {
+export function WorkspaceAgentSchedule({ workflowId, version, requiresInputs, onViewRun }: {
   workflowId: string;
   version: number;
+  requiresInputs: boolean;
   onViewRun: (runId: string) => void;
 }) {
   const agents = useListWorkspaceAgentsQuery({ workflow_id: workflowId }, { pollingInterval: 10000 });
@@ -233,7 +247,7 @@ export function WorkspaceAgentSchedule({ workflowId, version, onViewRun }: {
     <h2>Agent schedule</h2>
     {agents.isError && <p className="status-line" role="alert">Could not refresh the agent schedule. <button type="button"
       className="btn" onClick={() => void agents.refetch()}>Retry</button></p>}
-    {agent ? <ScheduleForm key={version} record={agent} version={version} onViewRun={onViewRun} />
+    {agent ? <ScheduleForm key={version} record={agent} version={version} requiresInputs={requiresInputs} onViewRun={onViewRun} />
       : !agents.isError && <p className="status-line">{agents.isFetching
         ? 'Loading the agent schedule…' : 'This workflow has no published workspace agent.'}</p>}
   </section>;

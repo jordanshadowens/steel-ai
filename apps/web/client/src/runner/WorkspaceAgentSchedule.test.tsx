@@ -32,7 +32,7 @@ it('saves a weekly schedule as paused and sends separate start and stop commands
   mocks.setState
     .mockReturnValueOnce({ unwrap: async () => ({ agent: { ...base, schedule: { ...schedule, enabled: true, revision: 2 } } }) })
     .mockReturnValueOnce({ unwrap: async () => ({ agent: { ...base, schedule: { ...schedule, revision: 3 } } }) });
-  render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} onViewRun={mocks.viewRun} />);
+  render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} requiresInputs={false} onViewRun={mocks.viewRun} />);
   expect(screen.getByText('Awaiting runner connection')).toBeTruthy();
 
   fireEvent.change(screen.getByLabelText('Frequency'), { target: { value: 'weekly' } });
@@ -53,16 +53,39 @@ it('saves a weekly schedule as paused and sends separate start and stop commands
 
 it('preserves an edited draft when a newer revision is fetched and explains the last skipped occurrence', () => {
   publish({ ...base, schedule });
-  const page = render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} onViewRun={mocks.viewRun} />);
+  const page = render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} requiresInputs={false} onViewRun={mocks.viewRun} />);
   fireEvent.change(screen.getByLabelText('Local time'), { target: { value: '10:00' } });
   publish({ ...base, schedule: { ...schedule, revision: 2, last_dispatch: {
     status: 'skipped', due_at: '2026-11-26T14:00:00Z', reason: 'missed_while_offline',
   } } });
-  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} onViewRun={mocks.viewRun} />);
+  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} requiresInputs={false} onViewRun={mocks.viewRun} />);
 
   expect(screen.getByText('The runner was offline when this run was due.')).toBeTruthy();
   expect((screen.getByLabelText('Local time') as HTMLInputElement).value).toBe('10:00');
   expect((screen.getByRole('button', { name: 'Save schedule' }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Reload schedule' }));
   expect((screen.getByLabelText('Local time') as HTMLInputElement).value).toBe('09:00');
+});
+
+it('offers the toolkit and scoped command when the selected workflow runner is offline', () => {
+  const page = render(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={3} requiresInputs={false} onViewRun={mocks.viewRun} />);
+  expect(screen.getByRole('link', { name: 'Download the Steel Agent toolkit' }).getAttribute('href'))
+    .toBe('/app/assets/steel-agent-toolkit.zip');
+  expect(screen.getByRole('link', { name: /Personal access tokens/ }).getAttribute('href')).toContain('/settings?section=tokens');
+  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --state-dir "./private-steel-state"')).toBeTruthy();
+
+  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={4} requiresInputs onViewRun={mocks.viewRun} />);
+  expect(screen.getByText('python steel-agent.py listen --workflow "health-check" --inputs "./inputs.json" --state-dir "./private-steel-state"')).toBeTruthy();
+  expect(screen.getByText(/required inputs for v4/)).toBeTruthy();
+
+  publish({ ...base, connection_status: 'online' });
+  page.rerender(<WorkspaceAgentSchedule workflowId={base.workflow_id} version={4} requiresInputs onViewRun={mocks.viewRun} />);
+  expect(screen.queryByRole('link', { name: 'Download the Steel Agent toolkit' })).toBeNull();
+});
+
+it('does not make a shell command from an unsupported workflow identifier', () => {
+  const workflowId = 'workflow";example';
+  publish({ ...base, workflow_id: workflowId });
+  render(<WorkspaceAgentSchedule workflowId={workflowId} version={3} requiresInputs={false} onViewRun={mocks.viewRun} />);
+  expect(screen.queryByText(/python steel-agent\.py listen/)).toBeNull();
 });
