@@ -245,6 +245,7 @@ export type StepType =
   | 'input_collection'
   | 'model_reasoning'
   | 'database_retrieval'
+  | 'database_write'
   | 'skill_retrieval'
   | 'lang_verification'
   | 'lang_execution'

@@ -55,6 +55,11 @@ export const STEP_TYPES: Array<{
     hint: 'Read records from a table or data model',
   },
   {
+    value: 'database_write',
+    label: 'Write data',
+    hint: 'Save a record to a published Data Designer model',
+  },
+  {
     value: 'skill_retrieval',
     label: 'Find calculation',
     hint: 'Search saved calculations',
@@ -269,6 +274,8 @@ export function defaultConfig(type: string): Record<string, unknown> {
       return { goal: '', tools_allowed: ['project_data'], max_rounds: 3 };
     case 'database_retrieval':
       return { table: PROJECT_TABLES[0], limit: 100 };
+    case 'database_write':
+      return { model: '', key_field: '', record: { from: '' } };
     case 'skill_retrieval':
       return { query_template: '', top_k: 3 };
     case 'lang_verification':

@@ -415,6 +415,32 @@ export function ReasoningConfig({
   );
 }
 
+export function DatabaseWriteConfig({ step, bodyOf, edit, refs }: {
+  step: WorkflowStep;
+  bodyOf: string | null;
+  edit: EditFn;
+  refs: RefOption[];
+}) {
+  const config = (step.config ?? {}) as { model?: string; key_field?: string; record?: { from?: string } };
+  const models = useGetDesignerWorkspaceQuery(undefined);
+  const published = (models.data?.types ?? []).filter((type) => type.version > 0 && type.status === 'active');
+  const options = published.map((type) => ({ value: type.name, label: type.name }));
+  if (config.model && !options.some((option) => option.value === config.model)) {
+    options.push({ value: config.model, label: config.model });
+  }
+  return <section aria-label="Data model write">
+    <h3>Record destination</h3>
+    <SelectField label="Data model" value={config.model ?? ''} options={options} emptyLabel="Select a published model"
+      onChange={(model) => patchCfg(edit, step.step_id, bodyOf, { model })}/>
+    <TextField label="Record key field" value={config.key_field ?? ''}
+      description="Use a required unique text field in the published model."
+      onCommit={(key_field) => patchCfg(edit, step.step_id, bodyOf, { key_field })}/>
+    <DataRefPicker label="Record values" value={config.record?.from ?? ''} options={refs}
+      description="Choose an object containing the record fields."
+      onCommit={(from) => patchCfg(edit, step.step_id, bodyOf, { record: { from } })}/>
+  </section>;
+}
+
 interface DesignerScope {
   type?: string;
   workspace?: string;

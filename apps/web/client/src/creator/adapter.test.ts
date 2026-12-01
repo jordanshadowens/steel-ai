@@ -208,11 +208,12 @@ describe('deleteStep', () => {
 });
 
 describe('defaultConfig', () => {
-  it('covers all ten step types', () => {
+  it('covers the supported step types', () => {
     for (const t of [
       'input_collection',
       'model_reasoning',
       'database_retrieval',
+      'database_write',
       'skill_retrieval',
       'skill_execution',
       'conditional_routing',

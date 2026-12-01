@@ -11,6 +11,10 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
 });
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 const timestamp = (value: unknown) => isText(value) ? Date.parse(value) : NaN;
+function measurement(value: unknown): number | undefined {
+  const numeric = typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : value;
+  return typeof numeric === 'number' && Number.isFinite(numeric) ? numeric : undefined;
+}
 
 export type Observation = {
   id: string;
@@ -29,12 +33,13 @@ export type Observation = {
   result?: 'ok' | 'failed';
 };
 
-export function monitoringObservations(records: Array<{ record_id: string; values: Record<string, unknown> }>): Observation[] {
-  return records.flatMap(({ record_id, values }): Observation[] => {
+export function monitoringObservations(records: Array<{ record_id: string; values: Record<string, unknown>; created_at?: unknown }>): Observation[] {
+  return records.flatMap(({ record_id, values, created_at }): Observation[] => {
     const { project, resource, timestamp: eventTime, collected_at, kind, severity, availability,
       incident_id, incident_state, metric, metric_value, metric_unit, collection_result } = values;
     const at = timestamp(eventTime);
-    const collectedAt = timestamp(collected_at);
+    const committedAt = timestamp(created_at);
+    const collectedAt = Number.isFinite(committedAt) ? committedAt : timestamp(collected_at);
     if (!isText(project) || !isText(resource) || !Number.isFinite(at) || !Number.isFinite(collectedAt) ||
         (kind !== 'event' && kind !== 'incident' && kind !== 'metric' && kind !== 'collection')) return [];
     return [{ id: record_id, project, resource, at, collectedAt, kind,
@@ -43,7 +48,7 @@ export function monitoringObservations(records: Array<{ record_id: string; value
       incident: isText(incident_id) ? incident_id : undefined,
       state: incident_state === 'open' || incident_state === 'closed' ? incident_state : undefined,
       metric: isText(metric) ? metric : undefined,
-      value: typeof metric_value === 'number' && Number.isFinite(metric_value) ? metric_value : undefined,
+      value: measurement(metric_value),
       unit: isText(metric_unit) ? metric_unit : undefined,
       result: collection_result === 'ok' || collection_result === 'failed' ? collection_result : undefined,
     }];

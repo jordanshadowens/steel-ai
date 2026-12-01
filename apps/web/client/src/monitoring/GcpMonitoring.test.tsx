@@ -38,7 +38,7 @@ describe('Google Cloud monitoring', () => {
       event('late', { kind: 'incident', incident_id: 'incident-one', incident_state: 'open',
         availability: 'unavailable', collected_at: '2026-11-30T04:53:00Z' }),
       event('failure', { kind: 'collection', collection_result: 'failed', collected_at: '2026-11-30T04:55:00Z' }),
-      event('zero', { kind: 'metric', metric: 'CPU', metric_value: 0 }),
+      event('zero', { kind: 'metric', metric: 'CPU', metric_value: '0.000' }),
       event('invalid', { timestamp: 'not-a-date' }),
     ]));
     expect(summary.services.map((row) => row.availability)).toEqual(['available']);
