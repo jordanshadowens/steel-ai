@@ -155,9 +155,17 @@ export function GcpMonitoring() {
       <p>Unable to read workspace observations.</p>
       <button className="btn" onClick={() => void (types.isError ? types.refetch() : records.refetch())}>Retry</button>
     </div> : (types.isLoading || records.isLoading || (model && !records.currentData)) ?
-      <p role="status">Loading workspace observations…</p> : !model ?
-      <p>Publish the {modelName} model in <a href={routeHref('designer')}>Data Designer</a> to connect an operational workflow.</p> :
-      events.length === 0 ? <p>The workspace has no valid Google Cloud observations. Start the Pub/Sub collection workflow to populate this view.</p> : <>
+      <p role="status">Loading workspace observations…</p> : events.length === 0 ?
+      <section className="monitoring-panel" aria-labelledby="monitoring-setup-title">
+        <h2 id="monitoring-setup-title">Connect Google Cloud</h2>
+        <p>{model ? 'No Google Cloud observations have arrived in this workspace.' : 'Set up a data model and collection workflow to display observations from your project.'}</p>
+        <ol>
+          <li><a href="/app/assets/steel-agent-toolkit.zip" download>Download the Steel Agent toolkit</a> and open the included Google Cloud monitoring guide.</li>
+          {!model && <li>Import and publish the included <code>{modelName}</code> schema in <a href={routeHref('designer')}>Data Designer</a>.</li>}
+          <li>Import and publish <strong>Collect Google Cloud operations</strong> and <strong>Review Google Cloud operations</strong> in <a href={routeHref('creator')}>Workflow Creator</a>.</li>
+          <li>Issue one <a href={routeHref('settings', new URLSearchParams({section: 'tokens'}))}>workflow-scoped token</a> for each workflow. Follow the guide to connect the collector to a Pub/Sub subscription you can read.</li>
+        </ol>
+      </section> : <>
         <p className="monitoring-scope">{filtered.length} stored observations in the latest {observationLimit} workspace records.</p>
         <div className="monitoring-grid">
           <section className="monitoring-panel">

@@ -79,12 +79,23 @@ describe('Google Cloud monitoring', () => {
     types.mockReturnValue({ data: { types: [] } });
     const view = render(<GcpMonitoring/>);
     expect(records).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ skip: true }));
+    expect(screen.getByRole('heading', { name: 'Connect Google Cloud' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Download the Steel Agent toolkit' }).getAttribute('href')).toBe('/app/assets/steel-agent-toolkit.zip');
     expect(screen.getByRole('link', { name: 'Data Designer' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Workflow Creator' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'workflow-scoped token' }).getAttribute('href')).toContain('section=tokens');
     const retry = vi.fn();
     types.mockReturnValue({ isError: true, refetch: retry });
     view.rerender(<GcpMonitoring/>);
     expect(screen.getByRole('alert')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the setup guide available while an already published model waits for source records', () => {
+    render(<GcpMonitoring />);
+    expect(screen.getByText('No Google Cloud observations have arrived in this workspace.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Workflow Creator' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Data Designer' })).toBeNull();
   });
 });

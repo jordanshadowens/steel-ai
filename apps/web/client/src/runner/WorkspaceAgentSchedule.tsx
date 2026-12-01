@@ -14,6 +14,7 @@ import { routeHref } from '../app/router';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const toolkitHref = '/app/assets/steel-agent-toolkit.zip';
+const googleCloudReviewWorkflow = 'gcp-operations-review';
 const timeZoneOptions = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])]
   .map((zone) => <option key={zone} value={zone} />);
 const dispatchLabels = {
@@ -95,6 +96,25 @@ function ScheduleTime({ value, timeZone }: { value: string; timeZone?: string })
   })}</time>;
 }
 
+function GoogleCloudReportInstructions() {
+  return <>
+    <p>Replace <code>ABSOLUTE_PRIVATE_STATE_PATH</code> with an absolute path to this workspace’s private state directory on persistent storage, outside the toolkit.
+      Use the same directory after restarting the runner or replacing the toolkit. Keep the runner running under your host’s process supervisor.</p>
+    <p>If a standard runner is already connected for this workflow, stop that process before starting the report runner.</p>
+    <h4>Email with Resend SMTP</h4>
+    <p>Configure a verified sender and an approved recipient in your host’s secret environment.
+      Set <code>STEEL_SRE_RESEND_API_KEY</code>, <code>STEEL_SRE_REPORT_FROM</code> and <code>STEEL_SRE_REPORT_TO</code>.
+      See <a href="https://resend.com/docs/send-with-smtp" target="_blank" rel="noreferrer">Resend SMTP setup</a>.</p>
+    <pre className="runner-launch-command"><code>python -m agents.gcp_monitoring.report --transport resend-smtp --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"</code></pre>
+    <details>
+      <summary>Send reports to an HTTPS webhook</summary>
+      <p>Set <code>STEEL_SRE_REPORT_URL</code> and, if needed, <code>STEEL_SRE_REPORT_TOKEN</code> in your host’s secret environment.
+        Use an approved receiver that deduplicates by <code>Idempotency-Key</code> and returns a successful response for accepted retries.</p>
+      <pre className="runner-launch-command"><code>python -m agents.gcp_monitoring.report --transport webhook --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"</code></pre>
+    </details>
+  </>;
+}
+
 function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
   record: WorkspaceAgent;
   version: number;
@@ -114,8 +134,10 @@ function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
   const changedElsewhere = draft !== null && draft.revision !== (schedule?.revision ?? 0);
   const canScheduleVersion = agent.schedule_capable !== false || agent.version !== version;
   const canStartSchedule = agent.schedule_capable !== false || agent.version !== schedule?.version;
-  const launchCommand = canScheduleVersion && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(workflowId) &&
-    `python steel-agent.py listen --workflow "${workflowId}"${requiresInputs ? ' --inputs "./inputs.json"' : ''} --state-dir "./private-steel-state"`;
+  const isGoogleCloudReview = workflowId === googleCloudReviewWorkflow;
+  const useReportRunner = isGoogleCloudReview && !requiresInputs;
+  const canShowRunnerSetup = canScheduleVersion && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(workflowId) &&
+    (useReportRunner || agent.connection_status !== 'online');
 
   function edit(patch: Partial<ScheduleDraft>) {
     setDraft({ ...form, ...patch });
@@ -174,13 +196,17 @@ function ScheduleForm({ record, version, requiresInputs, onViewRun }: {
         {runStatusLabel(latestRun.status)} · View execution
       </a></dd></div>}
     </dl>
-    {agent.connection_status !== 'online' && launchCommand && <section className="runner-schedule-connect" aria-label="Connect a runner">
-      <h3>Connect a runner</h3>
+    {isGoogleCloudReview && <p><a href={routeHref('monitoring')}>Open Google Cloud monitoring</a> to see this workspace’s stored observations.</p>}
+    {isGoogleCloudReview && requiresInputs && <p className="status-line">Scheduled reports require a review version without required inputs.</p>}
+    {canShowRunnerSetup && <section className="runner-schedule-connect" aria-label={useReportRunner ? 'Connect the Google Cloud report runner' : 'Connect a runner'}>
+      <h3>{useReportRunner ? 'Connect the Google Cloud report runner' : 'Connect a runner'}</h3>
       <p><a href={toolkitHref} download>Download the Steel Agent toolkit</a> and extract it on your runner host. Use Python 3.11 or later.</p>
-      <p>Create a token for this workflow in <a href={routeHref('settings', new URLSearchParams({ section: 'tokens' }))}>Settings → Personal access tokens</a>.
+      <p>Create a token for {useReportRunner ? <code>{workflowId}</code> : 'this workflow'} in <a href={routeHref('settings', new URLSearchParams({ section: 'tokens' }))}>Settings → Personal access tokens</a>.
         Set <code>STEEL_AGENT_URL</code> to <code>{location.origin}</code>. Load the token as <code>STEEL_AGENT_KEY</code> from your host’s secret environment.</p>
-      {requiresInputs && <p>Save a JSON object with the required inputs for v{version} as <code>inputs.json</code>.</p>}
-      <pre className="runner-launch-command"><code>{launchCommand}</code></pre>
+      {useReportRunner ? <GoogleCloudReportInstructions /> : <>
+        {requiresInputs && <p>Save a JSON object with the required inputs for v{version} as <code>inputs.json</code>.</p>}
+        <pre className="runner-launch-command"><code>{`python steel-agent.py listen --workflow "${workflowId}"${requiresInputs ? ' --inputs "./inputs.json"' : ''} --state-dir "./private-steel-state"`}</code></pre>
+      </>}
       <p>Save and start the schedule after the runner connects.</p>
     </section>}
     {schedule && schedule.acknowledged_revision !== schedule.revision && <p className="status-line">

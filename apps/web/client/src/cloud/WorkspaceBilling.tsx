@@ -108,19 +108,28 @@ export function WorkspaceWelcome({ usage }: { usage?: WorkspaceUsage }) {
         developerAction={usage?.checkoutPending ? <a className="btn btn-primary" href={routeHref('usage')}>Check payment status</a> : <button className="btn btn-primary" type="button" disabled={!canUpgrade || billing.busy || progress.isLoading} onClick={() => void billing.start('checkout')}>Upgrade to Developer</button>}
       />
       {!canUpgrade && !usage?.checkoutPending && <p>Developer enrollment is currently unavailable. You can start with BASIC.</p>}
-    </> : <a className="btn btn-primary" href={routeHref('creator')}>Open Workflow Creator</a>}
+    </> : <div className="billing-actions">
+      <a className="btn btn-primary" href={routeHref('creator')}>Open Workflow Creator</a>
+      <a className="btn" href={routeHref('monitoring')}>Google Cloud monitoring</a>
+    </div>}
     {(progress.isError || billing.error) && <p role="alert">{billing.error || billingError(progress.error, 'Could not save your plan selection. Try again.')}</p>}
   </section>;
 }
 
 const numeric = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const utcDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+const storageUnits = {
+  GB: [[1e9, 'GB'], [1e6, 'MB'], [1e3, 'KB'], [1, 'B']],
+  GiB: [[2 ** 30, 'GiB'], [2 ** 20, 'MiB'], [2 ** 10, 'KiB'], [1, 'B']],
+} as const;
+
 function UsageMeter({ label, value, unit, period }: {
   label: string; value: NonNullable<WorkspaceUsage['storage']>; unit: 'GB' | 'GiB' | 'requests'; period?: string;
 }) {
-  const divisor = unit === 'GiB' ? 2 ** 30 : unit === 'GB' ? 1e9 : 1;
   function format(amount: number) {
-    return numeric.format(amount / divisor) + (unit === 'requests' ? '' : ' ' + unit);
+    if (unit === 'requests') return numeric.format(amount);
+    const [divisor, label] = storageUnits[unit].find(([threshold]) => amount >= threshold) ?? storageUnits[unit][0];
+    return `${numeric.format(amount / divisor)} ${label}`;
   }
   return <section className="billing-card">
     <h2>{label}</h2>

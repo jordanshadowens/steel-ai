@@ -122,3 +122,16 @@ test('shows Developer limits separately after the entitlement is active', () => 
   expect(screen.getByRole('meter', { name: 'Standard workspace API requests' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Manage billing' })).toBeTruthy();
 });
+
+test('shows nonzero workspace bytes even when they are smaller than one gigabyte', () => {
+  billing.usage.mockReturnValue({ refetch: billing.refresh, data: {
+    ...basic, plan: 'pro', checkoutAvailable: false,
+    storage: { limit: 100_000_000_000, used: 1_208_320, warning: null },
+    sqlite: { limit: 5 * 2 ** 30, used: 1_208_320, warning: null },
+    downloads: { limit: 5e9, used: 900, warning: null },
+  } satisfies WorkspaceUsage });
+  render(<WorkspaceUsagePage />);
+  expect(screen.getByText(/1.21 MB used of 100 GB/)).toBeTruthy();
+  expect(screen.getByText(/1.15 MiB used of 5 GiB/)).toBeTruthy();
+  expect(screen.getByText(/900 B used of 5 GB/)).toBeTruthy();
+});
