@@ -50,10 +50,14 @@ test('continues from the tutorial only after BASIC selection is saved', async ()
 });
 
 test('shows the remaining plan storage and keeps undefined BASIC allowance explicit', () => {
-  billing.usage.mockReturnValue({ data: basic, refetch: billing.refresh });
+  billing.usage.mockReturnValue({ refetch: billing.refresh, data: { ...basic, basicRequestActivity: {
+    requests: 7, start: Date.parse('2026-11-01T00:00:00Z'), end: Date.parse('2026-12-01T00:00:00Z'),
+  } } });
   render(<WorkspaceUsagePage />);
   expect(screen.getByText(/0 GiB used of 1 GiB/)).toBeTruthy();
-  expect(screen.getByText('BASIC request allowance has not been configured.')).toBeTruthy();
+  expect(screen.getByText('7 successful requests')).toBeTruthy();
+  expect(screen.getByText(/Nov 1, 2026 – Nov 30, 2026 \(UTC\)/)).toBeTruthy();
+  expect(screen.getByText('The BASIC request allowance is pending configuration.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Upgrade to Developer' })).toBeTruthy();
 });
 

@@ -7,6 +7,7 @@ export type WorkspaceUsage = {
   plan: 'free' | 'pro' | 'legacy';
   onboardingComplete: boolean;
   features: { observability: boolean };
+  basicRequestActivity?: { requests: number; start: number; end: number };
   checkoutAvailable: boolean;
   portalAvailable: boolean;
   storage?: Allowance;

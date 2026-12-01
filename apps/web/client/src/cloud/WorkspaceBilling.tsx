@@ -112,6 +112,7 @@ export function WorkspaceWelcome({ usage }: { usage?: WorkspaceUsage }) {
 }
 
 const numeric = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const utcDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 function UsageMeter({ label, value, unit }: { label: string; value: NonNullable<WorkspaceUsage['storage']>; unit: 'GB' | 'GiB' | 'requests' }) {
   const divisor = unit === 'GiB' ? 2 ** 30 : unit === 'GB' ? 1e9 : 1;
   function format(amount: number) {
@@ -147,7 +148,14 @@ export function WorkspaceUsagePage() {
         {usage.storage && <UsageMeter label="Total storage" value={usage.storage} unit={usage.plan === 'free' ? 'GiB' : 'GB'} />}
         {usage.sqlite && <UsageMeter label="Active SQLite data" value={usage.sqlite} unit="GiB" />}
         {usage.requests ? <UsageMeter label="Standard workspace API requests" value={usage.requests} unit="requests" /> :
-          usage.plan === 'free' && <section className="billing-card"><h2>Standard workspace API requests</h2><p>BASIC request allowance has not been configured.</p></section>}
+          usage.plan === 'free' && <section className="billing-card">
+            <h2>Standard workspace API requests</h2>
+            {usage.basicRequestActivity && <>
+              <p>{numeric.format(usage.basicRequestActivity.requests)} successful requests</p>
+              <p>{utcDate.format(usage.basicRequestActivity.start)} – {utcDate.format(usage.basicRequestActivity.end - 1)} (UTC)</p>
+            </>}
+            <p>The BASIC request allowance is pending configuration.</p>
+          </section>}
         {usage.downloads && <UsageMeter label="Outbound workspace downloads" value={usage.downloads} unit="GB" />}
       </div>
     </>}
