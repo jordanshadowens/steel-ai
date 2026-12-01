@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { GcpMonitoring, monitoringObservations, summarizeMonitoring } from './GcpMonitoring';
+
+const { types, records } = vi.hoisted(() => ({ types: vi.fn(), records: vi.fn() }));
+vi.mock('../api/steelApi', () => ({ useListDesignerTypesQuery: types, useListDesignerRecordsQuery: records }));
+
+const event = (record_id: string, values: Record<string, unknown> = {}) => ({ record_id, values: {
+  kind: 'event', project: 'cloud-one', resource: 'service-one',
+  timestamp: '2026-11-30T04:30:00Z', collected_at: '2026-11-30T04:31:00Z', ...values,
+} });
+
+describe('Google Cloud monitoring', () => {
+  beforeEach(() => {
+    types.mockReturnValue({ data: { types: [{ name: 'GcpOperationalEvent', type_id: 'gcp-model', status: 'active', version: 1 }] } });
+    records.mockReturnValue({ currentData: { records: [] } });
+  });
+
+  it('reads the authenticated workspace data, matches resources by project, and shows missing evidence', () => {
+    records.mockReturnValue({ currentData: { records: [
+      event('first', { severity: 'ERROR' }),
+      event('second', { severity: 'WARNING', project: 'cloud-two', resource: 'service-two' }),
+    ] } });
+    render(<GcpMonitoring/>);
+    expect(records).toHaveBeenCalledWith({ id: 'gcp-model', limit: 250, order: 'latest' }, expect.any(Object));
+    expect(screen.getByRole('heading', { name: 'Errors (1)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Warnings (1)' })).toBeTruthy();
+    expect(screen.getByText('No uptime observations in these records.')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Project' }), { target: { value: 'cloud-two' } });
+    expect(screen.getByRole('heading', { name: 'Errors (0)' })).toBeTruthy();
+    expect(screen.getByText('service-two')).toBeTruthy();
+  });
+
+  it('orders late arrivals by event time and keeps collection failures independent', () => {
+    const summary = summarizeMonitoring(monitoringObservations([
+      event('closed', { kind: 'incident', incident_id: 'incident-one', incident_state: 'closed',
+        availability: 'available', timestamp: '2026-11-30T04:50:00Z', collected_at: '2026-11-30T04:51:00Z' }),
+      event('late', { kind: 'incident', incident_id: 'incident-one', incident_state: 'open',
+        availability: 'unavailable', collected_at: '2026-11-30T04:53:00Z' }),
+      event('failure', { kind: 'collection', collection_result: 'failed', collected_at: '2026-11-30T04:55:00Z' }),
+      event('zero', { kind: 'metric', metric: 'CPU', metric_value: 0 }),
+      event('invalid', { timestamp: 'not-a-date' }),
+    ]));
+    expect(summary.services.map((row) => row.availability)).toEqual(['available']);
+    expect(summary.incidents.map((row) => row.state)).toEqual(['closed']);
+    expect(summary.metrics.map((row) => row.value)).toEqual([0]);
+    expect(summary.success).toBe(Date.parse('2026-11-30T04:53:00Z'));
+    expect(summary.failure).toBe(Date.parse('2026-11-30T04:55:00Z'));
+    expect(summary.failures).toBe(1);
+  });
+
+  it('prompts for the model before fetching records and distinguishes a read error', () => {
+    types.mockReturnValue({ data: { types: [] } });
+    const view = render(<GcpMonitoring/>);
+    expect(records).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ skip: true }));
+    expect(screen.getByRole('link', { name: 'Data Designer' })).toBeTruthy();
+    const retry = vi.fn();
+    types.mockReturnValue({ isError: true, refetch: retry });
+    view.rerender(<GcpMonitoring/>);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+});

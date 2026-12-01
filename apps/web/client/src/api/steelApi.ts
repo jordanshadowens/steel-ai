@@ -692,15 +692,18 @@ export const steelApi = createApi({
     }),
     listDesignerRecords: build.query<
       { records: DesignerRecord[] },
-      { id: string; lifecycle?: string; limit?: number }
+      { id: string; lifecycle?: string; limit?: number; order?: 'latest' }
     >({
-      query: ({ id, lifecycle, limit }) => {
+      query: ({ id, lifecycle, limit, order }) => {
         const q = new URLSearchParams();
         if (lifecycle) {
           q.set('lifecycle', lifecycle);
         }
         if (limit) {
           q.set('limit', String(limit));
+        }
+        if (order) {
+          q.set('order', order);
         }
         const s = q.toString();
         return `/designer/types/${encodeURIComponent(id)}/records${s ? `?${s}` : ''}`;
