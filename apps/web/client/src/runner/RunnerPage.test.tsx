@@ -170,11 +170,11 @@ test('retries the same reviewed submission and consumes the review after acknowl
   expect(startRun).toHaveBeenCalledTimes(3);
 });
 
-function signInRunner(sessionRef: string) {
+function signInRunner(sessionRef: string, uid?: string) {
   configureRuntime({ mode: 'account', authMethod: 'cloud-session',
     firebase: { apiKey: 'public-fixture', projectId: 'fixture', authDomain: 'fixture.firebaseapp.com' },
   });
-  acceptCookieAccount({ sessionRef, expiresAt: Date.now() + 60_000 });
+  acceptCookieAccount({ sessionRef, uid, email: uid ? `${uid}@example.test` : undefined, expiresAt: Date.now() + 60_000 });
 }
 
 function lostStart(workflowId: string, inputs: WorkflowDefinition['inputs'] = []) {
@@ -236,6 +236,7 @@ test('finds a restored input-bearing submission without posting again or saving 
   expect(JSON.parse(stored!)).toEqual({ scope: 'session:original-browser-session', key: startRun.mock.calls[0][0].idempotencyKey,
     workflowId: 'invoice-review', version: 1, emptyInputs: false });
   view.unmount();
+  signInRunner('original-browser-session', 'verified-account');
 
   const fetchReceipt = vi.fn()
     .mockResolvedValueOnce(Response.json({ error: 'Not found' }, { status: 404 }))
@@ -281,6 +282,64 @@ test('does not restore a pending start from another account session', async () =
   render(<RunnerPage idempotentStarts />);
   expect(screen.queryByRole('heading', { name: 'Unconfirmed workflow start' })).toBeNull();
   expect(startRun).toHaveBeenCalledOnce();
+});
+
+test('recovers the original start after a new browser session for the verified account', async () => {
+  signInRunner('old-cookie', 'same-account');
+  lostStart('invoice-review');
+  const previous = render(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByText('Connection interrupted.');
+  const original = startRun.mock.calls[0][0];
+  expect(JSON.parse(sessionStorage.getItem(sessionStorage.key(0)!)!).scope).toBe('account:same-account');
+  previous.unmount();
+
+  signInRunner('other-cookie', 'other-account');
+  vi.mocked(routeSearch).mockReturnValue(new URLSearchParams());
+  const unrelated = render(<RunnerPage idempotentStarts />);
+  expect(screen.queryByRole('heading', { name: 'Unconfirmed workflow start' })).toBeNull();
+  unrelated.unmount();
+
+  signInRunner('new-cookie', 'same-account');
+  render(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry previous start' }));
+  await screen.findByRole('button', { name: 'Approve previous-run' });
+  expect(startRun.mock.calls.map(([body]) => body)).toEqual([original, original]);
+});
+
+test('preserves the unresolved key until the customer confirms a separate run', async () => {
+  signInRunner('unchanged-cookie', 'same-account');
+  lostStart('invoice-review');
+  const previous = render(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByText('Connection interrupted.');
+  const original = startRun.mock.calls[0][0];
+  const key = sessionStorage.key(0)!;
+  const stored = sessionStorage.getItem(key);
+  previous.unmount();
+
+  render(<RunnerPage idempotentStarts />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start a separate run' }));
+  expect(screen.getByText(/could execute this workflow twice/)).toBeTruthy();
+  expect(sessionStorage.getItem(key)).toBe(stored);
+  expect((screen.getByRole('button', { name: 'Review inputs' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(startRun).toHaveBeenCalledOnce();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Keep recovery' }));
+  expect(screen.queryByRole('button', { name: 'Confirm separate run' })).toBeNull();
+  expect(sessionStorage.getItem(key)).toBe(stored);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Start a separate run' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm separate run' }));
+  expect(sessionStorage.getItem(key)).toBeNull();
+  expect(startRun).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  await screen.findByRole('button', { name: 'Approve previous-run' });
+  expect(startRun).toHaveBeenCalledTimes(2);
+  expect(startRun.mock.calls[1][0].idempotencyKey).not.toBe(original.idempotencyKey);
 });
 
 test('reopened hosted runs show scoped approval controls and follow the recorded run status', () => {

@@ -9,17 +9,21 @@ export type PendingManualStart = {
   emptyInputs: boolean;
 };
 
-export function manualStartScope(session: SessionState) {
+type ManualStartScope = { primary: string; legacySession?: string };
+
+export function manualStartScope(session: SessionState): ManualStartScope | undefined {
   if (session.mode !== 'account' || (!session.cookieAuthenticated && !session.idToken)) return;
-  if (session.sessionRef) return `session:${session.sessionRef}`;
-  if (session.uid) return `account:${session.uid}`;
+  const browserSession = session.sessionRef ? `session:${session.sessionRef}` : undefined;
+  if (session.uid) return { primary: `account:${session.uid}`, legacySession: browserSession };
+  if (browserSession) return { primary: browserSession };
 }
 
-export function readPendingStart(scope: string | undefined): PendingManualStart | null {
+export function readPendingStart(scope: ManualStartScope | undefined): PendingManualStart | null {
   if (!scope) return null;
   try {
     const value = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-    if (value?.scope !== scope || typeof value.key !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(value.key) ||
+    const sameAccount = value?.scope === scope.primary || (scope.legacySession && value?.scope === scope.legacySession);
+    if (!sameAccount || typeof value.key !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(value.key) ||
         typeof value.workflowId !== 'string' || !value.workflowId || value.workflowId.length > 256 ||
         !Number.isSafeInteger(value.version) || value.version < 1 || typeof value.emptyInputs !== 'boolean') return null;
     const { key, workflowId, version, emptyInputs } = value;
@@ -29,16 +33,16 @@ export function readPendingStart(scope: string | undefined): PendingManualStart 
   }
 }
 
-export function rememberPendingStart(scope: string | undefined, pending: PendingManualStart) {
+export function rememberPendingStart(scope: ManualStartScope | undefined, pending: PendingManualStart) {
   if (!scope) return;
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify({ scope, ...pending }));
+    sessionStorage.setItem(storageKey, JSON.stringify({ scope: scope.primary, ...pending }));
   } catch {
     // In-page replay still works when browser storage is unavailable.
   }
 }
 
-export function forgetPendingStart(scope: string | undefined, key: string) {
+export function forgetPendingStart(scope: ManualStartScope | undefined, key: string) {
   try {
     if (readPendingStart(scope)?.key === key) sessionStorage.removeItem(storageKey);
   } catch {

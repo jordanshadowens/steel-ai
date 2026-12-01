@@ -51,6 +51,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   const [viewingRunId, setViewingRunId] = useState<string | null>(() => routeSearch().get('run'));
   const [runError, setRunError] = useState<string | null>(null);
   const [findingPrevious, setFindingPrevious] = useState(false);
+  const [separateRunKey, setSeparateRunKey] = useState<string | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -165,11 +166,12 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     }
   };
 
-  const dismissUnresolved = () => {
-    if (!unresolved || findingPrevious || submission.current?.sending) return;
+  const allowSeparateRun = () => {
+    if (!unresolved || separateRunKey !== unresolved.key || findingPrevious || submission.current?.sending) return;
     forgetPendingStart(scope, unresolved.key);
     submission.current = null;
     setPending(null);
+    setSeparateRunKey(null);
     setRunError(null);
   };
 
@@ -266,7 +268,17 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
         </>}
         {workflowId !== unresolved.workflowId && <button type="button" className="btn" disabled={createState.isLoading || findingPrevious}
           onClick={() => pickWorkflow(unresolved.workflowId)}>Open workflow history</button>}
-        <button type="button" className="btn" disabled={createState.isLoading || findingPrevious} onClick={dismissUnresolved}>Dismiss recovery reminder</button>
+        {separateRunKey === unresolved.key ? (
+          <div role="group" aria-label="Confirm separate run">
+            <p>The earlier start may still run. Starting a separate run could execute this workflow twice.</p>
+            <button type="button" className="btn" onClick={() => setSeparateRunKey(null)}>Keep recovery</button>
+            <button type="button" className="btn" disabled={createState.isLoading || findingPrevious}
+              onClick={allowSeparateRun}>Confirm separate run</button>
+          </div>
+        ) : (
+          <button type="button" className="btn" disabled={createState.isLoading || findingPrevious}
+            onClick={() => setSeparateRunKey(unresolved.key)}>Start a separate run</button>
+        )}
         {runError && <p className="status-bad" role="alert">{runError}</p>}
       </section>}
       <section aria-label="Select workflow" className="section-card">
