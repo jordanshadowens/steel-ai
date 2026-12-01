@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ReactNode } from 'react';
+import { routeHref } from '../app/router';
 import { fetchWorkspaceBoot, workspaceApiPath } from './session';
 import {
   acceptAccount,
@@ -26,7 +27,7 @@ function AccountFrame({ title, children }: { title: string; children: ReactNode 
       <div className="account-card">
         <div className="account-brand">
           <span className="shell-mark" aria-hidden="true"><span /></span>
-          {import.meta.env.VITE_STEEL_CLOUD === '1' ? 'Steel Cloud' : 'Steel AI'}
+          Steel AI
         </div>
         <h1>{title}</h1>
         {children}
@@ -154,14 +155,26 @@ export async function authorizeAccount(value: {
   }
   const config = getSession().config;
   if (config?.mode === 'account' && config.authMethod === 'cloud-session') {
-    const established = await fetch(workspaceApiPath('/api/session'), {
+    const open = () => fetch(workspaceApiPath('/api/session'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${value.idToken}`, 'X-Steel-CSRF': '1' },
       credentials: 'same-origin',
       cache: 'no-store',
       redirect: 'error',
+      signal: AbortSignal.timeout(55_000),
     });
-    if (!established.ok) throw new Error('Unable to open this private workspace. Check that your email is approved.');
+    let established = await open();
+    if (established.status === 503) {
+      const retryAfter = Number(established.headers.get('retry-after') ?? 2);
+      await established.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, (Number.isFinite(retryAfter) ? Math.max(1, Math.min(5, retryAfter)) : 2) * 1000));
+      if (!sessionIsCurrent(epoch)) throw new Error('The session changed. Sign in again.');
+      established = await open();
+    }
+    if (!established.ok) {
+      const failure = await established.json().catch(() => ({}));
+      throw new Error(typeof failure.error === 'string' ? failure.error : 'Unable to open your workspace. Try signing in again.');
+    }
     const account = await established.json();
     if (!sessionIsCurrent(epoch) || account.uid !== value.localId || account.email !== value.email) {
       throw new Error('The session changed. Sign in again.');
@@ -221,7 +234,8 @@ function SignIn() {
         const channel = handoffChannel(handoffId);
         try {
           const { idToken, localId, email, expiresIn } = result;
-          channel?.postMessage({ idToken, localId, email, expiresIn });
+          const config = getSession().config;
+          channel?.postMessage(config?.mode === 'account' && config.authMethod === 'cloud-session' ? { email } : { idToken, localId, email, expiresIn });
         } finally {
           channel?.close();
         }
@@ -293,7 +307,24 @@ function SignIn() {
           channel.close();
           setBusy(true);
           setMessage('Signing in…');
-          void authorizeAccount(data)
+          const restore = async () => {
+            if (session.config?.mode !== 'account' || session.config.authMethod !== 'cloud-session') {
+              await authorizeAccount(data);
+              return;
+            }
+            const response = await fetchWorkspaceBoot(workspaceApiPath('/api/session'), {
+              credentials: 'same-origin',
+              cache: 'no-store',
+              redirect: 'error',
+            });
+            if (!response.ok) throw new Error('Unable to restore your workspace session. Open the tab with the sign-in link.');
+            const account = await response.json();
+            if (!sessionIsCurrent(epoch) || typeof account.email !== 'string' || account.email.toLowerCase() !== normalized) {
+              throw new Error('The session changed. Sign in again.');
+            }
+            acceptCookieAccount(account);
+          };
+          void restore()
             .catch((error) => {
               setMessage(error instanceof Error ? error.message : 'Unable to sign in.');
             })
@@ -352,14 +383,14 @@ function SignIn() {
           Request a new link
         </button>
       )}
-      <p>
-        Use the email your server owner approved.
-      </p>
+      {import.meta.env.VITE_STEEL_CLOUD === '1'
+        ? <><p>Use the email for your Steel AI account or enter a new address to get started.</p>{!code && <a className="account-link" href={routeHref('pricing')}>View plans</a>}</>
+        : <p>Use the email your server owner approved.</p>}
     </AccountFrame>
   );
 }
 
-export function AccountGate({ children }: { children: ReactNode }) {
+export function AccountGate({ children, signedOutContent }: { children: ReactNode; signedOutContent?: ReactNode }) {
   const session = useSyncExternalStore(subscribeSession, getSession);
   const [attempt, setAttempt] = useState(0);
   const [verified, setVerified] = useState(false);
@@ -562,7 +593,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
     !session.idToken &&
     !session.cookieAuthenticated
   ) {
-    return <SignIn key={session.epoch} />;
+    return !returnCode && signedOutContent ? signedOutContent : <SignIn key={session.epoch} />;
   }
   return (
     <div className="account-session" key={session.epoch}>

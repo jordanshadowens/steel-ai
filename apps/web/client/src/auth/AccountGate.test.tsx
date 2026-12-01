@@ -6,8 +6,8 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { AccountGate } from './AccountGate';
-import { configureRuntime, endAccount, getSession } from './session';
+import { AccountGate, authorizeAccount } from './AccountGate';
+import { configureRuntime, endAccount, getSession, workspaceApiPath } from './session';
 
 const config = {
   mode: 'account' as const,
@@ -179,6 +179,49 @@ it('automatically opens the authorized workspace from an email link in another t
   expect(
     screen.getByRole('button', { name: 'Send sign-in link' }),
   ).toBeTruthy();
+});
+
+it('reuses the verified email sign-in when workspace provisioning is retryable', async () => {
+  const credential = { idToken: 'synthetic-token', localId: 'alice', email: 'alice@example.invalid' };
+  configureRuntime({ ...config, authMethod: 'cloud-session' });
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503, headers: { 'Retry-After': '1' } }))
+    .mockResolvedValueOnce(response({ uid: 'alice', email: credential.email, expiresAt: Date.now() + 60_000 }));
+  vi.stubGlobal('fetch', fetcher);
+
+  await authorizeAccount(credential);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  for (const [url, init] of fetcher.mock.calls) {
+    expect(url).toBe(workspaceApiPath('/api/session'));
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer synthetic-token');
+  }
+  expect(getSession().cookieAuthenticated).toBe(true);
+  expect(getSession().idToken).toBeUndefined();
+});
+
+it('shares the established Cloud session without broadcasting the Firebase token', async () => {
+  localStorage.setItem('steel.account.pending-email.v1', 'alice@example.invalid');
+  localStorage.setItem('steel.account.pending-handoff.v1', 'test-handoff');
+  const postMessage = vi.fn();
+  vi.stubGlobal('BroadcastChannel', vi.fn(function () {
+    return { postMessage, close: vi.fn() };
+  }));
+  window.history.replaceState(null, '', '/app/?mode=signIn&oobCode=synthetic-code');
+  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === workspaceApiPath('/api/runtime-config')) return response({ ...config, authMethod: 'cloud-session' });
+    if (url.startsWith('https://identitytoolkit.googleapis.com/')) return response({
+      idToken: 'synthetic-token', localId: 'alice', email: 'alice@example.invalid',
+    });
+    expect(url).toBe(workspaceApiPath('/api/session'));
+    expect(init?.method).toBe('POST');
+    return response({ uid: 'alice', email: 'alice@example.invalid', expiresAt: Date.now() + 60_000 });
+  });
+  vi.stubGlobal('fetch', fetcher);
+
+  render(<AccountGate><div>Private Creator</div></AccountGate>);
+  expect(await screen.findByText('Private Creator')).toBeTruthy();
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith({ email: 'alice@example.invalid' });
 });
 
 it('opens the workspace in the original tab after a cross-tab sign-in', async () => {

@@ -1,29 +1,35 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'settings';
+export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'settings' | 'pricing' | 'usage' | 'tutorial' | 'signin' | 'monitoring';
+
+function cloudRoute(path: string): Route | undefined {
+  if (import.meta.env.VITE_STEEL_CLOUD !== '1') return;
+  switch (path) {
+    case '/settings':
+    case '/connections':
+    case '/api-keys':
+      return 'settings';
+    case '/pricing': return 'pricing';
+    case '/usage': return 'usage';
+    case '/tutorial': return 'tutorial';
+    case '/signin': return 'signin';
+    case '/monitoring': return 'monitoring';
+  }
+}
 
 // History routing in production (/ → Creator). Before the route cutover the
 // bundle is served from /app/, where pathname routing cannot work, so the
 // hash carries the destination instead. Both shapes parse here.
 export function parseRoute(): Route {
   const { pathname, hash } = window.location;
-  if (pathname.startsWith('/app')) {
-    if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['#/settings', '#/connections', '#/api-keys'].includes(hash.split('?')[0])) return 'settings';
-    if (hash.startsWith('#/runner')) {
-      return 'runner';
-    }
-    if (hash.startsWith('#/observability')) return 'observability';
-    if (hash.startsWith('#/designer')) {
-      return 'designer';
-    }
-    return 'creator';
-  }
-  if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['/settings', '/connections', '/api-keys'].includes(pathname)) return 'settings';
-  if (pathname === '/observability') return 'observability';
-  if (pathname === '/runner' || pathname.startsWith('/runner/')) {
+  const path = pathname.startsWith('/app') ? hash.slice(1).split('?')[0] : pathname;
+  const destination = cloudRoute(path);
+  if (destination) return destination;
+  if (path === '/observability') return 'observability';
+  if (path === '/runner' || path.startsWith('/runner/')) {
     return 'runner';
   }
-  if (pathname === '/designer' || pathname.startsWith('/designer/')) {
+  if (path === '/designer' || path.startsWith('/designer/')) {
     return 'designer';
   }
   return 'creator';
@@ -64,7 +70,11 @@ export function useRoute(): Route {
     };
     onChange();
     window.addEventListener('popstate', onChange);
-    return () => window.removeEventListener('popstate', onChange);
+    window.addEventListener('hashchange', onChange);
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('hashchange', onChange);
+    };
   }, []);
   return route;
 }

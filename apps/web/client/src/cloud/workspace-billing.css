@@ -1,0 +1,20 @@
+.billing-public { height: 100%; overflow: auto; }
+.workspace-billing { margin-inline: auto; padding-block: clamp(24px, 5vw, 54px); }
+.workspace-billing > h1 { margin-bottom: 12px; font-size: clamp(24px, 4vw, 32px); }
+.workspace-billing > .page-sub { margin-top: 16px; }
+.billing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 18px; }
+.billing-card { display: flex; flex-direction: column; align-items: flex-start; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.billing-card h2 { margin: 0 0 8px; font-size: 16px; }
+.billing-card p { margin: 0 0 12px; color: var(--color-ink-muted); }
+.billing-card .billing-price { color: var(--color-ink); font-size: 21px; font-weight: 700; }
+.billing-price span { color: var(--color-ink-muted); font-size: 13px; font-weight: 500; }
+.billing-card ul, .billing-tutorial { display: grid; gap: 8px; line-height: 1.55; padding-inline-start: 22px; margin: 6px 0 18px; }
+.billing-card .btn { margin-top: auto; }
+.billing-card meter { width: 100%; margin-block: 4px 8px; }
+.billing-card strong { font-size: 13px; }
+.billing-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.workspace-billing a.btn, .shell-view-error a.btn { text-decoration: none; display: inline-block; }
+.shell-main[data-route='observability'] .shell-view-error { color: var(--color-ink); color-scheme: light; }
+@media (max-width: 640px) {
+  .billing-grid { grid-template-columns: minmax(0, 1fr); }
+}

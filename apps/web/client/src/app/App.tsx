@@ -1,4 +1,5 @@
 import { useHealthQuery } from '../api/steelApi';
+import { useWorkspaceUsageQuery } from '../api/workspaceBillingApi';
 import { navigate, routeHref, useRoute } from './router';
 import type { Route } from './router';
 import { CreatorPage } from '../creator/CreatorPage';
@@ -9,11 +10,14 @@ import { AccountGate } from '../auth/AccountGate';
 import { signOutAccount, getSession, subscribeSession } from '../auth/session';
 import { store } from '../store/store';
 import { isDirty } from '../store/workflowEditor';
+import { ObservabilityUpgrade, PublicWorkspacePlans, WorkspacePlans, WorkspaceUsagePage, WorkspaceWelcome } from '../cloud/WorkspaceBilling';
 
 const RunnerPage = lazy(() => import('../runner/RunnerPage').then(({ RunnerPage }) => ({ default: RunnerPage })));
 const Settings = lazy(() => import('../cloud/Settings').then(({ Settings }) => ({ default: Settings })));
 const Observability = lazy(() => import('../observability/Observability').then(({ Observability }) => ({ default: Observability })));
 const DesignerPage = lazy(() => import('../designer/DesignerPage').then(({ DesignerPage }) => ({ default: DesignerPage })));
+const GcpMonitoring = lazy(() => import('../monitoring/GcpMonitoring').then(({ GcpMonitoring }) => ({ default: GcpMonitoring })));
+const cloud = import.meta.env.VITE_STEEL_CLOUD === '1';
 
 const DESTINATIONS: Array<{ route: Route; label: string; compact?: string }> = [
   { route: 'creator', label: 'Workflow Creator', compact: 'Creator' },
@@ -22,6 +26,12 @@ const DESTINATIONS: Array<{ route: Route; label: string; compact?: string }> = [
   { route: 'observability', label: 'Observability', compact: 'Monitor' },
   { route: 'settings', label: 'Settings' },
 ];
+const pageLabels: Record<Route, string> = {
+  creator: 'Workflow Creator', runner: 'Workflow Runner', designer: 'Data Designer',
+  observability: 'Observability', settings: 'Settings', pricing: 'Workspace plans',
+  usage: 'Usage and billing', tutorial: 'Workspace tutorial', signin: 'Workflow Creator',
+  monitoring: 'Google Cloud monitoring',
+};
 
 function followRoute(event: MouseEvent<HTMLAnchorElement>, route: Route) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -47,16 +57,20 @@ class WorkspaceViewBoundary extends Component<{children: ReactNode}, {failed: bo
 }
 
 export function App() {
+  const route = useRoute();
   return (
-    <AccountGate>
-      <WorkspaceApp />
+    <AccountGate signedOutContent={cloud && route === 'pricing' ? <PublicWorkspacePlans /> : undefined}>
+      <WorkspaceApp route={route} />
     </AccountGate>
   );
 }
 
-function WorkspaceApp() {
+function WorkspaceApp({ route }: { route: Route }) {
   const session = useSyncExternalStore(subscribeSession, getSession);
-  const route = useRoute();
+  const billing = useWorkspaceUsageQuery(undefined, { skip: !cloud || session.mode !== 'account' });
+  const onboarding = billing.data?.onboardingComplete === false && billing.data?.plan === 'free' && !['pricing', 'usage'].includes(route);
+  const page = onboarding ? 'tutorial' : route === 'signin' ? 'creator' : route;
+  const platformObservability = !cloud || billing.data?.features?.observability === true;
   const health = useHealthQuery(undefined, { pollingInterval: 30000 });
   async function signOut() {
     const state = store.getState();
@@ -77,27 +91,27 @@ function WorkspaceApp() {
         event.preventDefault();
         document.getElementById('workspace-content')?.focus();
       }}>Skip to workspace</a>
-      <header className={import.meta.env.VITE_STEEL_CLOUD === '1' ? 'shell-nav shell-nav-cloud' : 'shell-nav'}>
+      <header className={cloud ? 'shell-nav shell-nav-cloud' : 'shell-nav'}>
         <div className="shell-identity">
           <a className="shell-brand" href={routeHref('creator')} onClick={event => followRoute(event, 'creator')}>
             <span className="shell-mark" aria-hidden="true"><span /></span>
-            {import.meta.env.VITE_STEEL_CLOUD === '1' ? 'Steel Cloud' : 'Steel AI'}
+            Steel AI
           </a>
           {import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging' && (
             <span className="shell-environment" title="Temporary test data">Staging</span>
           )}
         </div>
         <nav aria-label="Primary">
-          {DESTINATIONS.filter(d => !['observability', 'settings'].includes(d.route) || import.meta.env.VITE_STEEL_CLOUD === '1').map((d) => (
+          {DESTINATIONS.filter(d => !['observability', 'settings'].includes(d.route) || cloud).map((d) => (
             <a
               key={d.route}
               href={routeHref(d.route)}
               className={
-                route === d.route
+                page === d.route
                   ? 'shell-link shell-link-active'
                   : 'shell-link'
               }
-              aria-current={route === d.route ? 'page' : undefined}
+              aria-current={page === d.route ? 'page' : undefined}
               aria-label={d.compact ? d.label : undefined}
               onClick={(event) => followRoute(event, d.route)}
             >
@@ -135,25 +149,28 @@ function WorkspaceApp() {
           </button>
         </div>
       )}
-      <main className="shell-main" data-route={route} id="workspace-content" tabIndex={-1}>
+      <main className="shell-main" data-route={page} id="workspace-content" tabIndex={-1}>
           <div
-            key={route}
+            key={page}
             className="shell-page"
-            aria-label={
-              route === 'creator'
-                ? 'Workflow Creator'
-                : route === 'runner'
-                  ? 'Workflow Runner'
-                  : route === 'observability' ? 'Observability' : route === 'settings' ? 'Settings' : 'Data Designer'
-            }
+            aria-label={pageLabels[page]}
           >
             <WorkspaceViewBoundary>
-            {route === 'creator' && <CreatorPage />}
+            {page === 'creator' && (billing.isLoading ? <p className="page-pad" role="status">Preparing your workspace…</p> : <CreatorPage />)}
             <Suspense fallback={<p role="status">Loading page...</p>}>
-              {route === 'runner' && <RunnerPage />}
-              {route === 'designer' && <DesignerPage />}
-              {route === 'observability' && <Observability />}
-              {route === 'settings' && <Settings />}
+              {page === 'runner' && <RunnerPage platformObservability={platformObservability} />}
+              {page === 'designer' && <DesignerPage />}
+              {page === 'observability' && (
+                platformObservability ? <Observability /> :
+                billing.isLoading ? <p className="page-pad" role="status">Checking your plan…</p> :
+                billing.isError ? <section className="shell-view-error"><h1>Could not check your plan</h1><button className="btn" type="button" onClick={() => void billing.refetch()}>Retry</button></section> :
+                <ObservabilityUpgrade />
+              )}
+              {page === 'settings' && <Settings />}
+              {page === 'pricing' && <WorkspacePlans signedIn />}
+              {page === 'usage' && <WorkspaceUsagePage />}
+              {page === 'tutorial' && <WorkspaceWelcome usage={billing.data} />}
+              {page === 'monitoring' && <GcpMonitoring />}
             </Suspense>
             </WorkspaceViewBoundary>
           </div>

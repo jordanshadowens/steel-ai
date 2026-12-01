@@ -35,6 +35,8 @@ export function Settings() {
       <nav aria-label="Settings sections">
         {preferences.map(([id, label]) => <a key={id} aria-current={section === id ? 'page' : undefined}
           href={routeHref('settings', new URLSearchParams({section: id}))}>{label}</a>)}
+        <a href={routeHref('usage')}>Usage and billing</a>
+        <a href={routeHref('tutorial')}>Workspace tutorial</a>
       </nav>
       <div className="workspace-settings-list">
         {section === 'tokens' ? <ApiKeys /> : <Connections key={section} section={section} />}

@@ -22,7 +22,7 @@ import './runner.css';
 // Guided sequence: select → inputs → review → execution → results →
 // document, with history and approvals alongside. Reusing inputs opens a
 // new review and requires the user to start execution.
-export function RunnerPage() {
+export function RunnerPage({ platformObservability = true }: { platformObservability?: boolean }) {
   const [workflowId, setWorkflowId] = useState(() => routeSearch().get('workflow') ?? '');
   const [version, setVersion] = useState<number | null>(() => {
     const value = Number(routeSearch().get('version'));
@@ -134,7 +134,7 @@ export function RunnerPage() {
         </div>
         <div className="runner-detail-actions">
           <button type="button" className="btn" onClick={startNew}>New run</button>
-          <ObserveRunLink runId={viewingRunId} primary />
+          {platformObservability && <ObserveRunLink runId={viewingRunId} primary />}
         </div>
       </div>
       {viewing.isError && <p role="alert">Could not load this run. <button type="button" className="btn" onClick={viewing.refetch}>Retry</button></p>}
@@ -148,11 +148,11 @@ export function RunnerPage() {
           <dt>Run ID</dt><dd>{run.run_id}</dd>
           {run.updated_at && <><dt>Last update</dt><dd>{new Date(run.updated_at).toLocaleString()}</dd></>}
         </dl>
-        {local && <p>Step events and provider logs are available in Observability.</p>}
+        {local && platformObservability && <p>Step events and provider logs are available in Observability.</p>}
         {!local && <ViewingRun run={run} onPrepare={(saved, values) => {startNew(); prepareAgain(saved, values);}} />}
         {local && !isTerminalRun(run.status) && <RunMonitor key={run.run_id} runId={run.run_id} onTerminal={() => viewing.refetch()} />}
       </section>}
-      {run && <RunnerLogs key={run.run_id} runId={run.run_id} />}
+      {run && platformObservability && <RunnerLogs key={run.run_id} runId={run.run_id} />}
     </div>;
   }
 
@@ -293,7 +293,7 @@ export function RunnerPage() {
       {runId && !viewingRunId && (
         <section aria-label="Execution" className="section-card">
           <h2>Execution</h2>
-          <ObserveRunLink runId={runId} />
+          {platformObservability && <ObserveRunLink runId={runId} />}
           {(viewStatus === 'pending_approval' ||
             liveStatus === 'pending_approval') &&
             !terminal && (
@@ -334,7 +334,7 @@ export function RunnerPage() {
           </section>
         </>
       )}
-      {runId && <RunnerLogs key={runId} runId={runId} />}
+      {runId && platformObservability && <RunnerLogs key={runId} runId={runId} />}
 
       </div>
       <aside className="runner-workspace-sidebar">

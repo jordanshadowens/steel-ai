@@ -156,6 +156,8 @@ export function DesignerPage() {
           {connectionError ? 'Unable to check the PostgreSQL connection. ' :
             connections && !connections.database ? 'No PostgreSQL connection configured. SQLite is ready to use. ' : ''}
           <a href={routeHref('settings', new URLSearchParams({section: 'database'}))}>Open database settings</a>
+          {' · '}<a href={routeHref('monitoring')}>Google Cloud monitoring</a>
+          {' · '}<a href="/docs#managed-sql">Connect to managed SQLite over HTTPS</a>
         </p>}
         {cloud && !postgresModels && <WorkspaceSetupImport onRefresh={() => dispatch(steelApi.util.invalidateTags(['DesignerType', 'DesignerRecord']))} />}
       </header>
