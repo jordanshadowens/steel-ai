@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import {
   billingError,
   useCompleteWorkspaceOnboardingMutation,
+  useConfirmWorkspaceCheckoutMutation,
   useOpenWorkspaceBillingMutation,
   useWorkspaceUsageQuery,
+  type CheckoutConfirmationStatus,
   type WorkspaceUsage,
 } from '../api/workspaceBillingApi';
 import { navigate, routeHref, routeSearch } from '../app/router';
@@ -86,26 +88,26 @@ export function WorkspaceWelcome({ usage }: { usage?: WorkspaceUsage }) {
   async function startBasic() {
     try {
       await complete().unwrap();
-      navigate('creator');
+      navigate('creator', new URLSearchParams({ example: 'incident-intake' }));
     } catch {
       // Remain on the tutorial with the option to retry.
     }
   }
   return <section className="page-pad workspace-billing">
     <h1>{completing ? 'Set up your Steel AI workspace' : 'Workspace tutorial'}</h1>
-    <p>Your managed SQLite database is ready. These are the first steps in your workspace.</p>
+    <p>Your managed SQLite database is ready. Start by running an editable incident intake workflow.</p>
     <ol className="billing-tutorial">
-      <li><strong>Create.</strong> Open Workflow Creator, add inputs and outputs, then publish a version.</li>
-      <li><strong>Run.</strong> Test the published version in Workflow Runner. Use a workflow-scoped token in Settings to connect an agent.</li>
-      <li><strong>Store.</strong> Publish data models and view records in Data Designer. Connect a customer-owned database under Settings when you need one.</li>
+      <li><strong>Create.</strong> Review the example in Workflow Creator, then save and publish a version.</li>
+      <li><strong>Run.</strong> Test the published version in Workflow Runner and inspect the result in run history.</li>
+      <li><strong>Connect.</strong> Use a workflow-scoped token in Settings to connect an agent. Create and inspect SQLite records in Data Designer.</li>
     </ol>
     {completing ? <>
       <h2>Choose a plan</h2>
       <Plans
         basicAction={<button className="btn" type="button" disabled={progress.isLoading || billing.busy} onClick={() => void startBasic()}>{progress.isLoading ? 'Saving…' : 'Continue with BASIC'}</button>}
-        developerAction={<button className="btn btn-primary" type="button" disabled={!canUpgrade || billing.busy || progress.isLoading} onClick={() => void billing.start('checkout')}>Upgrade to Developer</button>}
+        developerAction={usage?.checkoutPending ? <a className="btn btn-primary" href={routeHref('usage')}>Check payment status</a> : <button className="btn btn-primary" type="button" disabled={!canUpgrade || billing.busy || progress.isLoading} onClick={() => void billing.start('checkout')}>Upgrade to Developer</button>}
       />
-      {!canUpgrade && <p>Developer enrollment is currently unavailable. You can start with BASIC.</p>}
+      {!canUpgrade && !usage?.checkoutPending && <p>Developer enrollment is currently unavailable. You can start with BASIC.</p>}
     </> : <a className="btn btn-primary" href={routeHref('creator')}>Open Workflow Creator</a>}
     {(progress.isError || billing.error) && <p role="alert">{billing.error || billingError(progress.error, 'Could not save your plan selection. Try again.')}</p>}
   </section>;
@@ -129,27 +131,75 @@ function UsageMeter({ label, value, unit, period }: {
   </section>;
 }
 
+function CheckoutConfirmation() {
+  const [confirm] = useConfirmWorkspaceCheckoutMutation();
+  const [attempt, setAttempt] = useState(0);
+  const [checking, setChecking] = useState(true);
+  const [status, setStatus] = useState<CheckoutConfirmationStatus | 'error'>('pending');
+
+  useEffect(() => {
+    let current = true;
+    let nextCheck: ReturnType<typeof setTimeout> | undefined;
+    async function check(remaining: number) {
+      try {
+        const result = await confirm().unwrap();
+        if (!current) return;
+        setStatus(result.status);
+        if (result.status === 'pending' && remaining > 1) {
+          nextCheck = setTimeout(() => void check(remaining - 1), 5_000);
+          return;
+        }
+      } catch {
+        if (!current) return;
+        setStatus('error');
+      }
+      setChecking(false);
+    }
+    void check(attempt === 0 ? 4 : 1);
+    return () => {
+      current = false;
+      clearTimeout(nextCheck);
+    };
+  }, [attempt, confirm]);
+
+  const message = {
+    active: 'Payment confirmed. Updating your Developer limits…',
+    pending: checking ? 'Checking your payment with Stripe…' : 'Your payment is still being confirmed. You can keep using your workspace while it finishes.',
+    unavailable: 'There’s no checkout to confirm for this account. If you finished paying, check again later or review your Stripe receipt.',
+    error: 'We couldn’t check your payment status. Try again in a moment.',
+  }[status];
+
+  return <section className="billing-card billing-checkout" aria-labelledby="billing-checkout-title">
+    <h2 id="billing-checkout-title">Developer activation</h2>
+    <p role="status">{message}</p>
+    {status !== 'active' && <div className="billing-actions">
+      <button type="button" className="btn" disabled={checking} onClick={() => {
+        setChecking(true);
+        setStatus('pending');
+        setAttempt(previous => previous + 1);
+      }}>Check payment status</button>
+      <a className="btn" href={routeHref('creator')}>Back to workspace</a>
+    </div>}
+  </section>;
+}
+
 export function WorkspaceUsagePage() {
   const { data: usage, isFetching, error, refetch } = useWorkspaceUsageQuery();
   const billing = useBillingAction();
   const returnFromCheckout = routeSearch().get('checkout') === 'complete';
+  const confirmingCheckout = usage?.plan !== 'pro' && (returnFromCheckout || usage?.checkoutPending === true);
   const basicActivity = usage?.basicRequestActivity;
   const basicWindow = basicActivity
     ? `${utcDate.format(basicActivity.start)} – ${utcDate.format(basicActivity.end - 1)} (UTC)` : undefined;
-  useEffect(() => {
-    if (!returnFromCheckout || usage?.plan === 'pro') return;
-    const timer = setInterval(() => void refetch(), 4_000);
-    const timeout = setTimeout(() => clearInterval(timer), 48_000);
-    return () => { clearInterval(timer); clearTimeout(timeout); };
-  }, [returnFromCheckout, usage?.plan, refetch]);
   return <section className="page-pad workspace-billing">
     <h1>Usage and billing</h1>
     {(error || billing.error) && <p role="alert">{billing.error || billingError(error, 'Could not read your workspace usage.')}</p>}
     {!usage && !error && <p role="status">Loading usage…</p>}
+    {confirmingCheckout && <CheckoutConfirmation />}
+    {returnFromCheckout && usage?.plan === 'pro' && <p role="status">Your Developer plan is active. <a href={routeHref('creator')}>Open workspace</a></p>}
     {usage && <>
       <p>{usage.plan === 'legacy' ? 'Usage limits are unavailable for this workspace.' : usage.plan === 'pro' ? 'Developer · $29.99 per month' : 'BASIC · Free'}</p>
       {usage.cycleEnd && <p>Billing cycle ends {new Date(usage.cycleEnd).toLocaleDateString(undefined, { dateStyle: 'long' })}.</p>}
-      {returnFromCheckout && usage.plan !== 'pro' && <p role="status">Waiting for payment confirmation. Refresh usage to check again.</p>}
       <div className="billing-grid">
         {usage.storage && <UsageMeter label="Total storage" value={usage.storage} unit={usage.plan === 'free' ? 'GiB' : 'GB'} />}
         {usage.sqlite && <UsageMeter label="Active SQLite data" value={usage.sqlite} unit="GiB" />}
@@ -166,7 +216,7 @@ export function WorkspaceUsagePage() {
       </div>
     </>}
     <div className="billing-actions">
-      {usage?.checkoutAvailable && <button type="button" className="btn btn-primary" disabled={billing.busy} onClick={() => void billing.start('checkout')}>Upgrade to Developer</button>}
+      {usage?.checkoutAvailable && !confirmingCheckout && <button type="button" className="btn btn-primary" disabled={billing.busy} onClick={() => void billing.start('checkout')}>Upgrade to Developer</button>}
       {usage?.portalAvailable && <button type="button" className="btn" disabled={billing.busy} onClick={() => void billing.start('portal')}>Manage billing</button>}
       <button type="button" className="btn" disabled={isFetching} onClick={() => void refetch()}>Refresh usage</button>
       <a className="btn" href={routeHref('pricing')}>View plans</a>

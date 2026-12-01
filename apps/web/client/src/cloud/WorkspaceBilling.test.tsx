@@ -5,6 +5,7 @@ import type { WorkspaceUsage } from '../api/workspaceBillingApi';
 
 const billing = vi.hoisted(() => ({
   finish: vi.fn(),
+  confirm: vi.fn(),
   open: vi.fn(),
   refresh: vi.fn(),
   usage: vi.fn(),
@@ -12,6 +13,7 @@ const billing = vi.hoisted(() => ({
 vi.mock('../api/workspaceBillingApi', () => ({
   billingError: (_error: unknown, fallback: string) => fallback,
   useCompleteWorkspaceOnboardingMutation: () => [billing.finish, { isError: false, isLoading: false }],
+  useConfirmWorkspaceCheckoutMutation: () => [billing.confirm],
   useOpenWorkspaceBillingMutation: () => [billing.open, { isLoading: false }],
   useWorkspaceUsageQuery: billing.usage,
 }));
@@ -46,7 +48,39 @@ test('continues from the tutorial only after BASIC selection is saved', async ()
   expect(billing.finish).toHaveBeenCalledOnce();
   expect(window.location.hash).toBe('#/tutorial');
   finish();
-  await waitFor(() => expect(window.location.hash).toBe('#/'));
+  await waitFor(() => expect(window.location.hash).toBe('#/?example=incident-intake'));
+});
+
+test('checks a returned payment and offers a retry without opening duplicate Checkout', async () => {
+  window.history.replaceState(null, '', '/app/#/usage?checkout=complete');
+  billing.usage.mockReturnValue({ refetch: billing.refresh, data: basic });
+  billing.confirm.mockReturnValueOnce({ unwrap: () => Promise.reject(new Error('temporary provider failure')) });
+  billing.confirm.mockReturnValueOnce({ unwrap: () => Promise.resolve({ status: 'active' }) });
+  const { rerender } = render(<WorkspaceUsagePage />);
+
+  await screen.findByText('We couldn’t check your payment status. Try again in a moment.');
+  expect(screen.queryByRole('button', { name: 'Upgrade to Developer' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Check payment status' }));
+  await screen.findByText('Payment confirmed. Updating your Developer limits…');
+  expect(billing.confirm).toHaveBeenCalledTimes(2);
+  expect(billing.open).not.toHaveBeenCalled();
+
+  billing.usage.mockReturnValue({ refetch: billing.refresh, data: { ...basic, plan: 'pro', checkoutAvailable: false } });
+  rerender(<WorkspaceUsagePage />);
+  expect(screen.getByText('Your Developer plan is active.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Open workspace' }).getAttribute('href')).toBe('#/');
+});
+
+test('resumes a pending account confirmation when opened without a Checkout return marker', async () => {
+  window.history.replaceState(null, '', '/app/#/usage');
+  billing.usage.mockReturnValue({ refetch: billing.refresh, data: { ...basic, checkoutPending: true } });
+  billing.confirm.mockReturnValue({ unwrap: () => Promise.resolve({ status: 'unavailable' }) });
+  render(<WorkspaceUsagePage />);
+
+  await screen.findByText(/There’s no checkout to confirm/);
+  expect(screen.getByRole('button', { name: 'Check payment status' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Upgrade to Developer' })).toBeNull();
+  expect(billing.confirm).toHaveBeenCalledOnce();
 });
 
 test('shows the remaining plan storage and keeps undefined BASIC allowance explicit', () => {

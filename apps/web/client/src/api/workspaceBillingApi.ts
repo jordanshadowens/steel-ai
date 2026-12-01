@@ -9,6 +9,7 @@ export type WorkspaceUsage = {
   features: { observability: boolean };
   basicRequestActivity?: { requests: number; start: number; end: number };
   checkoutAvailable: boolean;
+  checkoutPending?: true;
   portalAvailable: boolean;
   storage?: Allowance;
   sqlite?: Allowance;
@@ -16,6 +17,8 @@ export type WorkspaceUsage = {
   downloads?: Allowance;
   cycleEnd?: number;
 };
+
+export type CheckoutConfirmationStatus = 'active' | 'pending' | 'unavailable';
 
 const workspaceBillingApi = steelApi
   .enhanceEndpoints({ addTagTypes: ['WorkspaceBilling'] })
@@ -41,10 +44,19 @@ const workspaceBillingApi = steelApi
       openWorkspaceBilling: build.mutation<{ url: string }, 'checkout' | 'portal'>({
         query: action => ({ url: '/billing/' + action, method: 'POST' }),
       }),
+      confirmWorkspaceCheckout: build.mutation<{ status: CheckoutConfirmationStatus }, void>({
+        query: () => ({ url: '/billing/checkout-confirmation', method: 'POST', timeout: 15_000 }),
+        invalidatesTags: result => result && result.status !== 'pending' ? ['WorkspaceBilling'] : [],
+      }),
     }),
   });
 
-export const { useWorkspaceUsageQuery, useCompleteWorkspaceOnboardingMutation, useOpenWorkspaceBillingMutation } = workspaceBillingApi;
+export const {
+  useWorkspaceUsageQuery,
+  useCompleteWorkspaceOnboardingMutation,
+  useOpenWorkspaceBillingMutation,
+  useConfirmWorkspaceCheckoutMutation,
+} = workspaceBillingApi;
 
 export function billingError(error: FetchBaseQueryError | object | undefined, fallback: string): string {
   if (error && 'data' in error && error.data && typeof error.data === 'object' &&

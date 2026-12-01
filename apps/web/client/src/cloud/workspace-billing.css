@@ -13,6 +13,7 @@
 .billing-card meter { width: 100%; margin-block: 4px 8px; }
 .billing-card strong { font-size: 13px; }
 .billing-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.billing-checkout { margin-block: 16px; }
 .workspace-billing a.btn, .shell-view-error a.btn { text-decoration: none; display: inline-block; }
 .shell-main[data-route='observability'] .shell-view-error { color: var(--color-ink); color-scheme: light; }
 @media (max-width: 640px) {
