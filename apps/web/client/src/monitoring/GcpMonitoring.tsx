@@ -109,6 +109,12 @@ function RecordedTime({ value, precise }: { value: number; precise?: boolean }) 
   return <time dateTime={new Date(value).toISOString()}>{(precise ? preciseTimeFormat : timeFormat).format(value)} UTC</time>;
 }
 
+function isTemporaryReadFailure(error: unknown) {
+  if (!error || typeof error !== 'object' || !('status' in error)) return false;
+  const status = error.status === 'PARSING_ERROR' && 'originalStatus' in error ? error.originalStatus : error.status;
+  return status === 502 || status === 503 || status === 504 || status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR';
+}
+
 function ObservationList({ title, items, empty, describe, source }: {
   title: string;
   items: Observation[];
@@ -130,14 +136,19 @@ function ObservationList({ title, items, empty, describe, source }: {
 
 export function GcpMonitoring() {
   const [project, setProject] = useState('');
-  const types = useListDesignerTypesQuery(undefined);
-  const model = types.data?.types.find((type) => type.name === modelName && type.status === 'active' && type.version > 0);
+  const types = useListDesignerTypesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const model = types.currentData?.types.find((type) => type.name === modelName && type.status === 'active' && type.version > 0);
   const records = useListDesignerRecordsQuery({ id: model?.type_id ?? '', limit: observationLimit, order: 'latest' }, {
     skip: !model,
     pollingInterval: 60_000,
     refetchOnMountOrArgChange: true,
   });
-  const events = monitoringObservations(records.currentData?.records ?? []);
+  // RTK Query retains the current request's last error until a new response succeeds.
+  const failedQueries = (model ? [types, records] : [types]).filter((query) => query.isError || query.error !== undefined);
+  const canShowRecords = failedQueries.every(({ error }) => isTemporaryReadFailure(error));
+  const events = monitoringObservations(model && canShowRecords ? records.currentData?.records ?? [] : []);
+  const refreshFailed = failedQueries.length > 0;
+  const retrying = failedQueries.some((query) => query.isFetching);
   const projects = [...new Set(events.map((event) => event.project))].sort();
   const selected = projects.includes(project) ? project : '';
   const filtered = selected ? events.filter((event) => event.project === selected) : events;
@@ -152,10 +163,15 @@ export function GcpMonitoring() {
         {projects.map((name) => <option key={name}>{name}</option>)}
       </select></label>}
     </header>
-    {(types.isError || records.isError) ? <div role="alert" className="monitoring-panel">
-      <p>Unable to read workspace observations.</p>
-      <button className="btn" onClick={() => void (types.isError ? types.refetch() : records.refetch())}>Retry</button>
-    </div> : (types.isLoading || records.isLoading || (model && !records.currentData)) ?
+    {refreshFailed && <div role={events.length > 0 ? 'status' : 'alert'} className="monitoring-panel monitoring-refresh">
+      <p>{events.length > 0 ? <>The latest refresh failed. Showing previously loaded observations.
+        {records.fulfilledTimeStamp !== undefined && <> Last loaded <RecordedTime value={records.fulfilledTimeStamp} />.</>}
+      </> : 'Unable to read workspace observations.'}</p>
+      <button className="btn" disabled={retrying} onClick={() => failedQueries.forEach((query) => void query.refetch())}>
+        {retrying ? 'Retrying…' : 'Retry'}
+      </button>
+    </div>}
+    {refreshFailed && events.length === 0 ? null : (types.isLoading || records.isLoading || (model && !records.currentData)) ?
       <p role="status">Loading workspace observations…</p> : events.length === 0 ?
       <section className="monitoring-panel" aria-labelledby="monitoring-setup-title">
         <h2 id="monitoring-setup-title">Connect Google Cloud</h2>

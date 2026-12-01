@@ -14,7 +14,7 @@ describe('Google Cloud monitoring', () => {
   afterEach(cleanup);
 
   beforeEach(() => {
-    types.mockReturnValue({ data: { types: [{ name: 'GcpOperationalEvent', type_id: 'gcp-model', status: 'active', version: 1 }] } });
+    types.mockReturnValue({ currentData: { types: [{ name: 'GcpOperationalEvent', type_id: 'gcp-model', status: 'active', version: 1 }] } });
     records.mockReturnValue({ currentData: { records: [] } });
   });
 
@@ -24,6 +24,7 @@ describe('Google Cloud monitoring', () => {
       event('second', { severity: 'WARNING', project: 'cloud-two', resource: 'service-two' }),
     ] } });
     render(<GcpMonitoring/>);
+    expect(types).toHaveBeenCalledWith(undefined, { refetchOnMountOrArgChange: true });
     expect(records).toHaveBeenCalledWith({ id: 'gcp-model', limit: 250, order: 'latest' }, expect.any(Object));
     expect(screen.getByRole('heading', { name: 'Errors (1)' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Warnings (1)' })).toBeTruthy();
@@ -76,7 +77,7 @@ describe('Google Cloud monitoring', () => {
   });
 
   it('prompts for the model before fetching records and distinguishes a read error', () => {
-    types.mockReturnValue({ data: { types: [] } });
+    types.mockReturnValue({ currentData: { types: [] } });
     const view = render(<GcpMonitoring/>);
     expect(records).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ skip: true }));
     expect(screen.getByRole('heading', { name: 'Connect Google Cloud' })).toBeTruthy();
@@ -93,5 +94,27 @@ describe('Google Cloud monitoring', () => {
     render(<GcpMonitoring />);
     expect(screen.getByText('No Google Cloud observations have arrived in this workspace.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Set up Google Cloud monitoring' })).toBeTruthy();
+  });
+
+  it('hides cached records and project filters after an authorization failure, including during retry', () => {
+    const currentData = { records: [event('prior', { severity: 'ERROR' })] };
+    records.mockReturnValue({ currentData });
+    const view = render(<GcpMonitoring />);
+    expect(screen.getByText('service-one')).toBeTruthy();
+
+    const refetch = vi.fn();
+    const error = { status: 403 };
+    records.mockReturnValue({ currentData, isError: true, error, refetch });
+    view.rerender(<GcpMonitoring />);
+    expect(screen.getByRole('alert').textContent).toContain('Unable to read workspace observations.');
+    expect(screen.queryByRole('combobox', { name: 'Project' })).toBeNull();
+    expect(screen.queryByText('service-one')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledOnce();
+
+    records.mockReturnValue({ currentData, isFetching: true, error, refetch });
+    view.rerender(<GcpMonitoring />);
+    expect(screen.queryByText('service-one')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Retrying…' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
