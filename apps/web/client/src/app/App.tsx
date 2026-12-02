@@ -16,7 +16,6 @@ const RunnerPage = lazy(() => import('../runner/RunnerPage').then(({ RunnerPage 
 const Settings = lazy(() => import('../cloud/Settings').then(({ Settings }) => ({ default: Settings })));
 const Observability = lazy(() => import('../observability/Observability').then(({ Observability }) => ({ default: Observability })));
 const DesignerPage = lazy(() => import('../designer/DesignerPage').then(({ DesignerPage }) => ({ default: DesignerPage })));
-const GcpMonitoring = lazy(() => import('../monitoring/GcpMonitoring').then(({ GcpMonitoring }) => ({ default: GcpMonitoring })));
 const cloud = import.meta.env.VITE_STEEL_CLOUD === '1';
 
 const DESTINATIONS: Array<{ route: Route; label: string; compact?: string }> = [
@@ -30,7 +29,6 @@ const pageLabels: Record<Route, string> = {
   creator: 'Workflow Creator', runner: 'Workflow Runner', designer: 'Data Designer',
   observability: 'Observability', settings: 'Settings', pricing: 'Workspace plans',
   usage: 'Usage and billing', tutorial: 'Workspace tutorial', signin: 'Workflow Creator',
-  monitoring: 'Google Cloud monitoring',
 };
 
 function followRoute(event: MouseEvent<HTMLAnchorElement>, route: Route) {
@@ -172,7 +170,6 @@ function WorkspaceApp({ route }: { route: Route }) {
               {page === 'pricing' && <WorkspacePlans signedIn />}
               {page === 'usage' && <WorkspaceUsagePage />}
               {page === 'tutorial' && <WorkspaceWelcome usage={billing.data} />}
-              {page === 'monitoring' && <GcpMonitoring />}
             </Suspense>
             </WorkspaceViewBoundary>
           </div>

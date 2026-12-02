@@ -23,8 +23,6 @@ import { useNotify } from './notices';
 import { WorkflowVersionCompare } from './WorkflowVersionCompare';
 import { useFloatingPanel } from './useFloatingPanel';
 import { serverErrorList, workflowErrorMessage } from './workflowErrors';
-import { getSession } from '../auth/session';
-import { readGoogleCloudSetup, type GoogleCloudWorkflowId } from '../monitoring/googleCloudSetup';
 
 const versionDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -40,10 +38,9 @@ const MAX_DEFINITION_BYTES = 256 * 1024;
 // Collapsible library overlay: grouped workflows with search, create,
 // per-workflow actions, and a Trash view with Restore. Closed unless
 // requested.
-export function LibraryPanel({ onClose, initialTarget, initialPreset }: {
+export function LibraryPanel({ onClose, initialTarget }: {
   onClose: () => void;
   initialTarget?: {id: string; version: number};
-  initialPreset?: GoogleCloudWorkflowId;
 }) {
   const dispatch = useAppDispatch();
   const isPresent = useIsPresent();
@@ -86,38 +83,14 @@ export function LibraryPanel({ onClose, initialTarget, initialPreset }: {
   const [confirmSwitch, setConfirmSwitch] = useState<{ action: string; proceed: () => void } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [restore, restoreState] = useRestoreWorkflowMutation();
-  const [preset, setPreset] = useState(initialPreset);
-  const [importOpen, setImportOpen] = useState(Boolean(initialPreset));
+  const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState('');
   const [readingImportFile, setReadingImportFile] = useState(false);
   const importFileRead = useRef(0);
   const [validateImport, importState] = useValidateWorkflowMutation();
-  useEffect(() => {
-    if (!preset || !isPresent) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const read = ++importFileRead.current;
-    setReadingImportFile(true);
-    void readGoogleCloudSetup(getSession().epoch, signal).then(({ workflows }) => {
-      if (signal.aborted || read !== importFileRead.current) return;
-      const definition = workflows.find(template => template.workflow_id === preset);
-      if (definition) setImportText(JSON.stringify(definition, null, 2));
-    }).catch(cause => {
-      if (!signal.aborted && read === importFileRead.current) {
-        setImportError(cause instanceof Error ? cause.message : 'Could not load the workflow template.');
-      }
-    }).finally(() => {
-      if (!signal.aborted && read === importFileRead.current) {
-        setReadingImportFile(false);
-        setPreset(undefined);
-      }
-    });
-    return () => controller.abort();
-  }, [preset, isPresent]);
   function closeImport() {
     importFileRead.current++;
-    setPreset(undefined);
     setReadingImportFile(false);
     if (importState.isLoading) {
       openRequest.current++;
@@ -486,7 +459,7 @@ export function LibraryPanel({ onClose, initialTarget, initialPreset }: {
             <input
               type="file"
               accept=".json,application/json"
-              disabled={importState.isLoading || !!preset}
+              disabled={importState.isLoading}
               onChange={async (event) => {
                 const control = event.currentTarget;
                 const file = control.files?.[0];
@@ -519,7 +492,7 @@ export function LibraryPanel({ onClose, initialTarget, initialPreset }: {
             rows={12}
             style={{ width: '100%' }}
             value={importText}
-            disabled={importState.isLoading || !!preset}
+            disabled={importState.isLoading}
             onChange={(e) => {
               importFileRead.current++;
               setReadingImportFile(false);
@@ -527,7 +500,7 @@ export function LibraryPanel({ onClose, initialTarget, initialPreset }: {
               setImportError('');
             }}
           />
-          {readingImportFile && <p role="status">{preset ? 'Loading the workflow template…' : 'Reading JSON file…'}</p>}
+          {readingImportFile && <p role="status">Reading JSON file…</p>}
           {importError && <p role="alert">{importError}</p>}
           <div className="dialog-actions">
             <button

@@ -10,8 +10,9 @@ vi.mock('../auth/session', () => ({
   sessionIsCurrent: (epoch: number) => epoch === mocks.epoch,
 }));
 
-vi.mock('./workspaceSetup', () => ({
-  parseWorkspaceSetup: JSON.parse,
+vi.mock('./workspaceSetup', async (original) => ({
+  ...await original<typeof import('./workspaceSetup')>(),
+  parseWorkspaceSetup: (value: unknown) => value,
   prepareWorkspaceSetup: mocks.prepare,
   applyWorkspaceSetup: mocks.apply,
 }));
@@ -22,11 +23,11 @@ afterEach(() => {
   mocks.epoch = 1;
 });
 
-function openSetup() {
+function openSetup(source = '{}') {
   const refresh = vi.fn();
   render(<WorkspaceSetupImport onRefresh={refresh} />);
   fireEvent.click(screen.getByRole('button', { name: 'Import setup' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Setup JSON' }), { target: { value: '{}' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Setup JSON' }), { target: { value: source } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview setup' }));
   return refresh;
 }
@@ -69,4 +70,39 @@ it('does not apply a preview to a different signed-in workspace', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('workspace session changed');
   expect(mocks.fetch).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button', { name: 'Preview setup' })).toBeTruthy();
+});
+
+const customerSchema = {
+  format: 'steel-schema/1',
+  types: [{ name: 'OperationalEvent', fields: [{ name: 'message', ftype: 'text' }], relationships: [] }],
+};
+
+it('previews a standalone schema and applies only the create-drafts endpoint', async () => {
+  mocks.fetch.mockResolvedValueOnce(Response.json({ ok: true, creates: ['OperationalEvent'] }))
+    .mockResolvedValueOnce(Response.json({ ok: true, created: [{ name: 'OperationalEvent', type_id: 'ut_event' }] }));
+  const refresh = openSetup(JSON.stringify(customerSchema));
+  const apply = await screen.findByRole('button', { name: 'Import as drafts' });
+  expect(screen.getByText('Models to create as drafts')).toBeTruthy();
+  expect(screen.getByText('OperationalEvent')).toBeTruthy();
+  expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  expect(mocks.fetch.mock.calls[0][0]).toBe('/api/designer/import/validate');
+
+  fireEvent.click(apply);
+  expect(await screen.findByText(/Imported 1 model draft/)).toBeTruthy();
+  expect(mocks.fetch.mock.calls).toEqual([
+    ['/api/designer/import/validate', expect.objectContaining({ body: JSON.stringify({ doc: customerSchema }) })],
+    ['/api/designer/import', expect.objectContaining({ body: JSON.stringify({ doc: customerSchema }) })],
+  ]);
+  expect(mocks.apply).not.toHaveBeenCalled();
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it('does not offer to import a standalone schema over an existing model', async () => {
+  mocks.fetch.mockResolvedValue(Response.json({ ok: false, creates: [], errors: [],
+    conflicts: [{ name: 'OperationalEvent', reason: 'name already exists' }] }));
+  const refresh = openSetup(JSON.stringify(customerSchema));
+  expect((await screen.findByRole('alert')).textContent).toContain('A model named OperationalEvent already exists.');
+  expect(screen.queryByRole('button', { name: 'Import as drafts' })).toBeNull();
+  expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  expect(refresh).not.toHaveBeenCalled();
 });

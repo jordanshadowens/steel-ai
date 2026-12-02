@@ -110,7 +110,7 @@ export function WorkspaceWelcome({ usage }: { usage?: WorkspaceUsage }) {
       {!canUpgrade && !usage?.checkoutPending && <p>Developer enrollment is currently unavailable. You can start with BASIC.</p>}
     </> : <div className="billing-actions">
       <a className="btn btn-primary" href={routeHref('creator')}>Open Workflow Creator</a>
-      <a className="btn" href={routeHref('monitoring')}>Google Cloud monitoring</a>
+      <a className="btn" href={routeHref('designer')}>Open Data Designer</a>
     </div>}
     {(progress.isError || billing.error) && <p role="alert">{billing.error || billingError(progress.error, 'Could not save your plan selection. Try again.')}</p>}
   </section>;

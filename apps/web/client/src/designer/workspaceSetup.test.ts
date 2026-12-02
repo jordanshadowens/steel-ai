@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { applyWorkspaceSetup, googleCloudModelSetup, parseWorkspaceSetup, prepareWorkspaceSetup } from './workspaceSetup';
+import { applyWorkspaceSetup, parseDesignerSchema, parseWorkspaceSetup, prepareWorkspaceSetup } from './workspaceSetup';
 
 const project = 'steelai-staging-2026';
 const resource = 'run:us-central1:steel-api-staging';
@@ -63,7 +63,7 @@ function fixture() {
 }
 
 it('previews without writes, applies the missing models and binding, and reuses them on retry', async () => {
-  const bundle = parseWorkspaceSetup(JSON.stringify(packageDocument));
+  const bundle = parseWorkspaceSetup(packageDocument);
   const { request, writes, records } = fixture();
   expect(await prepareWorkspaceSetup(request, bundle)).toEqual({
     missingModels: ['MetricBinding', 'MetricPoint'], missingBindings: 1,
@@ -79,7 +79,7 @@ it('previews without writes, applies the missing models and binding, and reuses 
 });
 
 it('blocks conflicting published fields, drafts, and stored bindings before any model writes', async () => {
-  const bundle = parseWorkspaceSetup(JSON.stringify(packageDocument));
+  const bundle = parseWorkspaceSetup(packageDocument);
   const changed = { ...spec, fields: spec.fields.map((field) => ({ ...field, unique: false })) };
   const published = fixture();
   published.addType(changed, 1);
@@ -97,7 +97,7 @@ it('blocks conflicting published fields, drafts, and stored bindings before any 
 });
 
 it('reuses the current named model when its published version retains a previous name', async () => {
-  const bundle = parseWorkspaceSetup(JSON.stringify(packageDocument));
+  const bundle = parseWorkspaceSetup(packageDocument);
   const { request, writes, addType } = fixture();
   addType(spec, 1, 'PreviousMetricBinding');
   expect(await prepareWorkspaceSetup(request, bundle)).toEqual({
@@ -112,17 +112,18 @@ it('reuses the current named model when its published version retains a previous
 
 it('rejects unrelated model names and unscoped or duplicate bindings', () => {
   const unrelated = { ...packageDocument, schema: { ...packageDocument.schema, types: [{ ...spec, name: 'Customer' }] } };
-  expect(() => parseWorkspaceSetup(JSON.stringify(unrelated))).toThrow('unsupported model');
+  expect(() => parseWorkspaceSetup(unrelated)).toThrow('unsupported model');
   for (const rows of [[{ ...binding, project_id: 'steel-ai-9e116' }], [binding, binding]]) {
     const doc = { ...packageDocument, bindings: { ...packageDocument.bindings, MetricBinding: rows } };
-    expect(() => parseWorkspaceSetup(JSON.stringify(doc))).toThrow('invalid or duplicate MetricBinding');
+    expect(() => parseWorkspaceSetup(doc)).toThrow('invalid or duplicate MetricBinding');
   }
 });
 
-it('limits the built-in Google Cloud setup to its event model and keeps the uploaded setup allowlist', () => {
-  const schema = { format: 'steel-schema/1', types: [{ ...spec, name: 'GcpOperationalEvent' }] };
-  const setup = googleCloudModelSetup(schema);
-  expect(setup.bindings).toEqual({ MetricBinding: [], SloDefinition: [] });
-  expect(() => parseWorkspaceSetup(JSON.stringify(setup))).toThrow('unsupported model');
-  expect(() => googleCloudModelSetup(packageDocument.schema)).toThrow('operational event model');
+it('accepts a standalone customer schema while leaving the workspace setup package allowlist intact', () => {
+  const model = { name: 'OperationalEvent', fields: [{ name: 'message', ftype: 'text' }], relationships: [] };
+  const schema = { format: 'steel-schema/1', types: [model] };
+  expect(parseDesignerSchema(schema)).toEqual(schema);
+  expect(parseDesignerSchema(packageDocument)).toBeNull();
+  expect(() => parseDesignerSchema({ ...schema, types: [model, model] })).toThrow('duplicate model');
+  expect(() => parseWorkspaceSetup({ ...packageDocument, schema })).toThrow('unsupported model');
 });

@@ -150,33 +150,13 @@ it('offers the toolkit and scoped command when the selected workflow runner is o
   expect(screen.queryByRole('link', { name: 'Download the Steel Agent toolkit' })).toBeNull();
 });
 
-it.each(['awaiting_connection', 'online'] as const)('shows the Google Cloud report runner setup when %s', (connection_status) => {
-  window.history.replaceState(null, '', '/app/#/runner');
-  const workflowId = 'gcp-operations-review';
-  publish({ ...base, workflow_id: workflowId, connection_status });
-  render(<WorkspaceAgentSchedule workflowId={workflowId} version={3} requiresInputs={false} onViewRun={mocks.viewRun} />);
-
-  expect(screen.getByRole('heading', { name: 'Connect the Google Cloud report runner' })).toBeTruthy();
-  expect(screen.getByText('python -m agents.gcp_monitoring.report --transport resend-smtp --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"')).toBeTruthy();
-  expect(screen.getByText('STEEL_SRE_RESEND_API_KEY')).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Resend SMTP setup' }).getAttribute('href')).toBe('https://resend.com/docs/send-with-smtp');
-  expect(screen.getByRole('link', { name: /Personal access tokens/ }).getAttribute('href')).toBe('#/settings?section=tokens');
-  expect(screen.getByText(/Use the same directory after restarting/)).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Open Google Cloud monitoring' }).getAttribute('href')).toBe('#/monitoring');
-  expect(screen.queryByText(/python steel-agent\.py listen/)).toBeNull();
-
-  fireEvent.click(screen.getByText('Send reports to an HTTPS webhook'));
-  expect(screen.getByText('python -m agents.gcp_monitoring.report --transport webhook --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"')).toBeTruthy();
-  expect(screen.getByText('STEEL_SRE_REPORT_URL')).toBeTruthy();
-});
-
-it('explains why a modified Google Cloud review with required inputs uses a standard runner', () => {
-  const workflowId = 'gcp-operations-review';
+it('uses the workflow ID for runner connection instructions for imported workflows', () => {
+  const workflowId = 'imported-operations-review';
   publish({ ...base, workflow_id: workflowId });
   render(<WorkspaceAgentSchedule workflowId={workflowId} version={3} requiresInputs onViewRun={mocks.viewRun} />);
-  expect(screen.getByText('Scheduled reports require a review version without required inputs.')).toBeTruthy();
-  expect(screen.getByText(/python steel-agent\.py listen .*ABSOLUTE_WORKFLOW_INPUTS_PATH/)).toBeTruthy();
-  expect(screen.queryByText(/python -m agents\.gcp_monitoring\.report/)).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Connect a runner' })).toBeTruthy();
+  expect(screen.getByText(workflowId, { selector: 'code' })).toBeTruthy();
+  expect(screen.getByText(`python steel-agent.py listen --workflow "${workflowId}" --inputs "ABSOLUTE_WORKFLOW_INPUTS_PATH" --state-dir "ABSOLUTE_PRIVATE_STATE_PATH"`)).toBeTruthy();
 });
 
 it('does not make a shell command from an unsupported workflow identifier', () => {

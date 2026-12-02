@@ -199,7 +199,7 @@ function lostStart(workflowId: string, inputs: WorkflowDefinition['inputs'] = []
 
 test('restores an empty-input start in the same session and reuses the exact key after reload', async () => {
   signInRunner('original-browser-session');
-  lostStart('gcp-operations-review');
+  lostStart('workspace-operations-review');
   const view = render(<RunnerPage idempotentStarts asyncStarts />);
   fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
   fireEvent.click(screen.getByRole('button', { name: 'Start run' }));

@@ -22,17 +22,18 @@ const recordReadLimit = 1000;
 
 export interface WorkspaceSetup {
   format: 'steel-workspace-setup/1';
-  schema: { format: 'steel-schema/1'; types: SetupType[] };
+  schema: DesignerImportSchema;
   bindings: Record<BindingType, Binding[]>;
 }
 
+export type DesignerImportSchema = { format: 'steel-schema/1'; types: SetupType[] };
 export type DesignerRequest = (path: string, body?: unknown) => Promise<unknown>;
 
 function object(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function equalSetupValue(left: unknown, right: unknown): boolean {
+function equalSetupValue(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right)) {
     return left.length === right.length && left.every((value, index) => equalSetupValue(value, right[index]));
@@ -69,16 +70,9 @@ function parseTypes(value: unknown): SetupType[] {
   return value.types as SetupType[];
 }
 
-export function googleCloudModelSetup(schema: unknown): WorkspaceSetup {
-  const types = parseTypes(schema);
-  if (types.length !== 1 || types[0].name !== 'GcpOperationalEvent') {
-    throw new Error('The Google Cloud setup must contain its operational event model.');
-  }
-  return {
-    format: 'steel-workspace-setup/1',
-    schema: { format: 'steel-schema/1', types },
-    bindings: { MetricBinding: [], SloDefinition: [] },
-  };
+export function parseDesignerSchema(value: unknown): DesignerImportSchema | null {
+  if (!object(value) || value.format !== 'steel-schema/1') return null;
+  return { format: value.format, types: parseTypes(value) };
 }
 
 function parseBindings(value: unknown, name: BindingType, model: SetupType | undefined): Binding[] {
@@ -104,8 +98,7 @@ function parseBindings(value: unknown, name: BindingType, model: SetupType | und
   return value as Binding[];
 }
 
-export function parseWorkspaceSetup(raw: string): WorkspaceSetup {
-  const value: unknown = JSON.parse(raw);
+export function parseWorkspaceSetup(value: unknown): WorkspaceSetup {
   if (!object(value) || value.format !== 'steel-workspace-setup/1' || !object(value.bindings)) {
     throw new Error('Expected a steel-workspace-setup/1 package.');
   }
@@ -238,26 +231,6 @@ async function planSetup(request: DesignerRequest, bundle: WorkspaceSetup) {
 export async function prepareWorkspaceSetup(request: DesignerRequest, bundle: WorkspaceSetup) {
   const { missing, pending } = await planSetup(request, bundle);
   return { missingModels: missing.map(({ name }) => name), missingBindings: pending.length };
-}
-
-export type GoogleCloudModelStatus = { state: 'missing' } | { state: 'draft' | 'published'; typeId: string };
-
-function googleCloudStatus(type?: DesignerTypeRow): GoogleCloudModelStatus {
-  return type ? { state: type.version === 0 ? 'draft' : 'published', typeId: type.type_id } : { state: 'missing' };
-}
-
-export async function inspectGoogleCloudModel(request: DesignerRequest, bundle: WorkspaceSetup) {
-  const { known } = await planSetup(request, googleCloudModelSetup(bundle.schema));
-  return googleCloudStatus(known.get('GcpOperationalEvent'));
-}
-
-export async function importGoogleCloudModelDraft(request: DesignerRequest, bundle: WorkspaceSetup) {
-  const { known, imports, importBody } = await planSetup(request, googleCloudModelSetup(bundle.schema));
-  if (imports.length === 0) return googleCloudStatus(known.get('GcpOperationalEvent'));
-  await request('/import', importBody);
-  const model = await inspectGoogleCloudModel(request, bundle);
-  if (model.state === 'missing') throw new Error('Data Designer did not return the new Google Cloud model.');
-  return model;
 }
 
 export async function applyWorkspaceSetup(request: DesignerRequest, bundle: WorkspaceSetup) {

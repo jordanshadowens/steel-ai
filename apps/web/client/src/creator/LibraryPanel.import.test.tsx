@@ -13,10 +13,7 @@ import { LibraryPanel } from './LibraryPanel';
 import { NoticeProvider } from './notices';
 import { openDefinition, updateDraft, workflowEditorReducer } from '../store/workflowEditor';
 import { blankDefinition } from './adapter';
-import type { GoogleCloudWorkflowId } from '../monitoring/googleCloudSetup';
-const mocks = vi.hoisted(() => ({ validate: vi.fn(), loadSetup: vi.fn() }));
-vi.mock('../auth/session', () => ({ getSession: () => ({ epoch: 3 }) }));
-vi.mock('../monitoring/googleCloudSetup', () => ({ readGoogleCloudSetup: mocks.loadSetup }));
+const mocks = vi.hoisted(() => ({ validate: vi.fn() }));
 vi.mock('../api/steelApi', () => ({
   steelApi: {},
   useListWorkflowsQuery: () => ({ data: { workflows: [] } }),
@@ -39,7 +36,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-function setup(preset?: GoogleCloudWorkflowId) {
+function setup() {
   const store = configureStore({
     reducer: { workflowEditor: workflowEditorReducer },
   });
@@ -47,27 +44,29 @@ function setup(preset?: GoogleCloudWorkflowId) {
   const { unmount } = render(
     <Provider store={store}>
       <NoticeProvider>
-        <LibraryPanel onClose={close} initialPreset={preset} />
+        <LibraryPanel onClose={close} />
       </NoticeProvider>
     </Provider>,
   );
-  if (!preset) fireEvent.click(screen.getByText('Import JSON'));
+  fireEvent.click(screen.getByText('Import JSON'));
   return { store, close, unmount };
 }
-it('prefills a packaged workflow and asks before replacing an existing dirty draft', async () => {
-  const workflowId = 'gcp-collect-operations';
+it('loads an uploaded workflow and asks before replacing an existing dirty draft', async () => {
+  const workflowId = 'collect-records';
   const template = { ...blankDefinition(), workflow_id: workflowId };
-  mocks.loadSetup.mockResolvedValue({ workflows: [template] });
+  const json = JSON.stringify(template, null, 2);
   mocks.validate.mockReturnValue({ unwrap: async () => ({ ok: true, errors: [] }) });
-  const { store, close } = setup(workflowId);
+  const { store, close } = setup();
   const draft = { ...blankDefinition(), workflow_id: 'existing-work' };
   act(() => {
     store.dispatch(openDefinition({ workflowId: draft.workflow_id, version: null, definition: draft }));
     store.dispatch(updateDraft({ ...draft, name: 'My unsaved edits' }));
   });
+  const file = { size: json.length, text: vi.fn().mockResolvedValue(json) };
+  fireEvent.change(screen.getByLabelText('JSON file'), { target: { files: [file] } });
   const input = screen.getByLabelText('Workflow definition') as HTMLTextAreaElement;
-  await waitFor(() => expect(input.value).toBe(JSON.stringify(template, null, 2)));
-  expect(mocks.loadSetup).toHaveBeenCalledWith(3, expect.any(AbortSignal));
+  await waitFor(() => expect(input.value).toBe(json));
+  expect(file.text).toHaveBeenCalledOnce();
   expect(mocks.validate).not.toHaveBeenCalled();
   expect(store.getState().workflowEditor.draft?.name).toBe('My unsaved edits');
   await act(async () => { fireEvent.click(screen.getByText('Validate and import')); });

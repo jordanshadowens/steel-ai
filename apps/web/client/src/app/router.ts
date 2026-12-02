@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'settings' | 'pricing' | 'usage' | 'tutorial' | 'signin' | 'monitoring';
+export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'settings' | 'pricing' | 'usage' | 'tutorial' | 'signin';
 
 function cloudRoute(path: string): Route | undefined {
   if (import.meta.env.VITE_STEEL_CLOUD !== '1') return;
@@ -13,7 +13,7 @@ function cloudRoute(path: string): Route | undefined {
     case '/usage': return 'usage';
     case '/tutorial': return 'tutorial';
     case '/signin': return 'signin';
-    case '/monitoring': return 'monitoring';
+    case '/monitoring': return 'designer';
   }
 }
 
