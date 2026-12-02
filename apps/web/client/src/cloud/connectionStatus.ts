@@ -4,6 +4,8 @@ import { getSession, sessionIsCurrent } from '../auth/session';
 export type ConnectionStatus = {
   ai: {baseUrl: string; model: string} | null;
   database: {target?: string; host?: string; port?: number; database?: string; user: string; sslMode: string; customCa: boolean} | null;
+  http?: {origin: string; probePath: string} | null;
+  httpOrigins?: string[];
 };
 
 export async function connectionRequest<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {

@@ -1,20 +1,41 @@
 import { useState, type FormEvent } from 'react';
-import { connectionRequest, useConnectionStatus, type ConnectionStatus } from './connectionStatus';
+import { connectionRequest, type useConnectionStatus, type ConnectionStatus } from './connectionStatus';
 import './api-keys.css';
 
-type Kind = 'ai' | 'database';
-export function Connections({section}: {section: Kind}) {
-  const {status, setStatus, error: loadError} = useConnectionStatus(true);
+type Kind = 'ai' | 'database' | 'http';
+
+function validateHttp(form: FormData, origins: string[]): string {
+  const origin = form.get('origin');
+  const path = form.get('probePath');
+  const token = form.get('bearerToken');
+  if (typeof origin !== 'string' || !origins.includes(origin)) return 'Select an approved HTTPS origin.';
+  if (typeof path !== 'string' || path.length > 3000 || !path.startsWith('/') || path.startsWith('//') || /[\s\\#\x00-\x1f\x7f]/u.test(path)) {
+    return 'Enter a probe path on the selected HTTPS service, such as /health.';
+  }
+  if (typeof token !== 'string' || token.length > 4096 || !/^[A-Za-z0-9._~+/-]+={0,2}$/u.test(token) || /\s/u.test(token)) {
+    return 'Enter a valid bearer token.';
+  }
+  return '';
+}
+
+export function Connections({section, connections}: {section: Kind; connections: ReturnType<typeof useConnectionStatus>}) {
+  const {status, setStatus, error: loadError} = connections;
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const httpOrigins = status?.httpOrigins ?? [];
 
   async function update(kind: Kind, form?: HTMLFormElement, test = false) {
     if (busy) return;
-    setBusy(true);
     setError('');
     setNotice('');
-    const body = form ? Object.fromEntries(new FormData(form)) : undefined;
+    const fields = form ? new FormData(form) : undefined;
+    if (kind === 'http' && fields) {
+      const validationError = validateHttp(fields, httpOrigins);
+      if (validationError) { setError(validationError); return; }
+    }
+    const body = fields ? Object.fromEntries(fields) : undefined;
+    setBusy(true);
     try {
       await connectionRequest('/' + kind, form ? (test ? 'POST' : 'PUT') : 'DELETE', body);
       if (test) { setNotice('Connection test passed.'); return; }
@@ -36,6 +57,7 @@ export function Connections({section}: {section: Kind}) {
 
   const ai = status?.ai;
   const database = status?.database;
+  const http = status?.http;
   return <>
     {(error || loadError) && <p role="alert" className="workspace-keys-error">{error || loadError}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -87,6 +109,30 @@ export function Connections({section}: {section: Kind}) {
           {database && <button type="button" className="btn" disabled={busy} onClick={() => void update('database')}>Disconnect</button>}
         </div>
       </form>}
+    </section>}
+    {section === 'http' && httpOrigins.length > 0 && <section className="workspace-setting" id="settings-http" tabIndex={-1} aria-labelledby="settings-http-title">
+      <header className="workspace-setting-heading">
+        <div>
+          <h2 id="settings-http-title">HTTPS service</h2>
+          <p>{http ? http.origin + http.probePath : 'No HTTPS service configured'}</p>
+        </div>
+      </header>
+      <form key={http ? `${http.origin}\n${http.probePath}` : ''} className="workspace-token-form" method="post" onSubmit={event => submit(event, 'http')} autoComplete="off">
+        <p>Workflows can read from this service with the HTTP request step. Steel sends a GET to the probe path to test the connection.</p>
+        <label>HTTPS origin
+          <select name="origin" defaultValue={http && httpOrigins.includes(http.origin) ? http.origin : ''} required disabled={busy}>
+            <option value="" disabled>Select an approved origin</option>
+            {httpOrigins.map(origin => <option key={origin} value={origin}>{origin}</option>)}
+          </select>
+        </label>
+        <label>Probe path <input name="probePath" defaultValue={http?.probePath} placeholder="/health" required maxLength={3000} disabled={busy} /></label>
+        <label>Bearer token <input name="bearerToken" type="password" autoComplete="new-password" required maxLength={4096} disabled={busy} /></label>
+        <div className="workspace-setting-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>Test and save</button>
+          <button type="submit" className="btn" value="test" disabled={busy}>Test connection</button>
+          {http && <button type="button" className="btn" disabled={busy} onClick={() => void update('http')}>Disconnect</button>}
+        </div>
+      </form>
     </section>}
   </>;
 }
