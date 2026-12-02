@@ -23,22 +23,52 @@ import './runner.css';
 
 type ReviewedRun = { workflow_id: string; version: number; inputs: Record<string, unknown> };
 type RunSubmission = { body: string; key?: string; sending: boolean; acknowledged?: boolean };
+type RunnerPageProps = { platformObservability?: boolean; idempotentStarts?: boolean; asyncStarts?: boolean };
 
-function replaceRunLocation(runId: string) {
-  history.replaceState(history.state, '', routeHref('runner', new URLSearchParams({ run: runId })));
+export function RunnerPage(props: RunnerPageProps) {
+  const location = useRef({ href: window.location.href, sequence: 0 });
+  const [navigation, setNavigation] = useState(() => ({ search: routeSearch(), sequence: 0 }));
+  useEffect(() => {
+    const onChange = () => {
+      const href = window.location.href;
+      if (href === location.current.href) return;
+      const sequence = location.current.sequence + 1;
+      location.current = { href, sequence };
+      setNavigation({ search: routeSearch(), sequence });
+    };
+    window.addEventListener('popstate', onChange);
+    window.addEventListener('hashchange', onChange);
+    onChange();
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('hashchange', onChange);
+    };
+  }, []);
+  // A navigation can change the actual URL before its browser event arrives.
+  const isCurrentLocation = () => navigation.sequence === location.current.sequence &&
+    window.location.href === location.current.href;
+  const replaceLocation = (runId?: string) => {
+    if (!isCurrentLocation()) return;
+    const query = runId ? new URLSearchParams({ run: runId }) : undefined;
+    history.replaceState(history.state, '', routeHref('runner', query));
+    location.current.href = window.location.href;
+  };
+  return <RunnerView key={navigation.sequence} {...props} search={navigation.search}
+    isCurrentLocation={isCurrentLocation} replaceLocation={replaceLocation} />;
 }
 
 // Guided sequence: select → inputs → review → execution → results →
 // document, with history and approvals alongside. Reusing inputs opens a
 // new review and requires the user to start execution.
-export function RunnerPage({ platformObservability = true, idempotentStarts = false, asyncStarts = false }:
-  { platformObservability?: boolean; idempotentStarts?: boolean; asyncStarts?: boolean }) {
+function RunnerView({ platformObservability = true, idempotentStarts = false, asyncStarts = false,
+  search, isCurrentLocation, replaceLocation }: RunnerPageProps & {
+    search: URLSearchParams; isCurrentLocation: () => boolean; replaceLocation: (runId?: string) => void;
+  }) {
   const scope = manualStartScope(getSession());
   const [pending, setPending] = useState(() => readPendingStart(scope));
-  const [workflowId, setWorkflowId] = useState(() => routeSearch().get('workflow') ?? pending?.workflowId ?? '');
+  const [workflowId, setWorkflowId] = useState(() => search.get('workflow') ?? pending?.workflowId ?? '');
   const [version, setVersion] = useState<number | null>(() => {
-    const route = routeSearch();
-    const value = Number(route.get('version'));
+    const value = Number(search.get('version'));
     if (Number.isSafeInteger(value) && value > 0) return value;
     return pending && workflowId === pending.workflowId ? pending.version : null;
   });
@@ -48,7 +78,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   const submission = useRef<RunSubmission | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
-  const [viewingRunId, setViewingRunId] = useState<string | null>(() => routeSearch().get('run'));
+  const [viewingRunId, setViewingRunId] = useState<string | null>(() => search.get('run'));
   const [receiptRunId, setReceiptRunId] = useState<string | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [findingPrevious, setFindingPrevious] = useState(false);
@@ -93,9 +123,10 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   }, [findingRunDetails, stopReceiptPolling]);
 
   const viewRun = (id: string) => {
+    if (!isCurrentLocation()) return;
     setViewingRunId(id);
     setRunId(null);
-    replaceRunLocation(id);
+    replaceLocation(id);
   };
 
   const pickWorkflow = (id: string) => {
@@ -118,7 +149,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   };
 
   const review = () => {
-    if (!def || effectiveVersion === null || unresolved || submission.current?.sending) {
+    if (!isCurrentLocation() || !def || effectiveVersion === null || unresolved || submission.current?.sending) {
       return;
     }
     const { values, errors } = validateInputs(def, inputValues);
@@ -131,7 +162,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   };
 
   const start = async (request: ReviewedRun, recoveryKey?: string) => {
-    if (submission.current?.sending) return;
+    if (!isCurrentLocation() || submission.current?.sending) return;
     const body = JSON.stringify(request);
     const attempt = submission.current?.body === body ? submission.current : { body, sending: false, key: recoveryKey };
     if (attempt.acknowledged || (pending && pending.key !== attempt.key)) return;
@@ -151,7 +182,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
         ...(attempt.key ? {idempotencyKey: attempt.key} : {}),
         ...(attempt.key && asyncStarts ? {respondAsync: true} : {}),
       }).unwrap();
-      if (!mounted.current || !sessionIsCurrent(epoch)) return;
+      if (!mounted.current || !isCurrentLocation() || !sessionIsCurrent(epoch)) return;
       if (!view.run_id) throw new Error('The Runtime did not confirm a run ID.');
       attempt.acknowledged = true;
       if (attempt.key) forgetPendingStart(scope, attempt.key);
@@ -160,11 +191,11 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
       setRunId(view.run_id);
       setVisited((view as { visited?: string[] }).visited ?? []);
       setViewingRunId(null);
-      replaceRunLocation(view.run_id);
+      replaceLocation(view.run_id);
       // The live-run query starts itself once runId is set; never refetch
       // here — the subscription does not exist yet (RTK error #38).
     } catch (err) {
-      if (!mounted.current || !sessionIsCurrent(epoch)) return;
+      if (!mounted.current || !isCurrentLocation() || !sessionIsCurrent(epoch)) return;
       const message =
         err && typeof err === 'object' && 'data' in err
           ? String(
@@ -181,7 +212,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   };
 
   const allowSeparateRun = () => {
-    if (!unresolved || separateRunKey !== unresolved.key || findingPrevious || submission.current?.sending) return;
+    if (!isCurrentLocation() || !unresolved || separateRunKey !== unresolved.key || findingPrevious || submission.current?.sending) return;
     forgetPendingStart(scope, unresolved.key);
     submission.current = null;
     setPending(null);
@@ -190,7 +221,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
   };
 
   const findPreviousRun = async () => {
-    if (!unresolved || findingPrevious) return;
+    if (!isCurrentLocation() || !unresolved || findingPrevious) return;
     const epoch = getSession().epoch;
     setFindingPrevious(true);
     setRunError(null);
@@ -201,7 +232,7 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
       if (response.status === 404) throw new Error('No previous run could be confirmed. Check Run history or try again.');
       if (!response.ok) throw new Error('Could not check the previous start. Try again.');
       const receipt = await response.json().catch(() => null);
-      if (!mounted.current || !sessionIsCurrent(epoch)) return;
+      if (!mounted.current || !isCurrentLocation() || !sessionIsCurrent(epoch)) return;
       if (typeof receipt?.run_id !== 'string' || !receipt.run_id || receipt.workflow_id !== unresolved.workflowId ||
           receipt.version !== unresolved.version) throw new Error('Could not verify the previous run. Check Run history.');
       forgetPendingStart(scope, unresolved.key);
@@ -210,11 +241,11 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
       setReceiptRunId(receipt.run_id);
       viewRun(receipt.run_id);
     } catch (error) {
-      if (mounted.current && sessionIsCurrent(epoch)) {
+      if (mounted.current && isCurrentLocation() && sessionIsCurrent(epoch)) {
         setRunError(error instanceof Error ? error.message : 'Could not check the previous start. Try again.');
       }
     } finally {
-      if (mounted.current && sessionIsCurrent(epoch)) setFindingPrevious(false);
+      if (mounted.current && isCurrentLocation() && sessionIsCurrent(epoch)) setFindingPrevious(false);
     }
   };
 
@@ -227,9 +258,10 @@ export function RunnerPage({ platformObservability = true, idempotentStarts = fa
     const run = viewing.currentData?.run;
     const local = run && isLocalRun(run.status);
     const startNew = () => {
+      if (!isCurrentLocation()) return;
       setViewingRunId(null);
       setReceiptRunId(null);
-      history.replaceState(history.state, '', routeHref('runner'));
+      replaceLocation();
     };
     return <div className="page-pad runner runner-detail">
       <div className="runner-detail-header">

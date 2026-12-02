@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { navigate, routeSearch } from '../app/router';
 import type { WorkflowDefinition } from '../api/contracts';
@@ -68,6 +68,82 @@ test('keeps BASIC run status available without Developer-only logs', () => {
   expect(screen.getByText('Completed')).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Inspect in Observability' })).toBeNull();
   expect(screen.queryByText('Detailed run logs')).toBeNull();
+});
+
+function mockRunnerNavigation(search: string) {
+  const workflowIds = ['collect-example', 'review-example'];
+  const versions = (workflowId: string) => [2, 1].map(version => ({
+    workflow_id: workflowId, version, status: 'published',
+    definition: { workflow_id: workflowId, name: workflowId, inputs: [], steps: [] },
+  }));
+  history.replaceState(null, '', '/app/#/runner?' + search);
+  vi.mocked(routeSearch).mockImplementation(() => new URLSearchParams(location.hash.split('?')[1]));
+  vi.mocked(useListWorkflowsQuery).mockReturnValue({
+    data: { workflows: workflowIds.map(workflow_id => ({ workflow_id, status: 'published' })) },
+    refetch: vi.fn(),
+  } as ReturnType<typeof useListWorkflowsQuery>);
+  vi.mocked(useGetWorkflowVersionsQuery).mockImplementation(workflowId => ({
+    currentData: { versions: typeof workflowId === 'string' && workflowIds.includes(workflowId) ? versions(workflowId) : [] },
+    refetch: vi.fn(),
+  }) as ReturnType<typeof useGetWorkflowVersionsQuery>);
+  vi.mocked(useGetRunQuery).mockImplementation(id => (id === 'collection-run' ? {
+    currentData: { run: { run_id: id, workflow_id: 'collect-example', version: 2, status: 'sealed',
+      outputs: { report: 'Recorded collection result' } } }, refetch: vi.fn(),
+  } : {}) as ReturnType<typeof useGetRunQuery>);
+  startRun.mockReset();
+}
+
+test('follows a workflow and version deep link from run details and restores the previous detail on back', async () => {
+  mockRunnerNavigation('run=collection-run');
+  render(<RunnerPage platformObservability={false} />);
+  expect(screen.getByText('Recorded collection result')).toBeTruthy();
+
+  history.pushState(null, '', '/app/#/runner?workflow=review-example&version=1');
+  fireEvent(window, new HashChangeEvent('hashchange'));
+  expect((screen.getByLabelText('Workflow') as HTMLSelectElement).value).toBe('review-example');
+  expect((screen.getByLabelText('Published version') as HTMLSelectElement).value).toBe('1');
+  expect(screen.queryByText('Recorded collection result')).toBeNull();
+
+  // The same hash can report both browser events; a local dropdown change survives.
+  fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'collect-example' } });
+  fireEvent(window, new PopStateEvent('popstate'));
+  expect((screen.getByLabelText('Workflow') as HTMLSelectElement).value).toBe('collect-example');
+
+  history.back();
+  expect(await screen.findByText('Recorded collection result')).toBeTruthy();
+  expect(screen.queryByLabelText('Workflow')).toBeNull();
+  expect(startRun).not.toHaveBeenCalled();
+});
+
+test('fences a stale review and a delayed start response when Runner navigates to another workflow', async () => {
+  mockRunnerNavigation('workflow=collect-example&version=2');
+  let acknowledge!: (view: { run_id: string }) => void;
+  const response = new Promise<{ run_id: string }>(resolve => { acknowledge = resolve; });
+  startRun.mockReturnValue({ unwrap: () => response });
+  render(<RunnerPage platformObservability={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  const staleStart = screen.getByRole('button', { name: 'Start run' });
+
+  history.pushState(null, '', '/app/#/runner?workflow=review-example&version=1');
+  fireEvent.click(staleStart);
+  expect(startRun).not.toHaveBeenCalled();
+
+  history.replaceState(null, '', '/app/#/runner?workflow=collect-example&version=2');
+  fireEvent.click(staleStart);
+  expect(startRun).toHaveBeenCalledWith({ workflow_id: 'collect-example', version: 2, inputs: {} });
+  history.pushState(null, '', '/app/#/runner?workflow=review-example&version=1');
+  fireEvent(window, new HashChangeEvent('hashchange'));
+  await act(async () => acknowledge({ run_id: 'collection-run' }));
+
+  expect(location.hash).toBe('#/runner?workflow=review-example&version=1');
+  expect((screen.getByLabelText('Published version') as HTMLSelectElement).value).toBe('1');
+  expect(screen.queryByRole('button', { name: 'Start run' })).toBeNull();
+  expect(screen.queryByText('Recorded collection result')).toBeNull();
+  startRun.mockReturnValue({ unwrap: async () => ({ run_id: 'review-run' }) });
+  fireEvent.click(screen.getByRole('button', { name: 'Review inputs' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start run' }));
+  expect(startRun).toHaveBeenLastCalledWith({ workflow_id: 'review-example', version: 1, inputs: {} });
+  await waitFor(() => expect(location.hash).toBe('#/runner?run=review-run'));
 });
 
 test('points an empty workspace to Creator instead of showing an empty workflow selector', () => {
