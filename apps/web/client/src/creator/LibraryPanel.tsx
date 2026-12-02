@@ -70,8 +70,12 @@ export function LibraryPanel({ onClose, initialTarget }: {
   const [trash, setTrash] = useState(false);
   const [latestStatus, setLatestStatus] = useState('all');
   const [sortOrder, setSortOrder] = useState('name');
-  const workflows = useListWorkflowsQuery();
-  const trashed = useListTrashedWorkflowsQuery(undefined, { skip: !trash });
+  // Re-entering during the exit animation also needs a fresh subscription.
+  const workflows = useListWorkflowsQuery(undefined, { skip: !isPresent, refetchOnMountOrArgChange: true });
+  const trashed = useListTrashedWorkflowsQuery(undefined, {
+    skip: !isPresent || !trash,
+    refetchOnMountOrArgChange: true,
+  });
   const { data, isLoading, isError, refetch } = trash ? trashed : workflows;
   const [librarySearch, setLibrarySearch] = useState('');
   const [trashSearch, setTrashSearch] = useState('');
