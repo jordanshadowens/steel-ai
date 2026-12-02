@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { selectStep, updateDraft } from '../store/workflowEditor';
-import { STEP_TYPES, defaultConfig, definitionToFlow, insertWorkflowStep, stepNameWithId } from './adapter';
+import { availableStepTypes, defaultConfig, definitionToFlow, insertWorkflowStep, stepNameWithId, stepTypeLabel } from './adapter';
 import type { StepType } from '../api/contracts';
 import { useNotify } from './notices';
 
@@ -53,7 +53,7 @@ export function useInsertStep(onInserted?: (id: string) => void): (
         {
           step_id: id,
           type,
-          name: STEP_TYPES.find((t) => t.value === type)?.label ?? type,
+          name: stepTypeLabel({ type }),
           config: defaultConfig(type),
           on_success: 'end',
         },
@@ -109,7 +109,7 @@ export function Palette({ onInserted, drag }: {
   }
 
   const q = search.trim().toLowerCase();
-  const types = STEP_TYPES.filter(
+  const types = availableStepTypes().filter(
     (t) =>
       !q ||
       t.label.toLowerCase().includes(q) ||
@@ -245,7 +245,7 @@ export function usePaletteDrop(drag: RefObject<PaletteDrag | null>): {
       // WebKit can strip custom formats even during a drag within this page.
       const local = drag.current;
       const suppliedType = local?.type ?? e.dataTransfer.getData('application/steel-step');
-      const type = STEP_TYPES.find(({ value }) => value === suppliedType)?.value;
+      const type = availableStepTypes().find(({ value }) => value === suppliedType)?.value;
       if (!type) {
         return;
       }

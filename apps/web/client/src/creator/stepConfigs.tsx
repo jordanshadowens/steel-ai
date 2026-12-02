@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { StepType, WorkflowDefinition, WorkflowStep } from '../api/contracts';
 import { useGetDesignerWorkspaceQuery } from '../api/steelApi';
+import { routeHref } from '../app/router';
 import {
   CheckField,
   DataRefPicker,
@@ -8,9 +9,10 @@ import {
   SelectField,
   TextField,
 } from './fields';
-import { PRED_OPS, PROJECT_TABLES, REASON_TOOLS, REASON_TOOL_LABELS, STEP_TYPES, defaultConfig, insertWorkflowStep, stepNameWithId, stepTypeLabel } from './adapter';
+import { PRED_OPS, PROJECT_TABLES, REASON_TOOLS, REASON_TOOL_LABELS, availableStepTypes, defaultConfig, insertWorkflowStep, stepNameWithId, stepTypeLabel } from './adapter';
 import { availableRefs } from './preflight';
 import type { RefOption } from './preflight';
+import { httpBoundPathError, httpConnectionError, httpLiteralPathError, httpReferenceRoot } from './httpRequestFields';
 
 // Deep-edit helper: clone the draft, mutate, commit once (one undo entry).
 export type EditFn = (fn: (d: WorkflowDefinition) => void) => void;
@@ -438,6 +440,53 @@ export function DatabaseWriteConfig({ step, bodyOf, edit, refs }: {
     <DataRefPicker label="Record values" value={config.record?.from ?? ''} options={refs}
       description="Choose an object containing the record fields."
       onCommit={(from) => patchCfg(edit, step.step_id, bodyOf, { record: { from } })}/>
+  </section>;
+}
+
+export function HttpRequestConfig({ step, bodyOf, edit, refs }: {
+  step: WorkflowStep;
+  bodyOf: string | null;
+  edit: EditFn;
+  refs: RefOption[];
+}) {
+  const { connection, path } = step.config ?? {};
+  const bound = path !== null && typeof path === 'object';
+  const from = bound && 'from' in path && typeof path.from === 'string' ? path.from : '';
+  const pathRefs = bodyOf ? refs : refs.filter(({ ref }) => ref !== 'item');
+  const roots = new Set(pathRefs.map(({ ref }) => httpReferenceRoot(ref)).filter((root) => root !== undefined));
+  const [literalError, setLiteralError] = useState<string>();
+  const update = (patch: Record<string, unknown>) => patchCfg(edit, step.step_id, bodyOf, patch);
+  const connectionError = httpConnectionError(connection);
+  const connections = [{ value: 'http', label: 'HTTPS service (http)' }];
+  if (typeof connection === 'string' && !connectionError && connection !== 'http') {
+    connections.push({ value: connection, label: `${connection} (imported reference)` });
+  }
+
+  return <section aria-label="HTTP request parameters">
+    <h3>Request parameters</h3>
+    <SelectField label="Connection reference" value={typeof connection === 'string' && !connectionError ? connection : ''}
+      options={connections} emptyLabel="Select a connection" required
+      description="Choose the HTTPS service configured in Settings."
+      error={connectionError} onChange={(next) => update({ connection: next })} />
+    <p><a href={routeHref('settings', new URLSearchParams({ section: 'http' }))}>Open HTTPS service settings</a></p>
+    <SelectField label="Path source" value={bound ? 'reference' : 'literal'} options={[
+      { value: 'literal', label: 'Literal path' }, { value: 'reference', label: 'Workflow value' },
+    ]} onChange={(mode) => {
+      setLiteralError(undefined);
+      update({ path: mode === 'reference' ? { from: '' } : '' });
+    }} />
+    {bound ? <DataRefPicker label="Path value" value={from} options={pathRefs}
+      description="The selected value must be text containing a relative path on the connected service."
+      error={httpBoundPathError(path, roots)} required trimOnCommit
+      onCommit={(next) => update({ path: { from: httpReferenceRoot(next) ? next : '' } })} /> :
+      <TextField label="Request path" value={typeof path === 'string' ? path : ''} placeholder="/health"
+        description="Steel sends a GET to this path and reads the JSON response."
+        error={(path === '' ? literalError : undefined) ?? httpLiteralPathError(path)} required autoCapitalize="none" spellCheck={false}
+        onCommit={(next) => {
+          const error = httpLiteralPathError(next);
+          setLiteralError(error);
+          update({ path: error ? '' : next });
+        }} />}
   </section>;
 }
 
@@ -1064,9 +1113,10 @@ export function LoopConfig({
     ? afterId
     : tails.length === 1 ? tails[0].step_id : '';
   const refs = availableRefs(def, step.step_id);
-  const bodyTypes = STEP_TYPES.filter(({ value }) => value !== 'iteration' && value !== 'human_approval');
+  const bodyTypes = availableStepTypes().filter(({ value }) => value !== 'iteration' && value !== 'human_approval');
 
   function addBodyStep() {
+    if (!bodyTypes.some(({ value }) => value === addType)) return;
     let addedId: string | undefined;
     edit((draft) => {
       const loop = findStep(draft, step.step_id, null);

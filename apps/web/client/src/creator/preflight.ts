@@ -4,6 +4,7 @@
 // input_params), and clearly label the rest as unknown shapes.
 import type { SkillRow, WorkflowDefinition, WorkflowInput, WorkflowStep } from '../api/contracts';
 import { END_NODE_ID } from './adapter';
+import { httpBoundPathError, httpConnectionError, httpLiteralPathError } from './httpRequestFields';
 
 export interface PreflightIssue {
   stepId: string | null;
@@ -20,6 +21,17 @@ export interface RefOption {
   ref: string;
   label: string;
   detail: string;
+}
+
+function httpResultRefs(step: Pick<WorkflowStep, 'step_id' | 'type' | 'name'>): RefOption[] {
+  if (step.type !== 'http_request') return [];
+  return [
+    ['status', 'HTTP status'], ['data', 'JSON response'], ['observed_at', 'Response timestamp (UTC)'],
+  ].map(([field, detail]) => ({
+    ref: `${step.step_id}.${field}`,
+    label: `${step.name || step.step_id} · ${field}`,
+    detail,
+  }));
 }
 
 function refHead(ref: string): string {
@@ -69,6 +81,7 @@ export function availableRefs(
         });
       }
     }
+    opts.push(...httpResultRefs(s));
   }
   return opts;
 }
@@ -103,10 +116,11 @@ export function bodyRefs(
       label: s.step_id,
       detail: `outer step · ${s.name || s.step_id}`,
     });
+    opts.push(...httpResultRefs(s));
   }
   const loop = steps.find((s) => s.step_id === loopId);
   const body = ((loop?.config as Record<string, unknown> | undefined)?.body ??
-    []) as Array<{ step_id: string; name?: string }>;
+    []) as WorkflowStep[];
   const idx = body.findIndex((s) => s.step_id === bodyStepId);
   for (let i = 0; i < (idx === -1 ? body.length : idx); i++) {
     opts.push({
@@ -114,6 +128,7 @@ export function bodyRefs(
       label: body[i].step_id,
       detail: `earlier body step · ${body[i].name || body[i].step_id}`,
     });
+    opts.push(...httpResultRefs(body[i]));
   }
   return opts;
 }
@@ -162,6 +177,28 @@ function findMissingRoutes(step: WorkflowStep, validIds: Set<string>) {
     ['next step', step.on_success],
     ['failure route', step.on_failure],
   ].filter(([, target]) => target && target !== 'end' && !validIds.has(target));
+}
+
+function checkHttpRequest(step: WorkflowStep, roots: ReadonlySet<string>, issues: PreflightIssue[], loopId?: string) {
+  if (step.type !== 'http_request') return;
+  const config = step.config ?? {};
+  const errors = [
+    httpConnectionError(config.connection),
+    typeof config.path === 'string' || config.path == null
+      ? httpLiteralPathError(config.path) : httpBoundPathError(config.path, roots),
+  ];
+  if (Object.keys(config).some((key) => key !== 'connection' && key !== 'path')) {
+    errors.push('HTTP requests accept only a connection reference and a path.');
+  }
+  for (const message of errors) {
+    if (!message) continue;
+    issues.push({
+      stepId: loopId ?? step.step_id,
+      ...(loopId && { bodyStepId: step.step_id }),
+      severity: 'error',
+      message,
+    });
+  }
 }
 
 function checkBranchRules(
@@ -227,8 +264,10 @@ export function runPreflight(
   );
 
   const earlier = new Set<string>();
+  const httpRoots = new Set([...declaredInputs].filter((name) => name !== 'item'));
   for (const s of steps) {
     const cfg = (s.config ?? {}) as Record<string, unknown>;
+    checkHttpRequest(s, httpRoots, issues);
     if (s.type === 'skill_execution') {
       const skill = cfg.skill as
         | { name?: string; version?: number; from?: string }
@@ -337,7 +376,10 @@ export function runPreflight(
         if (bodySteps.length > 0) {
           const bodyIds = new Set(bodySteps.map((child) => child.step_id));
           const reachable = reachableWorkflowSteps(bodySteps, bodySteps[0].step_id);
+          const bodyRoots = new Set([...httpRoots, 'item']);
           for (const child of bodySteps) {
+            checkHttpRequest(child, bodyRoots, issues, s.step_id);
+            bodyRoots.add(child.step_id);
             checkBranchRules(child, bodyIds, issues, s.step_id);
             for (const [label, target] of findMissingRoutes(child, bodyIds)) {
               issues.push({
@@ -369,6 +411,7 @@ export function runPreflight(
       });
     }
     earlier.add(s.step_id);
+    httpRoots.add(s.step_id);
   }
 
   // Reachability from the entry step.
