@@ -16,10 +16,11 @@ export function HistoryPanel({
   const [search, setSearch] = useState('');
   const history = useListRunsQuery(
     workflowId ? { workflow_id: workflowId } : undefined,
-    { skip: !workflowId },
+    { skip: !workflowId, refetchOnMountOrArgChange: true },
   );
+  const loading = history.isFetching && !history.currentData;
   const q = search.trim().toLowerCase();
-  const runs = (history.data?.runs ?? []).filter(
+  const runs = (history.currentData?.runs ?? []).filter(
     (r) =>
       (!status || r.status === status) &&
       (!q || r.run_id.toLowerCase().includes(q)),
@@ -58,7 +59,7 @@ export function HistoryPanel({
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      {history.isLoading && <p className="status-line">Loading runs…</p>}
+      {loading && <p className="status-line" role="status">Loading runs…</p>}
       {history.isError && (
         <p className="status-line">
           <span className="status-bad">History failed to load. </span>
@@ -92,7 +93,7 @@ export function HistoryPanel({
             </span>
           </button>
         ))}
-        {runs.length === 0 && !history.isLoading && !history.isError && (
+        {runs.length === 0 && !loading && !history.isError && (
           <div className="list-row">
             <span className="status-line">No runs match.</span>
           </div>
