@@ -18,6 +18,7 @@ export type RuntimeConfig =
       manualRunAsyncStart?: true;
       manualApprovalAsyncStart?: true;
       agentScheduleReconnect?: true;
+      workspaceManagedSqlLookup?: true;
     };
 export type ShadowAuthSession = {
   authenticated: boolean;
@@ -257,6 +258,7 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
     ...(v.manualRunIdempotency === true && v.manualRunAsyncStart === true ? { manualRunAsyncStart: true } : {}),
     ...(v.manualRunIdempotency === true && v.manualApprovalAsyncStart === true ? { manualApprovalAsyncStart: true } : {}),
     ...(v.agentScheduleReconnect === true ? { agentScheduleReconnect: true } : {}),
+    ...(v.workspaceManagedSqlLookup === true ? { workspaceManagedSqlLookup: true } : {}),
     firebase: {
       apiKey: v.firebase.apiKey,
       projectId: v.firebase.projectId,

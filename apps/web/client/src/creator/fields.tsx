@@ -96,6 +96,7 @@ export function NumberField({
   label,
   value,
   min,
+  max,
   integer = false,
   onCommit,
   onClear,
@@ -103,6 +104,7 @@ export function NumberField({
   label: string;
   value: number | undefined;
   min?: number;
+  max?: number;
   integer?: boolean;
   onCommit: (v: number) => void;
   onClear?: () => void;
@@ -133,6 +135,10 @@ export function NumberField({
       setError(`Enter a number of at least ${min}.`);
       return;
     }
+    if (max !== undefined && number > max) {
+      setError(`Enter a number no greater than ${max}.`);
+      return;
+    }
     setText(number.toString());
     if (number !== value) onCommit(number);
   }
@@ -146,6 +152,7 @@ export function NumberField({
         id={id}
         type="number"
         min={min}
+        max={max}
         step={integer ? 1 : 'any'}
         value={text}
         aria-invalid={error ? true : undefined}

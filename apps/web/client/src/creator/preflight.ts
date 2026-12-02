@@ -4,6 +4,7 @@
 // input_params), and clearly label the rest as unknown shapes.
 import type { SkillRow, WorkflowDefinition, WorkflowInput, WorkflowStep } from '../api/contracts';
 import { END_NODE_ID } from './adapter';
+import { managedSqlLookupError } from './managedSqlLookupFields';
 
 export interface PreflightIssue {
   stepId: string | null;
@@ -59,6 +60,9 @@ export function availableRefs(
         label: s.name || s.step_id,
         detail: `Result from ${s.name || s.step_id}`,
       });
+    }
+    if (s.type === 'database_retrieval' && Object.hasOwn(cfg, 'managed_sql')) {
+      opts.push({ref:`${s.step_id}.rows`, label:`${s.name || s.step_id} · Rows`, detail:'Workspace SQL result'});
     }
     for (const field of fields ?? []) {
       if (typeof field === 'string' && field) {
@@ -195,6 +199,14 @@ function checkBranchRules(
   });
 }
 
+function checkManagedSqlLookup(step: WorkflowStep, issues: PreflightIssue[], loopId?: string) {
+  const cfg = (step.config ?? {}) as Record<string, unknown>;
+  if (step.type !== 'database_retrieval' || !Object.hasOwn(cfg, 'managed_sql')) return;
+  const message = managedSqlLookupError(cfg);
+  if (message) issues.push({stepId:loopId ?? step.step_id, ...(loopId ? {bodyStepId:step.step_id} : {}),
+    severity:'error', message});
+}
+
 export function runPreflight(
   def: Pick<WorkflowDefinition, 'steps' | 'inputs' | 'outputs'>,
   skills: SkillRow[],
@@ -229,6 +241,7 @@ export function runPreflight(
   const earlier = new Set<string>();
   for (const s of steps) {
     const cfg = (s.config ?? {}) as Record<string, unknown>;
+    checkManagedSqlLookup(s, issues);
     if (s.type === 'skill_execution') {
       const skill = cfg.skill as
         | { name?: string; version?: number; from?: string }
@@ -338,6 +351,7 @@ export function runPreflight(
           const bodyIds = new Set(bodySteps.map((child) => child.step_id));
           const reachable = reachableWorkflowSteps(bodySteps, bodySteps[0].step_id);
           for (const child of bodySteps) {
+            checkManagedSqlLookup(child, issues, s.step_id);
             checkBranchRules(child, bodyIds, issues, s.step_id);
             for (const [label, target] of findMissingRoutes(child, bodyIds)) {
               issues.push({

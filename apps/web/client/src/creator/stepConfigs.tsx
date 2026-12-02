@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { StepType, WorkflowDefinition, WorkflowStep } from '../api/contracts';
 import { useGetDesignerWorkspaceQuery } from '../api/steelApi';
+import { getSession } from '../auth/session';
 import {
   CheckField,
   DataRefPicker,
@@ -11,6 +12,7 @@ import {
 import { PRED_OPS, PROJECT_TABLES, REASON_TOOLS, REASON_TOOL_LABELS, STEP_TYPES, defaultConfig, insertWorkflowStep, stepNameWithId, stepTypeLabel } from './adapter';
 import { availableRefs } from './preflight';
 import type { RefOption } from './preflight';
+import { managedSqlColumnsError, managedSqlIdentifier } from './managedSqlLookupFields';
 
 // Deep-edit helper: clone the draft, mutate, commit once (one undo entry).
 export type EditFn = (fn: (d: WorkflowDefinition) => void) => void;
@@ -468,10 +470,18 @@ export function DatabaseConfig({
     limit?: number;
     designer?: DesignerScope;
     retry_on_busy?: boolean;
+    managed_sql?: {table?: unknown; columns?: unknown; limit?: unknown};
   };
   const ws = useGetDesignerWorkspaceQuery(undefined);
   const designerTypes = ws.data?.types ?? [];
   const scoped = cfg.designer !== undefined;
+  const managed = Object.hasOwn(cfg, 'managed_sql');
+  const runtime = getSession().config;
+  const managedSupported = runtime?.mode === 'account' && runtime.workspaceManagedSqlLookup === true;
+  const managedConfig = cfg.managed_sql;
+  const managedTable = typeof managedConfig?.table === 'string' ? managedConfig.table : '';
+  const managedColumns = Array.isArray(managedConfig?.columns) ? managedConfig.columns.join(', ') : '';
+  const managedLimit = typeof managedConfig?.limit === 'number' ? managedConfig.limit : undefined;
   const scope: DesignerScope = cfg.designer ?? {};
   const scopeType =
     designerTypes.find(
@@ -488,6 +498,7 @@ export function DatabaseConfig({
         return;
       }
       const c = { ...(t.config ?? {}) } as Record<string, unknown>;
+      delete c.managed_sql;
       if (next === null) {
         delete c.designer;
         delete c.retry_on_busy;
@@ -503,6 +514,17 @@ export function DatabaseConfig({
     });
   const patchScope = (patch: Partial<DesignerScope>) =>
     setScope({ ...scope, ...patch });
+  const updateManaged = (fields: {table?: string; columns?: string[]; limit?: number}) =>
+    edit((d) => {
+      const target = findStep(d, step.step_id, bodyOf);
+      if (!target) return;
+      const previous = target.config?.managed_sql;
+      const next = previous && typeof previous === 'object' && !Array.isArray(previous)
+        ? {...previous, ...fields}
+        : {table:'', limit:25, ...fields};
+      if (Object.hasOwn(fields, 'columns') && fields.columns === undefined) delete (next as {columns?: unknown}).columns;
+      target.config = {managed_sql:next};
+    });
 
   return (
     <section aria-label="Lookup">
@@ -512,7 +534,7 @@ export function DatabaseConfig({
           <input
             type="radio"
             name={`scope-${step.step_id}`}
-            checked={!scoped}
+            checked={!scoped && !managed}
             onChange={() => setScope(null)}
           />{' '}
           Project table
@@ -521,13 +543,30 @@ export function DatabaseConfig({
           <input
             type="radio"
             name={`scope-${step.step_id}`}
-            checked={scoped}
+            checked={scoped && !managed}
             onChange={() => setScope({ type: designerTypes[0]?.name ?? '' })}
           />{' '}
           Designer records
         </label>
+        {(managedSupported || managed) && <label className="status-line">
+          <input type="radio" name={`scope-${step.step_id}`} checked={managed}
+            onChange={() => updateManaged({table:'', limit:25})} />{' '}
+          Workspace SQL table
+        </label>}
       </div>
-      {!scoped ? (
+      {managed && <>
+        {!managedSupported && <p role="status">Workspace SQL lookups require a newer Runtime.</p>}
+        <TextField label="Table name" value={managedTable} placeholder="notes" trimOnCommit spellCheck={false}
+          description="Use a table you created through the workspace’s managed SQLite connection."
+          error={managedTable && !managedSqlIdentifier.test(managedTable) ? 'Use a table name with letters, numbers, or underscores.' : undefined}
+          onCommit={(table) => updateManaged({table})} />
+        <TextField label="Columns (optional)" value={managedColumns} placeholder="id, body" trimOnCommit spellCheck={false}
+          description="Separate column names with commas. Leave blank to include all columns."
+          error={managedConfig && Object.hasOwn(managedConfig, 'columns') ? managedSqlColumnsError(managedConfig.columns) : undefined}
+          onCommit={(text) => updateManaged({columns:text ? text.split(',').map(name => name.trim()) : undefined})} />
+        <NumberField label="Limit" value={managedLimit} integer min={1} max={50} onCommit={(limit) => updateManaged({limit})} />
+      </>}
+      {!managed && (!scoped ? (
         <>
           <SelectField
             label="Table"
@@ -702,7 +741,7 @@ export function DatabaseConfig({
             onCommit={(v) => patchScope({ limit: v })}
           />
         </>
-      )}
+      ))}
     </section>
   );
 }

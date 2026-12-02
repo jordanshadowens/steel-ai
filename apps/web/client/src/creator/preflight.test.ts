@@ -38,6 +38,21 @@ function defWithCalc(mapping: Record<string, string>): WorkflowDefinition {
 }
 
 describe('runPreflight', () => {
+  it('checks workspace SQL lookups and their result binding', () => {
+    const lookup = {step_id:'read', type:'database_retrieval', on_success:'end',
+      config:{managed_sql:{table:'notes', columns:['id','body'], limit:25}}};
+    const definition = {...blankDefinition(), steps:[lookup]};
+    expect(runPreflight(definition, []).filter(issue => issue.severity === 'error')).toEqual([]);
+    expect(availableRefs(definition, 'end').map(item => item.ref)).toContain('read.rows');
+    const invalid = {...lookup, config:{managed_sql:{table:'notes', columns:['id','ID'], limit:25}}};
+    const loop = {step_id:'repeat', type:'iteration', on_success:'end', config:{over:'items', body:[invalid]}};
+    expect(runPreflight({...definition, steps:[loop]}, [])).toContainEqual({
+      stepId:'repeat', bodyStepId:'read', severity:'error', message:'List each column once.',
+    });
+    expect(runPreflight({...definition, steps:[{...lookup, config:{...lookup.config, table:'project'}}]}, [])).toContainEqual({
+      stepId:'read', severity:'error', message:'Select one workspace SQL source.',
+    });
+  });
   it('catches the material_cost param mismatch before execution', () => {
     const issues = runPreflight(
       defWithCalc({

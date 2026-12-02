@@ -9,7 +9,8 @@ import {
   setPanel,
   workflowEditorReducer,
 } from '../store/workflowEditor';
-import { END_NODE_ID, REASON_TOOLS, REASON_TOOL_LABELS, STEP_TYPES, defaultConfig } from './adapter';
+import { END_NODE_ID, PROJECT_TABLES, REASON_TOOLS, REASON_TOOL_LABELS, STEP_TYPES, defaultConfig } from './adapter';
+import { configureRuntime } from '../auth/session';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -170,6 +171,39 @@ it('stores busy-read retry only for the Designer lookup scope', () => {
   fireEvent.click(screen.getByRole('radio', {name: 'Project table'}));
   expect(screen.queryByLabelText(label)).toBeNull();
   expect(config()?.retry_on_busy).toBeUndefined();
+});
+
+it('edits workspace SQL projections and keeps the lookup scope exclusive', () => {
+  configureRuntime({mode:'account', firebase:{apiKey:'fixture', projectId:'steel-example', authDomain:'steel-example.test'},
+    workspaceManagedSqlLookup:true});
+  try {
+    const store = configureStore({reducer:{workflowEditor:workflowEditorReducer}});
+    store.dispatch(openDefinition({workflowId:'lookup', version:null, definition:{workflow_id:'lookup', steps:[
+      {step_id:'lookup-step', type:'database_retrieval', config:{designer:{type:'project'}, retry_on_busy:true}, on_success:'end'},
+    ]}}));
+    store.dispatch(selectStep('lookup-step'));
+    render(<Provider store={store}><Inspector bodySel={null} setBodySel={() => {}} /></Provider>);
+    fireEvent.click(screen.getByRole('radio', {name:'Workspace SQL table'}));
+    function commit(label: string, value: string) {
+      const field = screen.getByLabelText(label);
+      fireEvent.change(field, {target:{value}});
+      fireEvent.blur(field);
+    }
+    commit('Table name', 'notes');
+    commit('Columns (optional)', 'id, body');
+    commit('Limit', '50');
+    const config = () => store.getState().workflowEditor.draft?.steps?.[0]?.config;
+    expect(config()).toEqual({managed_sql:{table:'notes', columns:['id','body'], limit:50}});
+    commit('Limit', '51');
+    expect(screen.getByText('Enter a number no greater than 50.')).toBeTruthy();
+    expect(config()).toEqual({managed_sql:{table:'notes', columns:['id','body'], limit:50}});
+    commit('Columns (optional)', '');
+    expect(config()).toEqual({managed_sql:{table:'notes', limit:50}});
+    fireEvent.click(screen.getByRole('radio', {name:'Project table'}));
+    expect(config()).toEqual({table:PROJECT_TABLES[0]});
+  } finally {
+    configureRuntime({mode:'local'});
+  }
 });
 
 it('retains all Creator checkbox values and calculation modes after leaving and returning', async () => {
