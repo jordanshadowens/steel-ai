@@ -246,6 +246,7 @@ export type StepType =
   | 'model_reasoning'
   | 'database_retrieval'
   | 'database_write'
+  | 'http_request'
   | 'skill_retrieval'
   | 'lang_verification'
   | 'lang_execution'

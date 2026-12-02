@@ -33,6 +33,7 @@ import {
   BranchConfig,
   DatabaseConfig,
   DatabaseWriteConfig,
+  HttpRequestConfig,
   InputCollectionConfig,
   LoopConfig,
   ReasoningConfig,
@@ -303,6 +304,9 @@ function StepEditor({
       )}
       {step.type === 'database_write' && (
         <DatabaseWriteConfig step={step} bodyOf={bodyOf} edit={edit} refs={refs} />
+      )}
+      {step.type === 'http_request' && (
+        <HttpRequestConfig step={step} bodyOf={bodyOf} edit={edit} refs={refs} />
       )}
       {step.type === 'skill_retrieval' && (
         <SkillRetrievalConfig step={step} bodyOf={bodyOf} edit={edit} />

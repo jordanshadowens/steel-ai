@@ -3,6 +3,7 @@
 // no graph-library data is ever serialized into the definition.
 import { MarkerType } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
+import { getSession } from '../auth/session';
 import type {
   StepType,
   WorkflowDefinition,
@@ -60,6 +61,11 @@ export const STEP_TYPES: Array<{
     hint: 'Save a record to a published Data Designer model',
   },
   {
+    value: 'http_request',
+    label: 'HTTP Request',
+    hint: 'Fetch JSON from an approved HTTPS service',
+  },
+  {
     value: 'skill_retrieval',
     label: 'Find calculation',
     hint: 'Search saved calculations',
@@ -102,6 +108,13 @@ export const STEP_TYPES: Array<{
   },
   { value: 'output_composition', label: 'Set results', hint: 'Map values to named results' },
 ];
+
+export function availableStepTypes() {
+  const runtime = getSession().config;
+  return runtime?.mode === 'account' && runtime.workspaceHttpRequests
+    ? STEP_TYPES
+    : STEP_TYPES.filter(({ value }) => value !== 'http_request');
+}
 
 const TYPE_LABELS: Record<string, string> = {
   document_generation: 'Document (retired)',
@@ -276,6 +289,8 @@ export function defaultConfig(type: string): Record<string, unknown> {
       return { table: PROJECT_TABLES[0], limit: 100 };
     case 'database_write':
       return { model: '', key_field: '', record: { from: '' } };
+    case 'http_request':
+      return { connection: 'http', path: '' };
     case 'skill_retrieval':
       return { query_template: '', top_k: 3 };
     case 'lang_verification':
@@ -392,13 +407,14 @@ function rewriteCondition(cond: unknown, rewrite: RewriteReference): void {
   }
 }
 
-function rewriteBindingSources(config: Record<string, unknown>, rewrite: RewriteReference): void {
+function rewriteBindingSources(config: Record<string, unknown>, stepType: string, rewrite: RewriteReference): void {
   const update = (value: unknown) => {
     if (!value || typeof value !== 'object') return;
     const binding = value as { from?: unknown };
     if (typeof binding.from === 'string') binding.from = rewrite(binding.from);
   };
   for (const key of ['project_id_from', 'skill', 'candidate']) update(config[key]);
+  if (stepType === 'http_request') update(config.path);
   for (const key of ['inputs_mapping', 'mapping', 'mappings', 'bindings']) {
     const entries = config[key];
     if (entries && typeof entries === 'object') {
@@ -440,7 +456,7 @@ function rewriteInputRefsInSteps(
       }
     }
     if (typeof config.over === 'string') config.over = rewrite(config.over);
-    rewriteBindingSources(config, rewrite);
+    rewriteBindingSources(config, step.type, rewrite);
     if (step.type === 'iteration' && Array.isArray(config.body)) {
       rewriteInputRefsInSteps(config.body as WorkflowStep[], oldName, newName, new Map(visibleSteps), true);
     }
@@ -904,7 +920,7 @@ export function renameStep(
       if (typeof c.over === 'string') {
         c.over = fixReference(c.over, oldId, id);
       }
-      rewriteBindingSources(c, (ref) => fixReference(ref, oldId, id));
+      rewriteBindingSources(c, s.type, (ref) => fixReference(ref, oldId, id));
       if (s.type === 'iteration' && Array.isArray(c.body)) {
         fixList(c.body as WorkflowStep[]);
       }
