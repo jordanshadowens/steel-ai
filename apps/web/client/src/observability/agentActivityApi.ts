@@ -62,10 +62,10 @@ type StepsQuery = { agentId: string; runId: string; pageToken?: string; latest?:
 const path = '/observability/agent-runs';
 const api = steelApi.injectEndpoints({
   endpoints: build => ({
-    listAgentRuns: build.query<{agents: MonitoredAgent[]}, {agent: string; pageToken: string} | void>({
+    listAgentRuns: build.query<{agents: MonitoredAgent[]; source?: string}, {agent: string; pageToken: string} | void>({
       query: params => ({ url: path, params: params || undefined, timeout: 30000 }),
     }),
-    getAgentSteps: build.query<AgentSteps, StepsQuery>({
+    getAgentSteps: build.query<AgentSteps & {source?: string}, StepsQuery>({
       query: ({agentId, runId, pageToken, latest}) => ({
         url: path + '/' + encodeURIComponent(agentId) + '/' + encodeURIComponent(runId) + '/steps',
         params: {...(pageToken && {pageToken}), ...(latest && {order:'latest'})},

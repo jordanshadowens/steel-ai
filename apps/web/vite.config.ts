@@ -7,6 +7,7 @@ import { resolveRuntimeTarget } from './runtime-target.mts';
 import { localDesigner } from './local-designer.mts';
 import { localAccountSession } from './local-session.mts';
 import { workflowAssist } from './workflow-assist.mts';
+import { localObsDemo } from './local-obs-demo.mts';
 
 function readFileSyncIfPresent(path: URL) {
   try {
@@ -26,11 +27,16 @@ export default defineConfig(() => {
     env.STEEL_RUNTIME_URL || env.STEEL_RUN_TIME_URL,
   );
   const databaseUrl = (process.env.DATABASE_URL ?? env.DATABASE_URL ?? '').trim();
+  const obsDemo = process.env.VITE_OBS_DEMO === '1' || process.env.STEEL_OBS_DEMO === '1';
+  // Local Observability middleware prefers SteelTrustedRuntime / overlay SQLite.
+  // Demo fixtures apply only when that store is empty and VITE_OBS_DEMO is set.
+  const obsLocal = process.env.STEEL_OBS_LOCAL !== '0';
   return {
     root: fileURLToPath(new URL('./client', import.meta.url)),
     envDir: false as const,
     define: {
       'import.meta.env.VITE_STEEL_CLOUD': JSON.stringify(process.env.VITE_STEEL_CLOUD === '1' ? '1' : ''),
+      'import.meta.env.VITE_OBS_DEMO': JSON.stringify(obsDemo ? '1' : ''),
       'import.meta.env.VITE_STEEL_ENVIRONMENT': JSON.stringify(
         process.env.VITE_STEEL_ENVIRONMENT ?? env.VITE_STEEL_ENVIRONMENT ?? '',
       ),
@@ -41,6 +47,7 @@ export default defineConfig(() => {
     base: '/app/',
     plugins: [
       react(),
+      ...(obsLocal ? [localObsDemo({ ...env, ...process.env })] : []),
       localAccountSession(runtime),
       workflowAssist(runtime, { ...env, ...process.env }),
       ...(databaseUrl ? [localDesigner(databaseUrl)] : []),

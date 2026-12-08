@@ -88,7 +88,7 @@ function WorkspaceApp() {
           )}
         </div>
         <nav aria-label="Primary">
-          {DESTINATIONS.filter(d => !['observability', 'settings'].includes(d.route) || import.meta.env.VITE_STEEL_CLOUD === '1').map((d) => (
+          {DESTINATIONS.filter(d => !['observability', 'settings'].includes(d.route) || import.meta.env.VITE_STEEL_CLOUD === '1' || import.meta.env.VITE_OBS_DEMO === '1' || import.meta.env.DEV).map((d) => (
             <a
               key={d.route}
               href={routeHref(d.route)}

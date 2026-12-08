@@ -6,6 +6,9 @@ import { AgentActivity, type AgentSelection } from './AgentActivity';
 import { AgentLogs } from './AgentLogs';
 import { AgentMetrics } from './AgentMetrics';
 import { AgentEvaluations } from './AgentEvaluations';
+import { AuditTrail } from './AuditTrail';
+import { TrafficLog } from './TrafficLog';
+import { UsageMeter } from './UsageMeter';
 import { ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
 import { useRuntimeTimeline } from './runtimeTimeline';
 import './cloud.css';
@@ -70,6 +73,20 @@ function WorkflowRuns({selected, event, select}: {selected?: string; event?: str
   </section>;
 }
 
+type ObsView = 'trail' | 'traffic' | 'usage' | 'fleet' | 'executions' | 'workflow-runs' | 'logs' | 'metrics' | 'evaluations';
+
+function currentView(search: URLSearchParams): ObsView {
+  if (search.get('run') || search.get('view') === 'workflow-runs') return 'workflow-runs';
+  if (search.get('agent') || search.get('view') === 'executions') return 'executions';
+  if (search.get('view') === 'fleet' || search.get('view') === 'agents') return 'fleet';
+  if (search.get('view') === 'traffic') return 'traffic';
+  if (search.get('view') === 'usage') return 'usage';
+  if (search.get('view') === 'logs') return 'logs';
+  if (search.get('view') === 'metrics') return 'metrics';
+  if (search.get('view') === 'evaluations') return 'evaluations';
+  return 'trail';
+}
+
 export function Observability() {
   const [search, setSearch] = useState(routeSearch);
   useEffect(() => {
@@ -81,34 +98,49 @@ export function Observability() {
   const run = search.get('run') ?? undefined;
   const agent = search.get('agent');
   const selection: AgentSelection | undefined = agent ? {agentId:agent, runId:search.get('execution') ?? undefined} : undefined;
-  const workflows = Boolean(run || search.get('view') === 'workflow-runs');
-  const executions = Boolean(selection || search.get('view') === 'executions');
-  const logs = search.get('view') === 'logs' && !workflows && !selection;
-  const metrics = search.get('view') === 'metrics' && !workflows && !selection;
-  const evaluations = search.get('view') === 'evaluations' && !workflows && !selection;
+  const view = currentView(search);
   function openWorkflow(id: string) {navigate('observability', new URLSearchParams({run:id}));}
   function openAgent(value: AgentSelection) {
     const query = new URLSearchParams({agent:value.agentId});
     if (value.runId) query.set('execution', value.runId);
     navigate('observability', query);
   }
+  const tabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
+    { id: 'trail', label: 'Audit trail' },
+    { id: 'traffic', label: 'Traffic', query: new URLSearchParams({ view: 'traffic' }) },
+    { id: 'usage', label: 'Usage', query: new URLSearchParams({ view: 'usage' }) },
+    { id: 'fleet', label: 'Fleet', query: new URLSearchParams({ view: 'fleet' }) },
+    { id: 'executions', label: 'Executions', query: new URLSearchParams({ view: 'executions' }) },
+    { id: 'workflow-runs', label: 'Workflow Runs', query: new URLSearchParams({ view: 'workflow-runs' }) },
+    { id: 'logs', label: 'Logs', query: new URLSearchParams({ view: 'logs' }) },
+    { id: 'metrics', label: 'Metrics', query: new URLSearchParams({ view: 'metrics' }) },
+    { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
+  ];
   return <section id="observability" className="operations" aria-label="Observability">
     <nav className="obs-toolbar obs-nav" aria-label="Observability views">
-      <button type="button" className="run-link" aria-pressed={!workflows && !executions && !logs && !metrics && !evaluations} onClick={() => navigate('observability')}>Agents</button>
-      <button type="button" className="run-link" aria-pressed={!workflows && executions}
-        onClick={() => {if (!executions || workflows) navigate('observability', new URLSearchParams({view:'executions'}));}}>Executions</button>
-      <button type="button" className="run-link" aria-pressed={workflows}
-        onClick={() => navigate('observability', new URLSearchParams({view:'workflow-runs'}))}>Workflow Runs</button>
-      <button type="button" className="run-link" aria-pressed={logs}
-        onClick={() => navigate('observability', new URLSearchParams({view:'logs'}))}>Logs</button>
-      <button type="button" className="run-link" aria-pressed={metrics}
-        onClick={() => navigate('observability', new URLSearchParams({view:'metrics'}))}>Metrics</button>
-      <button type="button" className="run-link" aria-pressed={evaluations}
-        onClick={() => navigate('observability', new URLSearchParams({view:'evaluations'}))}>Evaluations</button>
+      {tabs.map(tab => <button
+        key={tab.id}
+        type="button"
+        className="run-link"
+        aria-pressed={view === tab.id}
+        onClick={() => navigate('observability', tab.query)}
+      >{tab.label}</button>)}
     </nav>
-    {evaluations ? <AgentEvaluations openExecution={(agentId, runId) => openAgent({agentId, runId})} />
-      : metrics ? <AgentMetrics /> : logs ? <AgentLogs openExecution={(agentId, runId) => openAgent({agentId, runId})} />
-      : workflows ? <WorkflowRuns selected={run} event={search.get('event') ?? undefined} select={openWorkflow} />
-      : <AgentActivity selected={selection} executions={executions} select={openAgent} openWorkflow={openWorkflow} />}
+    {view === 'evaluations' ? <AgentEvaluations openExecution={(agentId, runId) => openAgent({agentId, runId})} />
+      : view === 'metrics' ? <AgentMetrics />
+      : view === 'logs' ? <AgentLogs openExecution={(agentId, runId) => openAgent({agentId, runId})} />
+      : view === 'workflow-runs' ? <WorkflowRuns selected={run} event={search.get('event') ?? undefined} select={openWorkflow} />
+      : view === 'executions' || view === 'fleet' ? <AgentActivity
+        selected={selection}
+        executions={view === 'executions'}
+        select={openAgent}
+        openWorkflow={openWorkflow}
+      />
+      : view === 'traffic' ? <TrafficLog />
+      : view === 'usage' ? <UsageMeter />
+      : <AuditTrail
+        openAgent={(agentId, runId) => openAgent({ agentId, runId })}
+        openWorkflow={openWorkflow}
+      />}
   </section>;
 }
