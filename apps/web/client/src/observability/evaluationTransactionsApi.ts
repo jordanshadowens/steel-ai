@@ -56,10 +56,12 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
   }
   const cookie = session.mode === 'account' && session.cookieAuthenticated === true;
   const headers = new Headers();
-  if (session.mode === 'account' && session.idToken) {
+  // Prefer the HttpOnly workspace cookie when present. Sending a tab-held Firebase
+  // Bearer alongside it can override the gateway session bridge and 401 (DEF-07).
+  if (session.mode === 'account' && session.idToken && !cookie) {
     headers.set('Authorization', `Bearer ${session.idToken}`);
   }
-  // Fetch the portal path as-is — authenticatedFetch would prefix /cloud-runtime in cloud mode.
+  // Unprefixed portal path — authenticatedFetch would rewrite to /cloud-runtime.
   const response = await fetch(AGENT_TRANSACTIONS_PATH, {
     signal,
     headers,
