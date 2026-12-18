@@ -1,5 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+
+vi.mock('./evaluationTransactionsApi', () => ({
+  fetchEvaluationTransactions: vi.fn(),
+}));
+
+import { fetchEvaluationTransactions } from './evaluationTransactionsApi';
 import { EvaluationMonitor } from './EvaluationMonitor';
 
 const SAMPLE = {
@@ -45,18 +51,11 @@ const SAMPLE = {
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
+  vi.mocked(fetchEvaluationTransactions).mockReset();
 });
 
 it('loads evaluation transactions and shows comparison details', async () => {
-  const fetchMock = vi.fn(async () =>
-    new Response(JSON.stringify(SAMPLE), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }),
-  );
-  vi.stubGlobal('fetch', fetchMock);
+  vi.mocked(fetchEvaluationTransactions).mockResolvedValue(SAMPLE.transactions);
 
   render(<EvaluationMonitor />);
 
@@ -71,11 +70,11 @@ it('loads evaluation transactions and shows comparison details', async () => {
   fireEvent.click(within(table).getByText('anthropic'));
   expect(screen.getByRole('heading', { name: 'anthropic · claude-test' })).toBeTruthy();
   expect(screen.getByText('Estimate spend.')).toBeTruthy();
-  expect(fetchMock).toHaveBeenCalledWith('/eval/api/transactions', expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  expect(fetchEvaluationTransactions).toHaveBeenCalled();
 });
 
 it('surfaces a load failure without dropping the monitor shell', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('unavailable', { status: 503 })));
+  vi.mocked(fetchEvaluationTransactions).mockRejectedValue(new Error('Could not load transactions'));
   render(<EvaluationMonitor />);
   await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Could not load transactions'));
   expect(screen.getByRole('heading', { name: 'Evaluation transactions' })).toBeTruthy();

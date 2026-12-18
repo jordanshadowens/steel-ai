@@ -1,24 +1,10 @@
 import { useEffect, useState } from 'react';
+import {
+  fetchEvaluationTransactions,
+  type EvaluationTransaction,
+} from './evaluationTransactionsApi';
 
-/** Agent transaction with optional Artificial Analysis leaderboard matches. */
-export type EvaluationTransaction = {
-  id: number | string;
-  created_ms: number;
-  task_id: string;
-  role: string;
-  provider: string;
-  model: string;
-  time_ms: number;
-  first_answer_ms: number;
-  cost_usd: number | null;
-  matched_slug: string | null;
-  matched_name: string | null;
-  mean_time_to_first_answer_token_seconds: number | null;
-  mean_output_tokens_per_second: number | null;
-  reference_cost_per_task: number | null;
-  prompt: string | null;
-  response: string | null;
-};
+export type { EvaluationTransaction };
 
 function formatUsd(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return '—';
@@ -107,14 +93,13 @@ export function EvaluationMonitor() {
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
-        const response = await fetch('/eval/api/transactions', { signal: request.signal });
-        if (!response.ok) throw new Error('Could not load transactions');
-        const result = await response.json() as { transactions: EvaluationTransaction[] };
+        // Prefer /api/agent/v1/transactions (JSON on staging). Reject SPA HTML from /eval/*.
+        const next = await fetchEvaluationTransactions(request.signal);
         if (request.signal.aborted) return;
-        setTransactions(result.transactions ?? []);
+        setTransactions(next);
         setLoaded(true);
         setError('');
-        select((id) => id || String(result.transactions?.[0]?.id ?? ''));
+        select((id) => id || String(next[0]?.id ?? ''));
       } catch (cause) {
         if (!request.signal.aborted) {
           setError(cause instanceof Error ? cause.message : 'Could not load transactions');

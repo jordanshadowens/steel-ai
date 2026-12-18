@@ -55,9 +55,12 @@ export default defineConfig(() => {
     server: {
       port: 5173,
       proxy: {
+        // Staging portal already serves JSON at /api/agent/v1/transactions.
+        // Keep /eval/api/transactions as a local alias that rewrites to the same agent path
+        // (or mushroom origin when STEEL_MUSHROOM_ORIGIN is set) so SPA HTML is never returned.
         '/api': runtime,
         '/eval/api/transactions': {
-          target: process.env.STEEL_MUSHROOM_ORIGIN || 'http://127.0.0.1:9000',
+          target: process.env.STEEL_MUSHROOM_ORIGIN || runtime,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/eval\/api\/transactions/, '/api/agent/v1/transactions'),
         },

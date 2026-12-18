@@ -1,0 +1,44 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+vi.mock('../auth/session', () => ({
+  getSession: () => ({
+    mode: 'account',
+    epoch: 1,
+    idToken: 'synthetic-token',
+    cookieAuthenticated: false,
+  }),
+  sessionIsCurrent: () => true,
+}));
+
+import { Billing } from './Billing';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it('posts to Stripe billing checkout with workspace credentials', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      new Response(JSON.stringify({ url: 'https://billing.example/checkout' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+
+  render(<Billing />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start checkout' }));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('https://billing.example/checkout'));
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/billing/checkout',
+    expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer synthetic-token' }),
+    }),
+  );
+});

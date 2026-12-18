@@ -8,7 +8,11 @@ export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'setti
 export function parseRoute(): Route {
   const { pathname, hash } = window.location;
   if (pathname.startsWith('/app')) {
-    if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['#/settings', '#/connections', '#/api-keys'].includes(hash.split('?')[0])) return 'settings';
+    const hashPath = hash.split('?')[0];
+    // Launch entry aliases: marketing /signup and /billing redirect into these hashes.
+    if (hashPath === '#/billing') return 'settings';
+    if (hashPath === '#/signup' || hashPath === '#/signin') return 'creator';
+    if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['#/settings', '#/connections', '#/api-keys'].includes(hashPath)) return 'settings';
     if (hash.startsWith('#/runner')) {
       return 'runner';
     }
@@ -17,6 +21,9 @@ export function parseRoute(): Route {
       return 'designer';
     }
     return 'creator';
+  }
+  if (pathname === '/billing' || pathname === '/signup' || pathname === '/signin') {
+    return pathname === '/billing' ? 'settings' : 'creator';
   }
   if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['/settings', '/connections', '/api-keys'].includes(pathname)) return 'settings';
   if (pathname === '/observability') return 'observability';
@@ -60,11 +67,32 @@ export function useRoute(): Route {
       if (path === '/templates' || path.startsWith('/templates/')) {
         window.history.replaceState(window.history.state, '', routeHref('creator'));
       }
+      // Normalize launch aliases onto Settings billing without expanding marketing scope.
+      if (pathname.startsWith('/app') && hash.split('?')[0] === '#/billing') {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          routeHref('settings', new URLSearchParams({ section: 'billing' })),
+        );
+      } else if (
+        !pathname.startsWith('/app') &&
+        (pathname === '/billing' || pathname === '/signup' || pathname === '/signin')
+      ) {
+        const target =
+          pathname === '/billing'
+            ? routeHref('settings', new URLSearchParams({ section: 'billing' }))
+            : routeHref('creator');
+        window.history.replaceState(window.history.state, '', target);
+      }
       setRoute(parseRoute());
     };
     onChange();
     window.addEventListener('popstate', onChange);
-    return () => window.removeEventListener('popstate', onChange);
+    window.addEventListener('hashchange', onChange);
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('hashchange', onChange);
+    };
   }, []);
   return route;
 }
