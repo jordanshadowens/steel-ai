@@ -283,3 +283,27 @@ it('offers server-side email sign-in and a website sign-in fallback', async () =
   expect(screen.getByLabelText('Email address')).toBeTruthy();
   expect(screen.queryByText('Private Creator')).toBeNull();
 });
+
+it('explains staging login-off signup instead of dead-ending create-workspace', async () => {
+  window.history.replaceState(null, '', '/app/#/signup');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string | URL | Request) =>
+      String(url).includes('/api/runtime-config')
+        ? response({ mode: 'local', label: 'Staging open workspace' })
+        : response({}, 404),
+    ),
+  );
+  render(
+    <AccountGate>
+      <div>Private Creator</div>
+    </AccountGate>,
+  );
+  expect(await screen.findByRole('heading', { name: 'Create your workspace' })).toBeTruthy();
+  expect(screen.getByText(/Staging login is disabled/i)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Continue to shared workspace' }).getAttribute('href')).toBe(
+    '/app/',
+  );
+  expect(screen.queryByText('Private Creator')).toBeNull();
+  expect(screen.queryByLabelText('Email address')).toBeNull();
+});

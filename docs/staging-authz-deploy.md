@@ -101,3 +101,15 @@ Authenticated smoke:
 ```text
 GET /cloud-runtime/api/observability/agent-runs → 200 JSON { "agents": [...] }  (empty list OK; 503 is a regression)
 ```
+
+## Staging open runtime (login-off walkthrough)
+
+Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local`. Redeploy this stub when Designer types or Runner approvals 404 with `Not found on staging open runtime.`
+
+| Path | Expected |
+| --- | --- |
+| `GET /cloud-runtime/api/designer/types` | `200` `{ "types": [...] }` (empty list OK) |
+| `GET /cloud-runtime/api/approvals` | `200` `{ "approvals": [] }` |
+| Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
+
+Account-backed Stripe / provider secret save may remain limited under login-off — keep UX clear rather than inventing fake billing.

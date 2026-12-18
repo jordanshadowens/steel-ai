@@ -3,7 +3,9 @@
     /steel-portal-staging|localhost|127\.0\.0\.1/i.test(location.hostname);
 
   const routes = {
-    primary: walkthrough ? '/app/' : '/signup',
+    // Create workspace always uses /signup. On staging login-off, AccountGate
+    // explains the shared walkthrough instead of dead-ending email signup.
+    primary: '/signup',
     signin: walkthrough ? '/app/' : 'https://steelai.dev/signin',
     billing: walkthrough ? '/app/#/settings?section=billing' : '/billing',
     surfaces: {

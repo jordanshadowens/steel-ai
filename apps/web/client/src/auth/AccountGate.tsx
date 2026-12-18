@@ -588,6 +588,28 @@ export function AccountGate({ children }: { children: ReactNode }) {
   ) {
     return <SignIn key={session.epoch} />;
   }
+  // Staging login-off (mode=local): signup CTAs must not dead-end. Explain the
+  // shared walkthrough workspace instead of offering email signup that cannot run.
+  if (session.mode === 'local' && signupIntent()) {
+    return (
+      <AccountFrame title="Create your workspace">
+        <p>
+          Staging login is disabled. This shared open workspace is for product walkthrough
+          only — email signup and private workspace creation are unavailable here.
+        </p>
+        <p role="status">
+          Continue into the temporary workspace to explore Creator, Runner, Designer, and
+          Settings. Production signup remains on steelai.dev.
+        </p>
+        <a className="btn btn-primary" href="/app/">
+          Continue to shared workspace
+        </a>
+        <a className="account-link" href={CLOUD_SIGN_IN}>
+          Sign in on production
+        </a>
+      </AccountFrame>
+    );
+  }
   return (
     <div className="account-session" key={session.epoch}>
       {children}

@@ -18,9 +18,10 @@ it('ships the approved launch landing copy and anchors', () => {
   expect(html).not.toContain('purple');
 });
 
-it('routes staging walkthrough CTAs into the app shell', () => {
+it('routes create-workspace through signup and surfaces into the app shell', () => {
   const script = readFileSync(join(landingRoot, 'landing.js'), 'utf8');
   expect(script).toContain('steel-portal-staging');
-  expect(script).toContain("primary: walkthrough ? '/app/' : '/signup'");
+  expect(script).toContain("primary: '/signup'");
   expect(script).toContain("observability: '/app/#/observability?view=eval-monitor'");
+  expect(script).toContain("designer: '/app/#/designer'");
 });
