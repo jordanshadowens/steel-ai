@@ -122,7 +122,10 @@ export function localObsDemo(env: NodeJS.ProcessEnv = process.env): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? '/', 'http://localhost');
         const path = url.pathname;
-        if (!path.startsWith('/api/')) return next();
+        // Only Observability APIs. Signup/health/workspace/runs/workflows must reach
+        // localAccountSession and the runtime proxy via next().
+        if (!path.startsWith('/api/observability')) return next();
+        if (!store) return next();
 
         const json = (status: number, body: unknown) => {
           res.statusCode = status;
@@ -140,31 +143,6 @@ export function localObsDemo(env: NodeJS.ProcessEnv = process.env): Plugin {
         const started = Date.now();
 
         try {
-          if (req.method === 'GET' && path === '/api/runtime-config') {
-            return json(200, { mode: 'local', observability: store?.sourceLabel() ?? 'empty' });
-          }
-          if (req.method === 'GET' && path === '/api/health') {
-            return json(200, {
-              ok: true,
-              localObs: true,
-              source: store?.sourceLabel() ?? 'empty',
-              workspace: store?.workspacePath ?? null,
-              overlay: store?.overlayPath ?? null,
-              demoFallback: demoAllowed(env),
-            });
-          }
-          if (req.method === 'GET' && path === '/api/workspace') {
-            return json(200, {
-              mode: 'local',
-              plan: 'pro',
-              features: { observability: true },
-              skillsScope: 'workspace',
-              observabilitySource: store?.sourceLabel() ?? 'empty',
-            });
-          }
-
-          if (!store) return next();
-
           const useDemo = !store.hasLocalData() && demoAllowed(env);
           const fixtures = useDemo ? demoPayload() : null;
           const capture = (status: number, body: unknown, identity = 'ui/observability') => {
@@ -263,33 +241,6 @@ export function localObsDemo(env: NodeJS.ProcessEnv = process.env): Plugin {
             capture(200, { exportBytes: csv.length }, 'ui/export');
             res.setHeader('Content-Disposition', 'attachment; filename="steel-observability-audit-trail.csv"');
             return text(200, csv, 'text/csv;charset=utf-8');
-          }
-
-          if (req.method === 'GET' && (path === '/api/runs' || path === '/api/workflows')) {
-            if (fixtures) {
-              return json(200, path === '/api/runs' ? { runs: [] } : { workflows: [] });
-            }
-            // Prefer product workspace projection for runs when remote runtime is paused.
-            if (path === '/api/runs') {
-              const { agents } = store.listAgents();
-              const runs = agents.flatMap((agent) =>
-                agent.runs.map((run) => ({
-                  run_id: run.workflowRunId || run.id,
-                  workflow_id: agent.id,
-                  version: Number(run.version) || 1,
-                  status: run.status === 'succeeded' ? 'sealed' : run.status,
-                  created_at: run.started || run.timestamp,
-                  updated_at: run.finished || run.timestamp,
-                  current_step: run.latestStep,
-                })),
-              );
-              return json(200, { runs, source: store.sourceLabel() });
-            }
-            const { agents } = store.listAgents();
-            return json(200, {
-              workflows: agents.map((agent) => ({ workflow_id: agent.id, name: agent.name })),
-              source: store.sourceLabel(),
-            });
           }
 
           return next();
