@@ -1,13 +1,47 @@
 import { fileURLToPath, URL } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { resolveRuntimeTarget } from './runtime-target.mts';
 import { localDesigner } from './local-designer.mts';
 import { localAccountSession } from './local-session.mts';
 import { workflowAssist } from './workflow-assist.mts';
 import { localObsDemo } from './local-obs-demo.mts';
+
+/** Publish /signup and /billing redirect HTML beside /app on the portal host. */
+function publishHostingRedirects(): Plugin {
+  const redirectsRoot = fileURLToPath(new URL('./hosting-redirects', import.meta.url));
+  const publicRoot = fileURLToPath(new URL('./public', import.meta.url));
+  const pages = ['signup', 'billing'] as const;
+  function publish() {
+    for (const page of pages) {
+      const destDir = join(publicRoot, page);
+      mkdirSync(destDir, { recursive: true });
+      copyFileSync(join(redirectsRoot, page, 'index.html'), join(destDir, 'index.html'));
+    }
+  }
+  return {
+    name: 'steel-hosting-redirects',
+    buildStart: publish,
+    configureServer(server) {
+      publish();
+      server.middlewares.use((req, res, next) => {
+        const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+        for (const page of pages) {
+          if (path === `/${page}` || path === `/${page}/`) {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(readFileSync(join(redirectsRoot, page, 'index.html')));
+            return;
+          }
+        }
+        next();
+      });
+    },
+  };
+}
 
 function readFileSyncIfPresent(path: URL) {
   try {
@@ -47,6 +81,7 @@ export default defineConfig(() => {
     base: '/app/',
     plugins: [
       react(),
+      publishHostingRedirects(),
       ...(obsLocal ? [localObsDemo({ ...env, ...process.env })] : []),
       localAccountSession(runtime),
       workflowAssist(runtime, { ...env, ...process.env }),
@@ -55,12 +90,8 @@ export default defineConfig(() => {
     server: {
       port: 5173,
       proxy: {
+        // Eval monitor calls /api/agent/v1/transactions (unprefixed). Proxy /api to the runtime.
         '/api': runtime,
-        '/eval/api/transactions': {
-          target: process.env.STEEL_MUSHROOM_ORIGIN || 'http://127.0.0.1:9000',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/eval\/api\/transactions/, '/api/agent/v1/transactions'),
-        },
       },
     },
     build: {

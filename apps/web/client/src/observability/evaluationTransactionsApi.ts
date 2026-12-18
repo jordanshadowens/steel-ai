@@ -1,0 +1,74 @@
+import { getSession, sessionIsCurrent } from '../auth/session';
+
+/** Agent transaction with optional Artificial Analysis leaderboard matches. */
+export type EvaluationTransaction = {
+  id: number | string;
+  created_ms: number;
+  task_id: string;
+  role: string;
+  provider: string;
+  model: string;
+  time_ms: number;
+  first_answer_ms: number;
+  cost_usd: number | null;
+  matched_slug: string | null;
+  matched_name: string | null;
+  mean_time_to_first_answer_token_seconds: number | null;
+  mean_output_tokens_per_second: number | null;
+  reference_cost_per_task: number | null;
+  prompt: string | null;
+  response: string | null;
+};
+
+/**
+ * Unprefixed portal path that staging serves as JSON.
+ * Do not rewrite through /cloud-runtime (workspaceApiPath) unless that prefix is proven.
+ */
+export const AGENT_TRANSACTIONS_PATH = '/api/agent/v1/transactions';
+
+function isJsonResponse(response: Response): boolean {
+  const type = response.headers.get('content-type') || '';
+  return type.toLowerCase().includes('application/json');
+}
+
+async function readTransactions(response: Response): Promise<EvaluationTransaction[]> {
+  if (!isJsonResponse(response)) {
+    throw new Error('Evaluation transactions endpoint returned non-JSON');
+  }
+  const result = (await response.json()) as { transactions?: EvaluationTransaction[]; error?: string };
+  if (!response.ok) {
+    throw new Error(result.error || 'Could not load transactions');
+  }
+  return Array.isArray(result.transactions) ? result.transactions : [];
+}
+
+/**
+ * Loads evaluation transactions from `/api/agent/v1/transactions` only.
+ * Rejects HTML SPA fallbacks. Does not fall back to `/eval/api/transactions`.
+ */
+export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
+  const session = getSession();
+  if (
+    session.mode !== 'local' &&
+    !(session.mode === 'account' && (session.idToken || session.cookieAuthenticated))
+  ) {
+    throw new Error('Sign in before accessing your workspace.');
+  }
+  const cookie = session.mode === 'account' && session.cookieAuthenticated === true;
+  const headers = new Headers();
+  if (session.mode === 'account' && session.idToken) {
+    headers.set('Authorization', `Bearer ${session.idToken}`);
+  }
+  // Fetch the portal path as-is — authenticatedFetch would prefix /cloud-runtime in cloud mode.
+  const response = await fetch(AGENT_TRANSACTIONS_PATH, {
+    signal,
+    headers,
+    credentials: cookie ? 'same-origin' : 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  if (!sessionIsCurrent(session.epoch)) {
+    throw new Error('The workspace session changed. The previous response was discarded.');
+  }
+  return readTransactions(response);
+}

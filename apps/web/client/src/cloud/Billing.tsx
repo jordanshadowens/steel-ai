@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { getSession, sessionIsCurrent } from '../auth/session';
+import './api-keys.css';
+
+async function billingRequest(path: string): Promise<{ url?: string; error?: string }> {
+  const session = getSession();
+  if (!session.idToken && !session.cookieAuthenticated) {
+    throw new Error('Sign in before opening billing.');
+  }
+  const response = await fetch('/api/billing/' + path, {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: session.cookieAuthenticated ? 'same-origin' : 'omit',
+    redirect: 'error',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session.idToken ? { Authorization: 'Bearer ' + session.idToken } : {}),
+      ...(session.cookieAuthenticated ? { 'X-Steel-CSRF': '1' } : {}),
+    },
+    body: '{}',
+  });
+  const value = await response.json().catch(() => undefined) as { url?: string; error?: string } | undefined;
+  if (!sessionIsCurrent(session.epoch)) throw new Error('Your workspace session changed.');
+  if (!response.ok) throw new Error(value?.error || 'Unable to open billing.');
+  return value ?? {};
+}
+
+/**
+ * Stripe entry points for launch: checkout and customer portal.
+ * Marketing /billing redirects here via /app/#/settings?section=billing.
+ */
+export function Billing() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function open(path: 'checkout' | 'portal' | 'onboarding') {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await billingRequest(path);
+      if (result.url) {
+        window.location.assign(result.url);
+        return;
+      }
+      setNotice('Billing response did not include a redirect URL.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to open billing.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="workspace-setting" id="settings-billing" tabIndex={-1} aria-labelledby="settings-billing-title">
+      <header className="workspace-setting-heading">
+        <div>
+          <h2 id="settings-billing-title">Billing</h2>
+          <p>Manage Stripe checkout and the customer billing portal for this workspace.</p>
+        </div>
+      </header>
+      {error && <p className="workspace-keys-error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <div className="workspace-setting-actions">
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void open('checkout')}>
+          Start checkout
+        </button>
+        <button type="button" className="btn" disabled={busy} onClick={() => void open('portal')}>
+          Open billing portal
+        </button>
+        <button type="button" className="btn" disabled={busy} onClick={() => void open('onboarding')}>
+          Continue onboarding
+        </button>
+      </div>
+    </section>
+  );
+}
