@@ -14,7 +14,14 @@ export function Connections({section}: {section: Kind}) {
     setBusy(true);
     setError('');
     setNotice('');
-    const body = form ? Object.fromEntries(new FormData(form)) : undefined;
+    // Blank secrets mean "keep current"; omit them so the API does not clear stored credentials.
+    const body = form ? Object.fromEntries(new FormData(form)) as Record<string, FormDataEntryValue> : undefined;
+    if (body) {
+      for (const secretField of ['apiKey', 'password'] as const) {
+        const value = body[secretField];
+        if (typeof value === 'string' && !value.trim()) delete body[secretField];
+      }
+    }
     try {
       await connectionRequest('/' + kind, form ? (test ? 'POST' : 'PUT') : 'DELETE', body);
       if (test) { setNotice('Connection test passed.'); return; }
