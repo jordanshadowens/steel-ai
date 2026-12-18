@@ -4,14 +4,16 @@ Portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`
 
 These server changes must be **merged and deployed** with the Creator client. Client-only merges do not clear DEF-06/07/08/10.
 
+**Service ownership:** DEF-06 → **steel-api** (keys). DEF-07 → **steel-ai-core** (runtime `verifyIdentity`) + **steel-web** (cookie→Bearer). DEF-08 → **steel-web** (`ops-observability.mjs`). steel-api does **not** register `/api/agent/v1/transactions` or `/cloud-runtime/api/observability/*`.
+
 ## Required PRs (merge + deploy)
 
 | Order | Repository | PR / branch | Commit (known good) | Defect |
 | --- | --- | --- | --- | --- |
-| 1 | [steel-api](https://github.com/jordanshadowens/steel-api) | [#6](https://github.com/jordanshadowens/steel-api/pull/6) / [#9](https://github.com/jordanshadowens/steel-api/pull/9) (`cursor/launch-authz-complete-11`, includes `76e718d`) | `76e718d`+ | DEF-06 keys identity |
-| 2 | [steel-ai-core](https://github.com/jordanshadowens/steel-ai-core) | [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) (`cursor/launch-authz-complete-11`) | `portalEvalTransactions` | DEF-07 eval session |
-| 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | **[#10](https://github.com/jordanshadowens/steel-web/pull/10)** (`cursor/launch-agent-runs-12`, base `staging/steel-pro`) | **`efee8e9`** | DEF-07/08 + **DEF-10** agent-runs empty 200 |
-| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) / [#17](https://github.com/jordanshadowens/steel-ai/pull/17) | pin Creator as gateway `CREATOR_REF` | client paths + DEF-10 deploy notes |
+| 1 | [steel-api](https://github.com/jordanshadowens/steel-api) | [#6](https://github.com/jordanshadowens/steel-api/pull/6) / [#9](https://github.com/jordanshadowens/steel-api/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`) | `0d05fef`+ | DEF-06 keys identity |
+| 2 | [steel-ai-core](https://github.com/jordanshadowens/steel-ai-core) | [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) (+ successor `cursor/fix-api-pr6-coding-01`) | `portalEvalTransactions` / `623c8de` | DEF-07 eval session |
+| 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | **[#10](https://github.com/jordanshadowens/steel-web/pull/10)** / [#9](https://github.com/jordanshadowens/steel-web/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`, base `staging/steel-pro`) | **`efee8e9`** / ops + session bridge | DEF-07/08 + **DEF-10** agent-runs empty 200 |
+| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) / [#17](https://github.com/jordanshadowens/steel-ai/pull/17) (+ successor `cursor/fix-api-pr6-coding-01`) | pin Creator as gateway `CREATOR_REF` | client paths + deploy notes |
 
 **DEF-10 gateway pin:** Deploy portal gateway from **steel-web@`efee8e9`** ([PR #10](https://github.com/jordanshadowens/steel-web/pull/10)). That revision returns **200** `{ "agents": [], "source": "unavailable" }` for authorized observability when `STEEL_OBSERVABILITY_WORKSPACE_HASH` or `STEEL_OBSERVABILITY_LOG_VIEWS` is unset. **Do not deploy steel-web [PR #9](https://github.com/jordanshadowens/steel-web/pull/9) alone for DEF-10** — PR #9 only covers ops JSON + eval cookie bridge; it still 503s agent-runs without Logging env.
 
