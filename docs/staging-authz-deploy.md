@@ -2,7 +2,7 @@
 
 Portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`
 
-These three server changes must be **merged and deployed** with the Creator client. Client-only merges do not clear DEF-06/07/08.
+These server changes must be **merged and deployed** with the Creator client. Client-only merges do not clear DEF-06/07/08/10.
 
 ## Required PRs (merge + deploy)
 
@@ -10,10 +10,12 @@ These three server changes must be **merged and deployed** with the Creator clie
 | --- | --- | --- | --- | --- |
 | 1 | [steel-api](https://github.com/jordanshadowens/steel-api) | [#6](https://github.com/jordanshadowens/steel-api/pull/6) / [#9](https://github.com/jordanshadowens/steel-api/pull/9) (`cursor/launch-authz-complete-11`, includes `76e718d`) | `76e718d`+ | DEF-06 keys identity |
 | 2 | [steel-ai-core](https://github.com/jordanshadowens/steel-ai-core) | [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) (`cursor/launch-authz-complete-11`) | `portalEvalTransactions` | DEF-07 eval session |
-| 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | [#9](https://github.com/jordanshadowens/steel-web/pull/9) base `staging/steel-pro` | `ops-observability.mjs` + cookie bridge | DEF-07 gateway + DEF-08 ops JSON |
-| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) | pin as gateway `CREATOR_REF` | client paths/credentials |
+| 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | **[#10](https://github.com/jordanshadowens/steel-web/pull/10)** (`cursor/launch-agent-runs-12`, base `staging/steel-pro`) | **`efee8e9`** | DEF-07/08 + **DEF-10** agent-runs empty 200 |
+| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) / [#17](https://github.com/jordanshadowens/steel-ai/pull/17) | pin Creator as gateway `CREATOR_REF` | client paths + DEF-10 deploy notes |
 
-Redeploy order: **keys service → account runtime → portal gateway (with new `CREATOR_REF`)**.
+**DEF-10 gateway pin:** Deploy portal gateway from **steel-web@`efee8e9`** ([PR #10](https://github.com/jordanshadowens/steel-web/pull/10)). That revision returns **200** `{ "agents": [], "source": "unavailable" }` for authorized observability when `STEEL_OBSERVABILITY_WORKSPACE_HASH` or `STEEL_OBSERVABILITY_LOG_VIEWS` is unset. **Do not deploy steel-web [PR #9](https://github.com/jordanshadowens/steel-web/pull/9) alone for DEF-10** — PR #9 only covers ops JSON + eval cookie bridge; it still 503s agent-runs without Logging env.
+
+Redeploy order: **keys service → account runtime → portal gateway (`steel-web@efee8e9` + new `CREATOR_REF`)**.
 
 ## Exact env vars for staging (`steelai-staging-2026`)
 
@@ -31,6 +33,8 @@ Missing `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` without the allow flag → `503 W
 
 ### Portal gateway (`steel-web` / Cloud Run portal)
 
+**Image / source pin (required for DEF-10):** build and deploy from **[steel-web PR #10](https://github.com/jordanshadowens/steel-web/pull/10) commit `efee8e9`**. Do not ship a gateway revision that stops at PR #9 (`e1280ef`).
+
 | Env | Value / rule |
 | --- | --- |
 | `STEEL_CLOUD_PUBLIC_ORIGIN` | `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app` |
@@ -39,9 +43,9 @@ Missing `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` without the allow flag → `503 W
 | `STEEL_WORKSPACE_KEYS_ORIGIN` | HTTPS origin of the keys revision that has the env above |
 | `STEEL_WORKSPACE_FIREBASE_PROJECT` | `steelai-staging-2026` |
 | `STEEL_API_ORIGIN` | Existing API origin (non-workspace paths) |
-| `CREATOR_REF` | Git SHA of the merged steel-ai Creator commit |
+| `CREATOR_REF` | Git SHA of the merged **steel-ai** Creator commit (client bundle); separate from the **steel-web@`efee8e9`** gateway pin above |
 
-Gateway must ship `ops-observability.mjs` in the image (`Dockerfile` COPY list) so these return JSON (auth-gated), not SPA HTML:
+Gateway must ship `ops-observability.mjs` and `agent-observability.mjs` in the image (`Dockerfile` COPY list) so these return JSON (auth-gated), not SPA HTML:
 
 - `/cloud-runtime/api/observability/traffic`
 - `/cloud-runtime/api/observability/usage`
@@ -73,3 +77,25 @@ POST /cloud-runtime/api/observability/events             → 201 JSON (or 403 DE
 ```
 
 `403` with `DEVELOPER_REQUIRED` is entitlement (DEF-09), not a routing failure.
+
+## DEF-10 — Agent history (`/cloud-runtime/api/observability/agent-runs`)
+
+Fleet / Audit / Executions call this route. Requires gateway **[steel-web PR #10](https://github.com/jordanshadowens/steel-web/pull/10) @ `efee8e9`**. With that revision, **missing Cloud Logging wiring must return HTTP 200** `{ "agents": [], "source": "unavailable" }` — never `503 Agent history is unavailable.` PR #9 alone is insufficient.
+
+### Optional env (portal gateway) to populate live history
+
+| Env | Purpose |
+| --- | --- |
+| `STEEL_OBSERVABILITY_WORKSPACE_HASH` | SHA-256 hex of the workspace owner Firebase UID allowed to read agent history |
+| `STEEL_OBSERVABILITY_LOG_VIEWS` | Comma-separated Logging views (e.g. `steel-workspace-agent-triage,steel-workspace-agent-security,steel-workspace-agent-deployment`) |
+| `STEEL_OBSERVABILITY_HEARTBEAT_EXPIRY_SECONDS` | Optional (default 60) |
+| `STEEL_OBSERVABILITY_SCHEDULE_GRACE_SECONDS` | Optional (default 120) |
+| `STEEL_OBSERVABILITY_ALERT_FAILURES` | Optional (default 3) |
+
+Requires GCE/Cloud Logging writer + Logging read on those views (and related Scheduler / Run Job signals). Without these envs, empty 200 JSON is intentional and launch-safe.
+
+Authenticated smoke:
+
+```text
+GET /cloud-runtime/api/observability/agent-runs → 200 JSON { "agents": [...] }  (empty list OK; 503 is a regression)
+```
