@@ -8,10 +8,10 @@ These three server changes must be **merged and deployed** with the Creator clie
 
 | Order | Repository | PR / branch | Commit (known good) | Defect |
 | --- | --- | --- | --- | --- |
-| 1 | [steel-api](https://github.com/jordanshadowens/steel-api) | [#6](https://github.com/jordanshadowens/steel-api/pull/6) / `cursor/launch-authz-08` (also `cursor/launch-authz-fixes-10`) | `76e718d` | DEF-06 keys identity |
-| 2 | [steel-ai-core](https://github.com/jordanshadowens/steel-ai-core) | `cursor/launch-authz-fixes-10` (runtime account server) | includes `portalEvalTransactions` | DEF-07 eval session |
-| 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | `cursor/launch-authz-fixes-10` base `staging/steel-pro` | includes `ops-observability.mjs` + transactions cookie bridge | DEF-07 gateway + DEF-08 ops JSON |
-| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | Creator client PR (this repo) | pin as gateway `CREATOR_REF` | client paths/credentials |
+| 1 | [steel-api](https://github.com/jordanshadowens/steel-api) | [#6](https://github.com/jordanshadowens/steel-api/pull/6) / [#9](https://github.com/jordanshadowens/steel-api/pull/9) (`cursor/launch-authz-complete-11`, includes `76e718d`) | `76e718d`+ | DEF-06 keys identity |
+| 2 | [steel-ai-core](https://github.com/jordanshadowens/steel-ai-core) | [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) (`cursor/launch-authz-complete-11`) | `portalEvalTransactions` | DEF-07 eval session |
+| 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | [#9](https://github.com/jordanshadowens/steel-web/pull/9) base `staging/steel-pro` | `ops-observability.mjs` + cookie bridge | DEF-07 gateway + DEF-08 ops JSON |
+| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) | pin as gateway `CREATOR_REF` | client paths/credentials |
 
 Redeploy order: **keys service → account runtime → portal gateway (with new `CREATOR_REF`)**.
 
