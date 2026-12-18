@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
 
 const port = Number(process.env.PORT || 8080);
 
@@ -12,6 +13,9 @@ let connections = { ai: null, database: null };
 
 /** @type {object[]} */
 let accountKeys = [];
+
+/** @type {object[]} */
+let workflowRows = seedPublishedAgentWorkflows();
 
 function send(res, status, body) {
   const payload = JSON.stringify(body);
@@ -252,6 +256,123 @@ function handleObservability(req, res, path) {
   return true;
 }
 
+function libraryRow(row) {
+  return {
+    workflow_id: row.workflow_id,
+    name: row.name,
+    version: row.version,
+    status: row.status,
+    created_at: row.created_at,
+  };
+}
+
+async function handleWorkflows(req, res, path, url) {
+  if (path === '/api/workflows' && req.method === 'GET') {
+    const status = url.searchParams.get('status');
+    const trash = url.searchParams.get('trash');
+    let rows = workflowRows;
+    if (trash === '1') rows = rows.filter((row) => row.deleted_at);
+    else rows = rows.filter((row) => !row.deleted_at);
+    if (status) rows = rows.filter((row) => row.status === status);
+    // Library lists latest row per workflow_id.
+    const latest = new Map();
+    for (const row of rows) {
+      const current = latest.get(row.workflow_id);
+      if (!current || row.version > current.version) latest.set(row.workflow_id, row);
+    }
+    send(res, 200, { workflows: [...latest.values()].map(libraryRow) });
+    return true;
+  }
+
+  if (path === '/api/workflows' && req.method === 'POST') {
+    const body = await readJson(req);
+    const definition = body.definition;
+    if (!definition?.workflow_id) {
+      send(res, 400, { error: 'workflow_id is required.' });
+      return true;
+    }
+    if (workflowRows.some((row) => row.workflow_id === definition.workflow_id && !row.deleted_at)) {
+      send(res, 409, { ok: false, error: 'Workflow ID already exists.' });
+      return true;
+    }
+    const row = {
+      workflow_id: definition.workflow_id,
+      name: definition.name,
+      version: 1,
+      status: 'draft',
+      created_at: new Date().toISOString(),
+      definition: { ...definition, version: 1, status: 'draft' },
+    };
+    workflowRows = [row, ...workflowRows];
+    send(res, 200, { ok: true, row });
+    return true;
+  }
+
+  const versionsMatch = /^\/api\/workflows\/([^/]+)\/versions$/.exec(path);
+  if (versionsMatch && req.method === 'POST') {
+    const id = decodeURIComponent(versionsMatch[1]);
+    const body = await readJson(req);
+    const definition = body.definition;
+    if (!definition) {
+      send(res, 400, { error: 'definition is required.' });
+      return true;
+    }
+    const current = workflowRows.filter((row) => row.workflow_id === id && !row.deleted_at);
+    if (!current.length) {
+      send(res, 404, { error: 'Workflow not found.' });
+      return true;
+    }
+    const version = Math.max(...current.map((row) => row.version)) + 1;
+    const row = {
+      workflow_id: id,
+      name: definition.name ?? current[0].name,
+      version,
+      status: 'draft',
+      created_at: new Date().toISOString(),
+      definition: { ...definition, workflow_id: id, version, status: 'draft' },
+    };
+    workflowRows = [row, ...workflowRows];
+    send(res, 200, { ok: true, row });
+    return true;
+  }
+
+  const publishMatch = /^\/api\/workflows\/([^/]+)\/publish$/.exec(path);
+  if (publishMatch && req.method === 'POST') {
+    const id = decodeURIComponent(publishMatch[1]);
+    const body = await readJson(req);
+    const version = Number(body.version);
+    const row = workflowRows.find(
+      (item) => item.workflow_id === id && item.version === version && !item.deleted_at,
+    );
+    if (!row) {
+      send(res, 404, { error: 'Workflow version not found.' });
+      return true;
+    }
+    row.status = 'published';
+    row.definition = { ...row.definition, status: 'published', version: row.version };
+    // Login-off open runtime auto-approves publish so Runner can use the workflow.
+    send(res, 200, { approval_id: 0, status: 'approved' });
+    return true;
+  }
+
+  const oneMatch = /^\/api\/workflows\/([^/]+)$/.exec(path);
+  if (oneMatch && req.method === 'GET') {
+    const id = decodeURIComponent(oneMatch[1]);
+    const versionParam = url.searchParams.get('version');
+    const version = versionParam ? Number(versionParam) : null;
+    const versions = workflowRows.filter(
+      (row) =>
+        row.workflow_id === id &&
+        !row.deleted_at &&
+        (version === null || row.version === version),
+    );
+    send(res, 200, { versions });
+    return true;
+  }
+
+  return false;
+}
+
 export function createOpenRuntimeServer() {
   return createServer((req, res) => {
     void (async () => {
@@ -272,9 +393,6 @@ export function createOpenRuntimeServer() {
       }
       if (req.method === 'GET' && (path === '/api/health' || path === '/health')) {
         return send(res, 200, { ok: true, mode: 'local', service: 'steel-staging-open-runtime' });
-      }
-      if (req.method === 'GET' && path === '/api/workflows') {
-        return send(res, 200, { workflows: [] });
       }
       if (req.method === 'GET' && path === '/api/skills') {
         return send(res, 200, { skills: [] });
@@ -315,6 +433,7 @@ export function createOpenRuntimeServer() {
       }
 
       try {
+        if (await handleWorkflows(req, res, path, url)) return;
         if (await handleDesigner(req, res, path)) return;
         if (await handleConnections(req, res, path)) return;
         if (await handleAccountKeys(req, res, path)) return;
@@ -333,6 +452,7 @@ export function resetOpenRuntimeState() {
   designerTypes.clear();
   connections = { ai: null, database: null };
   accountKeys = [];
+  workflowRows = seedPublishedAgentWorkflows();
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

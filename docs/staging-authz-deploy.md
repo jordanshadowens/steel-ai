@@ -115,5 +115,8 @@ Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** 
 | `GET /cloud-runtime/api/observability/*` | `200` empty/demo JSON |
 | `POST /cloud-runtime/api/billing/checkout` | `200` staging stub (no Stripe charge) |
 | Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
+| `GET /cloud-runtime/api/workflows?status=published` | Includes seven Cloud Run agent workflows (`project-manager` … `evaluator`) |
 
 **Residual portal gate:** steel-web may still 401 connections/billing/observability/keys before proxy. Creator client `mode=local` walkthrough stubs keep those surfaces usable until portal allows local through. Production (`api.steelai.dev`) account login remains required.
+
+**Cloud Run agent hub (no secrets):** `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` — keep staging login off.

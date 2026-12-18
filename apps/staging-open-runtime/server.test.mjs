@@ -70,6 +70,28 @@ test('keeps local runtime-config for login-off staging', async () => {
   assert.equal(result.json.mode, 'local');
 });
 
+test('seeds seven published Cloud Run agent workflows', async () => {
+  const listed = await hit('GET', '/api/workflows?status=published');
+  assert.equal(listed.status, 200);
+  const ids = listed.json.workflows.map((row) => row.workflow_id).sort();
+  assert.deepEqual(ids, [
+    'coding-agent',
+    'evaluator',
+    'frontend-agent',
+    'infra-agent',
+    'marketing-agent',
+    'product-tester',
+    'project-manager',
+  ]);
+  const detail = await hit('GET', '/api/workflows/evaluator');
+  assert.equal(detail.status, 200);
+  assert.equal(detail.json.versions[0].status, 'published');
+  assert.ok(
+    detail.json.versions[0].definition.inputs.some((input) => input.name === 'prUrl' && input.required),
+  );
+  assert.match(detail.json.versions[0].definition.agent_hub_url, /steel-cursor-agents/);
+});
+
 test('serves connections, keys, billing, observability, and eval without auth', async () => {
   const connections = await hit('GET', '/api/connections');
   assert.equal(connections.status, 200);

@@ -1,3 +1,5 @@
+import { publishedAgentWorkflowRows } from '../cloud/agentWorkflowLibrary';
+
 /**
  * Map workspace API paths for cloud portal builds.
  * Most `/api/...` routes go under `/cloud-runtime` when `VITE_STEEL_CLOUD=1`.
@@ -399,6 +401,48 @@ export async function authenticatedFetch(
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
+  }
+  // Staging login-off: ensure the seven Cloud Run agent workflows are published
+  // in the library even when open-runtime has not been redeployed yet.
+  if (
+    snapshot.mode === 'local' &&
+    response.ok &&
+    (url.pathname === '/api/workflows' || url.pathname.startsWith('/api/workflows/'))
+  ) {
+    const seeded = publishedAgentWorkflowRows();
+    if (url.pathname === '/api/workflows') {
+      const payload = await response.clone().json().catch(() => ({ workflows: [] })) as {
+        workflows?: Array<{ workflow_id: string; status?: string }>;
+      };
+      const statusFilter = url.searchParams.get('status');
+      const existing = Array.isArray(payload.workflows) ? payload.workflows : [];
+      const have = new Set(existing.map((row) => row.workflow_id));
+      const missing = seeded.filter((row) => !have.has(row.workflow_id));
+      const merged = [
+        ...existing,
+        ...missing.map(({ definition: _definition, ...row }) => row),
+      ].filter((row) => !statusFilter || row.status === statusFilter);
+      if (missing.length) {
+        return new Response(JSON.stringify({ workflows: merged }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    } else if (!url.pathname.includes('/publish') && !url.pathname.endsWith('/versions')) {
+      const id = decodeURIComponent(url.pathname.slice('/api/workflows/'.length).split('/')[0] ?? '');
+      const payload = await response.clone().json().catch(() => ({ versions: [] })) as {
+        versions?: unknown[];
+      };
+      if ((!payload.versions || payload.versions.length === 0) && id) {
+        const match = seeded.filter((row) => row.workflow_id === id);
+        if (match.length) {
+          return new Response(JSON.stringify({ versions: match }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      }
+    }
   }
   if (snapshot.mode === 'account' && response.status === 401) {
     // A workspace endpoint can reject a request while the website login is valid.
