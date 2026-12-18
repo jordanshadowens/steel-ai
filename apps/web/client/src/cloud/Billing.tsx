@@ -65,9 +65,22 @@ export function Billing() {
       </header>
       {error && <p className="workspace-keys-error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      <div className="workspace-plan-summary" aria-label="Workspace plans">
+        <article>
+          <h3>BASIC</h3>
+          <p className="workspace-plan-price">Free</p>
+          <p>Workflow authoring and execution, scoped agent tokens, managed SQLite and custom database connections, 1 GiB storage.</p>
+        </article>
+        <article>
+          <h3>Developer</h3>
+          <p className="workspace-plan-price">$29.99<span>/mo</span></p>
+          <p>Higher storage and API allowances, Platform Observability and detailed execution logs.</p>
+        </article>
+      </div>
+      <p className="status-line">Usage warnings at 80% and 95%. Automatic overage billing is disabled.</p>
       <div className="workspace-setting-actions">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void open('checkout')}>
-          Start checkout
+          Start Developer checkout
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => void open('portal')}>
           Open billing portal

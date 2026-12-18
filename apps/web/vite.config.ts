@@ -10,12 +10,17 @@ import { localAccountSession } from './local-session.mts';
 import { workflowAssist } from './workflow-assist.mts';
 import { localObsDemo } from './local-obs-demo.mts';
 
-/** Publish /signup and /billing redirect HTML beside /app on the portal host. */
+/** Publish marketing landing + /signup and /billing HTML beside /app on the portal host. */
 function publishHostingRedirects(): Plugin {
   const redirectsRoot = fileURLToPath(new URL('./hosting-redirects', import.meta.url));
+  const landingRoot = fileURLToPath(new URL('./hosting-landing', import.meta.url));
   const publicRoot = fileURLToPath(new URL('./public', import.meta.url));
   const pages = ['signup', 'billing'] as const;
   function publish() {
+    mkdirSync(publicRoot, { recursive: true });
+    copyFileSync(join(landingRoot, 'index.html'), join(publicRoot, 'index.html'));
+    copyFileSync(join(landingRoot, 'landing.css'), join(publicRoot, 'landing.css'));
+    copyFileSync(join(landingRoot, 'landing.js'), join(publicRoot, 'landing.js'));
     for (const page of pages) {
       const destDir = join(publicRoot, page);
       mkdirSync(destDir, { recursive: true });
@@ -29,6 +34,21 @@ function publishHostingRedirects(): Plugin {
       publish();
       server.middlewares.use((req, res, next) => {
         const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+        if (path === '/' || path === '/index.html') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.end(readFileSync(join(landingRoot, 'index.html')));
+          return;
+        }
+        if (path === '/landing.css' || path === '/landing.js') {
+          res.statusCode = 200;
+          res.setHeader(
+            'Content-Type',
+            path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+          );
+          res.end(readFileSync(join(landingRoot, path.slice(1))));
+          return;
+        }
         for (const page of pages) {
           if (path === `/${page}` || path === `/${page}/`) {
             res.statusCode = 200;

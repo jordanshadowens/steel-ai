@@ -1,0 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, it } from 'vitest';
+
+const landingRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../hosting-landing');
+
+it('ships the approved launch landing copy and anchors', () => {
+  const html = readFileSync(join(landingRoot, 'index.html'), 'utf8');
+  expect(html).toContain('AI workflows you can author, run, and prove.');
+  expect(html).toContain('Create workspace');
+  expect(html).toContain('See how it works');
+  expect(html).toContain('id="how-it-works"');
+  expect(html).toContain('id="pricing"');
+  expect(html).toContain('BASIC');
+  expect(html).toContain('$29.99');
+  expect(html).toContain('Open Evaluation');
+  expect(html).not.toContain('purple');
+});
+
+it('routes staging walkthrough CTAs into the app shell', () => {
+  const script = readFileSync(join(landingRoot, 'landing.js'), 'utf8');
+  expect(script).toContain('steel-portal-staging');
+  expect(script).toContain("primary: walkthrough ? '/app/' : '/signup'");
+  expect(script).toContain("observability: '/app/#/observability?view=eval-monitor'");
+});

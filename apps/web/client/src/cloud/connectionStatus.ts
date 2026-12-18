@@ -8,12 +8,19 @@ export type ConnectionStatus = {
 
 export async function connectionRequest<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const session = getSession();
-  if (!session.cookieAuthenticated) throw new Error('Sign in to manage workspace connections.');
+  if (!session.idToken && !session.cookieAuthenticated) {
+    throw new Error('Sign in to manage workspace connections.');
+  }
   const response = await fetch('/cloud-runtime/api/connections' + path, {
-    method, cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+    method,
+    cache: 'no-store',
+    credentials: session.cookieAuthenticated ? 'same-origin' : 'omit',
+    redirect: 'error',
+    signal,
     headers: {
-      ...(method !== 'GET' ? {'X-Steel-CSRF': '1'} : {}),
-      ...(body ? {'Content-Type': 'application/json'} : {}),
+      ...(session.idToken ? { Authorization: 'Bearer ' + session.idToken } : {}),
+      ...(method !== 'GET' && session.cookieAuthenticated ? { 'X-Steel-CSRF': '1' } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });

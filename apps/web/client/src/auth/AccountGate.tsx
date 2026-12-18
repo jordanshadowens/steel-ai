@@ -20,6 +20,16 @@ import {
 const EMAIL_KEY = 'steel.account.pending-email.v1';
 const CLOUD_SIGN_IN = 'https://steelai.dev/signin';
 
+function signupIntent(location: Pick<Location, 'hash' | 'pathname' | 'search'> = window.location) {
+  const hashPath = location.hash.split('?')[0];
+  return (
+    hashPath === '#/signup' ||
+    location.pathname === '/signup' ||
+    new URLSearchParams(location.search).get('intent') === 'signup' ||
+    new URLSearchParams(location.hash.split('?')[1] ?? '').get('intent') === 'signup'
+  );
+}
+
 function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="account-gate">
@@ -313,13 +323,17 @@ function SignIn() {
       setBusy(false);
     }
   };
+  const creating = signupIntent();
   return (
-    <AccountFrame title={code ? 'Finish signing in' : 'Open your workspace'}>
+    <AccountFrame title={code ? 'Finish signing in' : creating ? 'Create your workspace' : 'Open your workspace'}>
       {import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging' && (
         <p>
           Test environment. Workspaces are temporary and may reset when the
           server restarts.
         </p>
+      )}
+      {creating && !code && (
+        <p>Start with an email link. BASIC is free and does not require a credit card.</p>
       )}
       <form hidden={Boolean(code && busy)} onSubmit={(event) => void submit(event)}>
         <label htmlFor="account-email">Email address</label>
@@ -337,7 +351,9 @@ function SignIn() {
             ? 'Working…'
             : code
               ? 'Confirm email and sign in'
-              : 'Send sign-in link'}
+              : creating
+                ? 'Send signup link'
+                : 'Send sign-in link'}
         </button>
       </form>
       <p role="status">{message}</p>
@@ -354,7 +370,9 @@ function SignIn() {
         </button>
       )}
       <p>
-        Use the email your server owner approved.
+        {creating
+          ? 'Use the email you want attached to this workspace.'
+          : 'Use the email your server owner approved.'}
       </p>
     </AccountFrame>
   );
@@ -535,26 +553,31 @@ export function AccountGate({ children }: { children: ReactNode }) {
     session.config?.mode === 'account' &&
     session.config.authMethod === 'session-cookie'
   ) {
+    const creating = signupIntent();
     return (
-      <AccountFrame title="Open your workspace">
-        <p>Sign in with your email. You’ll get a link to open in this browser.</p>
+      <AccountFrame title={creating ? 'Create your workspace' : 'Open your workspace'}>
+        <p>
+          {creating
+            ? 'Start with an email link. BASIC is free and does not require a credit card.'
+            : 'Sign in with your email. You’ll get a link to open in this browser.'}
+        </p>
         {session.message && <p className="account-message" role="status">{session.message}</p>}
-        <a className="btn btn-primary account-primary" href={CLOUD_SIGN_IN}>
-          Sign in to Steel AI Cloud
-        </a>
+        <form className="account-direct" onSubmit={(event) => void requestLink(event)}>
+          <label htmlFor="workspace-email">Email address</label>
+          <input id="workspace-email" type="email" autoComplete="email"
+            required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <button className="btn btn-primary" type="submit" disabled={sendingLink}>
+            {sendingLink ? 'Sending…' : creating ? 'Send signup link' : 'Send sign-in link'}
+          </button>
+        </form>
         {emailStatus && <p className="account-message" role="status">{emailStatus}</p>}
-        <details className="account-options">
-          <summary>Sign in to this workspace directly</summary>
-          <form onSubmit={(event) => void requestLink(event)}>
-            <label htmlFor="workspace-email">Email address</label>
-            <input id="workspace-email" type="email" autoComplete="email"
-              required value={email} onChange={(event) => setEmail(event.target.value)} />
-            <button className="btn" type="submit" disabled={sendingLink}>
-              {sendingLink ? 'Sending…' : 'Send sign-in link'}
-            </button>
-          </form>
-        </details>
-        <p className="account-note">Workflow Creator preview requires account approval.</p>
+        <p>
+          Prefer the hosted account portal?{' '}
+          <a className="account-link" href={CLOUD_SIGN_IN}>Sign in to Steel AI Cloud</a>
+        </p>
+        <p className="account-note">
+          New workspaces may wait for account approval before Creator preview is available.
+        </p>
       </AccountFrame>
     );
   }

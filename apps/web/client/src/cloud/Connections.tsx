@@ -52,7 +52,8 @@ export function Connections({section}: {section: Kind}) {
         <label>Provider URL <input name="baseUrl" type="url" defaultValue={ai?.baseUrl} placeholder="https://provider.example/v1" required maxLength={2048} disabled={busy} /></label>
         <small>Use a public HTTPS base URL or an OpenAI-compatible Chat Completions endpoint.</small>
         <label>Model ID <input name="model" defaultValue={ai?.model} required maxLength={256} disabled={busy} /></label>
-        <label>API key <input name="apiKey" type="password" autoComplete="new-password" required maxLength={2048} disabled={busy} /></label>
+        <label>API key <input name="apiKey" type="password" autoComplete="new-password" required={!ai} maxLength={2048} disabled={busy} placeholder={ai ? 'Leave blank to keep current' : undefined} /></label>
+        {ai && <small>Leave the API key blank to keep the current secret.</small>}
         <div className="workspace-setting-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>Test and save</button>
           <button type="submit" className="btn" value="test" disabled={busy}>Test connection</button>
@@ -75,7 +76,8 @@ export function Connections({section}: {section: Kind}) {
         </div>
         <label>Database name <input name="database" defaultValue={database?.database} required maxLength={63} disabled={busy} /></label>
         <label>Username <input name="user" defaultValue={database?.user} required maxLength={128} disabled={busy} /></label>
-        <label>Password <input name="password" type="password" autoComplete="new-password" required maxLength={2048} disabled={busy} /></label>
+        <label>Password <input name="password" type="password" autoComplete="new-password" required={!database} maxLength={2048} disabled={busy} placeholder={database ? 'Leave blank to keep current' : undefined} /></label>
+        {database && <small>Leave the password blank to keep the current secret.</small>}
         <p>TLS mode <strong>Verify server certificate and hostname</strong></p>
         <label>CA certificate (optional PEM)
           <textarea name="ca" rows={4} maxLength={12000} disabled={busy} placeholder="-----BEGIN CERTIFICATE-----" />

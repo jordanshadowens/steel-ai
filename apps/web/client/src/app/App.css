@@ -32,7 +32,8 @@
 .account-link, .account-options summary { color: var(--color-accent); font-weight: 600; }
 .account-options summary { cursor: pointer; padding-block: 8px; }
 .account-options form { margin-top: 8px; }
-.account-card form:not([hidden]) { display: grid; gap: 8px; }
+.account-card form:not([hidden]),
+.account-direct { display: grid; gap: 8px; }
 .account-card label { font-weight: 600; }
 .account-card input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .account-card .account-note { border-top: 1px solid var(--color-border-soft); padding-top: 12px; font-size: 13px; }

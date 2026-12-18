@@ -87,6 +87,7 @@ export function EvaluationMonitor() {
   const [selected, select] = useState('');
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     const request = new AbortController();
@@ -114,7 +115,7 @@ export function EvaluationMonitor() {
       request.abort();
       clearTimeout(timer);
     };
-  }, []);
+  }, [retryToken]);
 
   const current = transactions.find((item) => String(item.id) === selected) || transactions[0];
 
@@ -122,8 +123,13 @@ export function EvaluationMonitor() {
     <section className="eval-layout obs-execution" aria-label="Evaluation transactions">
       <div className="obs-toolbar">
         <h2>Evaluation transactions</h2>
+        {error && (
+          <button type="button" className="run-link" onClick={() => { setLoaded(false); setRetryToken((value) => value + 1); }}>
+            Retry
+          </button>
+        )}
       </div>
-      {error && <p role="status">{error}</p>}
+      {error && <p role="alert">{error}</p>}
       {!loaded && !error && <p role="status">Loading transactions…</p>}
       {loaded && !transactions.length && !error && <p>No evaluation transactions yet.</p>}
       {current && (

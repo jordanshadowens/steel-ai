@@ -95,7 +95,14 @@ export function ApiKeys() {
       <h2>{label(issued)} is ready</h2>
       <p>Copy your token now. This is the only time it will be shown.</p>
       <code>{issued.key}</code>
-      <div><button type="button" className="btn btn-primary" onClick={() => void perform(async () => { await navigator.clipboard.writeText(issued.key); setNotice('Token copied.'); })}>Copy token</button>
+      <div><button type="button" className="btn btn-primary" onClick={() => void perform(async () => {
+        try {
+          await navigator.clipboard.writeText(issued.key);
+          setNotice('Token copied.');
+        } catch {
+          throw new Error('Could not copy automatically. Select the token and copy it manually.');
+        }
+      })}>Copy token</button>
       <button type="button" className="btn" onClick={() => setIssued(undefined)}>Done</button></div>
     </section>}
     {creating && <form className="workspace-token-form" onSubmit={event => {
@@ -120,7 +127,12 @@ export function ApiKeys() {
         <p>Allow this token to read and run the selected workflows and send local run telemetry.</p>
         {versions.isLoading && <p role="status">Loading published workflows…</p>}
         {versions.isError && <button type="button" className="btn" onClick={() => void versions.refetch()}>Retry loading workflows</button>}
-        {versions.isSuccess && workflows.length === 0 && <p>Publish a workflow in Creator to make it available here.</p>}
+        {versions.isSuccess && workflows.length === 0 && (
+          <div className="workspace-token-empty">
+            <p>Publish a workflow in Creator to make it available here.</p>
+            <a className="btn" href="/app/#/">Open Creator</a>
+          </div>
+        )}
         {workflows.length > 8 && <label className="workspace-scope-search">Find published workflows
           <input type="search" value={scopeSearch} onChange={event => setScopeSearch(event.target.value)} placeholder="Workflow name or ID" />
           <small>{selected.length} selected</small>
@@ -135,7 +147,7 @@ export function ApiKeys() {
       <button className="btn btn-primary" disabled={busy || !!issued || !name.trim() || !selected.length}>Create personal access token</button>
     </form>}
     <section className="workspace-key-list" aria-label="Workspace tokens">
-      <div className="workspace-token-toolbar"><h2>Workspace tokens</h2><a href="/docs#workflow-execution">Developer API guide</a></div>
+      <div className="workspace-token-toolbar"><h2>Workspace tokens</h2><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/authentication.md">Developer API guide</a></div>
       <div className="workspace-token-tools">
         <label>Find tokens<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or workflow" /></label>
         <label>Status<select value={filter} onChange={event => setFilter(event.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All tokens</option></select></label>

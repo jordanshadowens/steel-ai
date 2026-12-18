@@ -60,6 +60,11 @@ export function TypeList(props: TypeListProps) {
         />{' '}
         Show archived
       </label>
+      {props.types.length === 0 && (
+        <p className="status-line" role="status">
+          {props.showArchived ? 'No archived models yet.' : 'No models yet. Add a model to start designing fields and records.'}
+        </p>
+      )}
       <ul className="designer-typelist">
         {props.types.map((t) => (
           <li

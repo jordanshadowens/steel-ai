@@ -76,6 +76,7 @@ it('loads evaluation transactions and shows comparison details', async () => {
 it('surfaces a load failure without dropping the monitor shell', async () => {
   vi.mocked(fetchEvaluationTransactions).mockRejectedValue(new Error('Could not load transactions'));
   render(<EvaluationMonitor />);
-  await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Could not load transactions'));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Could not load transactions'));
   expect(screen.getByRole('heading', { name: 'Evaluation transactions' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
 });
