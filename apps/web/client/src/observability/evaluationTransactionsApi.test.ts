@@ -113,3 +113,31 @@ it('rejects non-JSON responses without falling back to /eval/api/transactions', 
   expect(calls).toBe(1);
   expect(seenUrl).toBe('/api/agent/v1/transactions');
 });
+
+it('uses JSON 401 from /api/agent/v1/transactions without falling back to /eval', async () => {
+  const urls: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      urls.push(String(input));
+      return new Response(JSON.stringify({ error: 'Sign in to your workspace.' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }),
+  );
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({
+      mode: 'account',
+      epoch: 1,
+      idToken: 'synthetic-token',
+      cookieAuthenticated: false,
+    }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  await expect(fetchEvaluationTransactions()).rejects.toThrow(/Sign in to your workspace/);
+  expect(urls).toEqual(['/api/agent/v1/transactions']);
+  expect(urls.some((url) => url.includes('/eval'))).toBe(false);
+  expect(urls.some((url) => url.includes('/cloud-runtime'))).toBe(false);
+});

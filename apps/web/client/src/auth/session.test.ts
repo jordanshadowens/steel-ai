@@ -9,6 +9,7 @@ import {
   getSession,
   loadRuntimeConfig,
   parseRuntimeConfig,
+  workspaceApiPath,
 } from './session';
 const config = {
   mode: 'account' as const,
@@ -35,6 +36,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+it('leaves /api/agent paths unprefixed so Eval transactions stay off /cloud-runtime', () => {
+  expect(workspaceApiPath('/api/agent/v1/transactions')).toBe('/api/agent/v1/transactions');
+  expect(workspaceApiPath('/api/agent/v1/transactions')).not.toContain('/cloud-runtime');
+  // Billing/observability still use the cloud prefix helper when VITE_STEEL_CLOUD=1;
+  // agent routes must never be rewritten (DEF-02 successor to PR #9).
+  expect(workspaceApiPath('/api/agent')).toBe('/api/agent');
+});
+
+it('authenticatedFetch does not force agent transactions through /cloud-runtime', async () => {
+  login();
+  const f = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    expect(url).toContain('/api/agent/v1/transactions');
+    expect(url).not.toContain('/cloud-runtime');
+    return new Response(JSON.stringify({ transactions: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', f);
+  await authenticatedFetch('/api/agent/v1/transactions');
+  expect(f).toHaveBeenCalledTimes(1);
+});
+
 it('fails closed on missing, unauthorized and malformed runtime configuration', async () => {
   expect(() => parseRuntimeConfig({ mode: 'account' })).toThrow();
   expect(() => parseRuntimeConfig({})).toThrow();

@@ -22,7 +22,8 @@ export type EvaluationTransaction = {
 
 /**
  * Unprefixed portal path that staging serves as JSON.
- * Do not rewrite through /cloud-runtime (workspaceApiPath) unless that prefix is proven.
+ * `workspaceApiPath` / `authenticatedFetch` leave `/api/agent/*` unprefixed so
+ * cloud builds do not force `/cloud-runtime/api/agent/v1/transactions`.
  */
 export const AGENT_TRANSACTIONS_PATH = '/api/agent/v1/transactions';
 
@@ -61,7 +62,8 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
   if (session.mode === 'account' && session.idToken && !cookie) {
     headers.set('Authorization', `Bearer ${session.idToken}`);
   }
-  // Unprefixed portal path — authenticatedFetch would rewrite to /cloud-runtime.
+  // Plain fetch of the unprefixed portal path. Never fall back to /eval/api/transactions
+  // (including after a JSON 401). workspaceApiPath also leaves /api/agent/* unprefixed.
   const response = await fetch(AGENT_TRANSACTIONS_PATH, {
     signal,
     headers,
