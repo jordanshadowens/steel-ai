@@ -56,6 +56,11 @@ export default defineConfig(() => {
       port: 5173,
       proxy: {
         '/api': runtime,
+        '/eval/api/transactions': {
+          target: process.env.STEEL_MUSHROOM_ORIGIN || 'http://127.0.0.1:9000',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/eval\/api\/transactions/, '/api/agent/v1/transactions'),
+        },
       },
     },
     build: {

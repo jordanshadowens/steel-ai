@@ -28,11 +28,15 @@ export type AuditEvent = TimelineEvent & {
 
 type TimeRange = '1h' | '24h' | '7d' | 'all';
 
-const demoFallbackAllowed =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_OBS_DEMO === '1' ||
-    new URLSearchParams(window.location.search).get('obsDemo') === '1' ||
-    window.location.hash.includes('obsDemo=1'));
+/** Demo fixtures are opt-in for local/dev only; re-check on each render for query toggles. */
+function isDemoFallbackAllowed() {
+  return (
+    import.meta.env.DEV &&
+    (import.meta.env.VITE_OBS_DEMO === '1' ||
+      new URLSearchParams(window.location.search).get('obsDemo') === '1' ||
+      window.location.hash.includes('obsDemo=1'))
+  );
+}
 
 function kindOf(event: TimelineEvent, checkpoint?: Checkpoint) {
   if (checkpoint?.eventType) return checkpoint.eventType;
@@ -133,7 +137,7 @@ function useLocalAgents(): {
   const empty = !query.isFetching && !query.isError && !agents.length;
   const apiSource = (query.currentData as { source?: string } | undefined)?.source;
   // Demo fixtures only when the local/runtime API has no data and demo fallback is enabled.
-  if (demoFallbackAllowed && (query.isError || empty) && !query.isFetching) {
+  if (isDemoFallbackAllowed() && (query.isError || empty) && !query.isFetching) {
     return { agents: DEMO_AGENTS, loading: false, failed: false, demo: true, source: 'demo', retry: () => void query.refetch() };
   }
   return {
@@ -164,7 +168,7 @@ function AgentStepsLoader({
       onSteps(agent.id, runId, query.currentData.steps);
       return;
     }
-    if (demoFallbackAllowed && (query.isError || (!query.isFetching && !(query.currentData?.steps?.length)))) {
+    if (isDemoFallbackAllowed() && (query.isError || (!query.isFetching && !(query.currentData?.steps?.length)))) {
       onSteps(agent.id, runId, DEMO_STEPS[agent.id + '/' + runId] ?? []);
     }
   }, [agent.id, runId, onSteps, query.currentData?.steps, query.isError, query.isFetching]);

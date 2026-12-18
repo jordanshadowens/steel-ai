@@ -22,7 +22,8 @@ export async function completeWithConfiguredProvider(env, messages, signal) {
       signal,
     });
     return { kind: 'ok', text };
-  } catch {
+  } catch (error) {
+    if (error?.code === 'provider-timeout') return { kind: 'provider-timeout' };
     return { kind: 'provider-error' };
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useListRunsQuery, useListWorkflowsQuery } from '../api/steelApi';
 import { runStatusLabel } from '../api/runStatus';
 import { navigate, routeHref, routeSearch } from '../app/router';
@@ -7,6 +7,7 @@ import { AgentLogs } from './AgentLogs';
 import { AgentMetrics } from './AgentMetrics';
 import { AgentEvaluations } from './AgentEvaluations';
 import { AuditTrail } from './AuditTrail';
+import { EvaluationMonitor } from './EvaluationMonitor';
 import { TrafficLog } from './TrafficLog';
 import { UsageMeter } from './UsageMeter';
 import { ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
@@ -73,7 +74,17 @@ function WorkflowRuns({selected, event, select}: {selected?: string; event?: str
   </section>;
 }
 
-type ObsView = 'trail' | 'traffic' | 'usage' | 'fleet' | 'executions' | 'workflow-runs' | 'logs' | 'metrics' | 'evaluations';
+type ObsView =
+  | 'trail'
+  | 'traffic'
+  | 'usage'
+  | 'fleet'
+  | 'executions'
+  | 'workflow-runs'
+  | 'logs'
+  | 'metrics'
+  | 'evaluations'
+  | 'eval-monitor';
 
 function currentView(search: URLSearchParams): ObsView {
   if (search.get('run') || search.get('view') === 'workflow-runs') return 'workflow-runs';
@@ -84,6 +95,8 @@ function currentView(search: URLSearchParams): ObsView {
   if (search.get('view') === 'logs') return 'logs';
   if (search.get('view') === 'metrics') return 'metrics';
   if (search.get('view') === 'evaluations') return 'evaluations';
+  // Eval monitor is distinct from agent verification (evaluations).
+  if (search.get('view') === 'eval-monitor' || search.get('view') === 'transactions') return 'eval-monitor';
   return 'trail';
 }
 
@@ -115,8 +128,9 @@ export function Observability() {
     { id: 'logs', label: 'Logs', query: new URLSearchParams({ view: 'logs' }) },
     { id: 'metrics', label: 'Metrics', query: new URLSearchParams({ view: 'metrics' }) },
     { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
+    { id: 'eval-monitor', label: 'Eval monitor', query: new URLSearchParams({ view: 'eval-monitor' }) },
   ];
-  return <section id="observability" className="operations" aria-label="Observability">
+  return <section id="observability" className="operations" aria-label="Evaluation and Observability">
     <nav className="obs-toolbar obs-nav" aria-label="Observability views">
       {tabs.map(tab => <button
         key={tab.id}
@@ -126,7 +140,8 @@ export function Observability() {
         onClick={() => navigate('observability', tab.query)}
       >{tab.label}</button>)}
     </nav>
-    {view === 'evaluations' ? <AgentEvaluations openExecution={(agentId, runId) => openAgent({agentId, runId})} />
+    {view === 'eval-monitor' ? <EvaluationMonitor />
+      : view === 'evaluations' ? <AgentEvaluations openExecution={(agentId, runId) => openAgent({agentId, runId})} />
       : view === 'metrics' ? <AgentMetrics />
       : view === 'logs' ? <AgentLogs openExecution={(agentId, runId) => openAgent({agentId, runId})} />
       : view === 'workflow-runs' ? <WorkflowRuns selected={run} event={search.get('event') ?? undefined} select={openWorkflow} />

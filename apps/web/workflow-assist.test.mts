@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
 import { test } from 'node:test';
 import { createServer } from 'vite';
-import { workflowAssist } from './workflow-assist.mts';
+import { handleWorkflowAssist, workflowAssist } from './workflow-assist.mts';
 
 test('AI Assist passes context to the configured provider and cancels disconnected requests', {
   timeout: 15000,
@@ -35,6 +35,14 @@ alert_rules:
   const closed = Promise.withResolvers<void>();
   const providerCalls: { authorization?: string; messages: { role: string; content: string }[] }[] = [];
   const runtime = createHttpServer(async (req, res) => {
+    if (req.url === '/test-provider-timeout') {
+      return handleWorkflowAssist(req, res, {
+        runtime: `http://${req.headers.host}`,
+        origin: `http://${req.headers.host}`,
+        env: {},
+        complete: async () => ({ kind: 'provider-timeout' }),
+      });
+    }
     if (req.url === '/api/workspace') {
       res.statusCode = req.headers.authorization === 'Bearer synthetic-workspace' ? 200 : 401;
       res.end();
@@ -73,6 +81,13 @@ alert_rules:
   const address = runtime.address();
   assert.ok(address && typeof address === 'object');
   const runtimeUrl = `http://127.0.0.1:${address.port}`;
+  const timeout = await fetch(runtimeUrl + '/test-provider-timeout', {
+    method: 'POST',
+    headers: { origin: runtimeUrl, authorization: 'Bearer synthetic-workspace', 'X-Steel-CSRF': '1' },
+    body: JSON.stringify({ prompt: 'Create a workflow' }),
+  });
+  assert.equal(timeout.status, 504);
+  assert.match((await timeout.json()).error, /provider timed out/i);
   const vite = await createServer({
     configFile: false,
     plugins: [workflowAssist(runtimeUrl, {

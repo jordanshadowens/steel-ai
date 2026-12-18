@@ -1,0 +1,73 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+vi.mock('../api/steelApi', () => ({
+  useListRunsQuery: () => ({ data: { runs: [] }, isError: false, isLoading: false, refetch: vi.fn() }),
+  useListWorkflowsQuery: () => ({ data: { workflows: [] } }),
+}));
+
+vi.mock('./AuditTrail', () => ({
+  AuditTrail: () => <div>Audit trail panel</div>,
+}));
+
+vi.mock('./TrafficLog', () => ({
+  TrafficLog: () => <div>Traffic panel</div>,
+}));
+
+vi.mock('./UsageMeter', () => ({
+  UsageMeter: () => <div>Usage panel</div>,
+}));
+
+vi.mock('./AgentActivity', () => ({
+  AgentActivity: () => <div>Agent activity panel</div>,
+}));
+
+vi.mock('./AgentLogs', () => ({
+  AgentLogs: () => <div>Logs panel</div>,
+}));
+
+vi.mock('./AgentMetrics', () => ({
+  AgentMetrics: () => <div>Metrics panel</div>,
+}));
+
+vi.mock('./AgentEvaluations', () => ({
+  AgentEvaluations: () => <div>Agent evaluations panel</div>,
+}));
+
+vi.mock('./EvaluationMonitor', () => ({
+  EvaluationMonitor: () => <div>Eval monitor panel</div>,
+}));
+
+import { Observability } from './Observability';
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
+
+it('keeps production activity views available beside the eval monitor', () => {
+  render(<Observability />);
+
+  const nav = screen.getByRole('navigation', { name: 'Observability views' });
+  expect(nav).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Audit trail' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Traffic' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Usage' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Fleet' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Executions' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Workflow Runs' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Logs' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Metrics' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Evaluations' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Eval monitor' })).toBeTruthy();
+
+  expect(screen.getByText('Audit trail panel')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Eval monitor' }));
+  expect(screen.getByText('Eval monitor panel')).toBeTruthy();
+  expect(screen.queryByText('Audit trail panel')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Traffic' }));
+  expect(screen.getByText('Traffic panel')).toBeTruthy();
+  expect(screen.queryByText('Eval monitor panel')).toBeNull();
+});

@@ -7,9 +7,13 @@ vi.mock('./agentActivityApi', () => ({
   useGetAgentStepsQuery: () => ({ currentData: undefined }),
 }));
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
 
 it('renders a trail-first audit feed with filters, chips, drawer, and CSV export', () => {
+  window.history.replaceState(null, '', '/?obsDemo=1');
   const openAgent = vi.fn();
   const openWorkflow = vi.fn();
   render(<AuditTrail openAgent={openAgent} openWorkflow={openWorkflow} />);
