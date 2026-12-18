@@ -7,6 +7,9 @@ const landingRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../host
 
 it('ships the approved launch landing copy and anchors', () => {
   const html = readFileSync(join(landingRoot, 'index.html'), 'utf8');
+  expect(html).toContain('class="landing-v2"');
+  expect(html).toContain('hero-brand');
+  expect(html).toContain('hero-plane');
   expect(html).toContain('AI workflows you can author, run, and prove.');
   expect(html).toContain('Create workspace');
   expect(html).toContain('See how it works');
@@ -16,6 +19,15 @@ it('ships the approved launch landing copy and anchors', () => {
   expect(html).toContain('$29.99');
   expect(html).toContain('Open Evaluation');
   expect(html).not.toContain('purple');
+});
+
+it('uses the light industrial redesign instead of the navy slab hero', () => {
+  const css = readFileSync(join(landingRoot, 'landing.css'), 'utf8');
+  expect(css).toContain('body.landing-v2');
+  expect(css).toContain('--bg-page: #e6edf5');
+  expect(css).toContain('.hero-plane');
+  expect(css).toContain('.hero-brand');
+  expect(css).not.toContain('--bg-deep: #0b1220');
 });
 
 it('routes create-workspace through signup and surfaces into the app shell', () => {
