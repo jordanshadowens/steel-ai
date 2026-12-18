@@ -22,3 +22,11 @@ it('keeps #/settings on Settings when VITE_STEEL_CLOUD is unset', () => {
   window.history.replaceState(null, '', '/app/#/settings');
   expect(parseRoute()).toBe('settings');
 });
+
+it('keeps billing aliases on Settings after #/billing normalizes to section=billing', () => {
+  expect(import.meta.env.VITE_STEEL_CLOUD).not.toBe('1');
+  // useRoute replaceState target must still parse as Settings without the cloud flag.
+  window.history.replaceState(null, '', '/app/#/settings?section=billing');
+  expect(parseRoute()).toBe('settings');
+  expect(routeSearch().get('section')).toBe('billing');
+});

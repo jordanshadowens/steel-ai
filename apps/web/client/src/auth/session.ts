@@ -1,4 +1,13 @@
-export const workspaceApiPath = (path: string) => import.meta.env.VITE_STEEL_CLOUD === '1' ? '/cloud-runtime' + path : path;
+/**
+ * Map workspace API paths for cloud portal builds.
+ * Most `/api/...` routes go under `/cloud-runtime` when `VITE_STEEL_CLOUD=1`.
+ * Keep `/api/agent/*` unprefixed: staging serves Eval transactions JSON there;
+ * rewriting to `/cloud-runtime/api/agent/...` is not proven (DEF-02 / PR #9).
+ */
+export function workspaceApiPath(path: string): string {
+  if (path === '/api/agent' || path.startsWith('/api/agent/')) return path;
+  return import.meta.env.VITE_STEEL_CLOUD === '1' ? '/cloud-runtime' + path : path;
+}
 
 // Bearer credentials never enter Redux, browser storage, URLs, logs or recovery files.
 // Hosted sessions use a server-issued HttpOnly cookie that JavaScript cannot read.
