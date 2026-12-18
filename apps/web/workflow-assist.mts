@@ -31,6 +31,7 @@ For a branch use conditional_routing with config.rules, for example [{"when":{"r
 For a loop use iteration with config.over set to a list reference, config.max_iterations, and config.body containing the steps run per item. Body steps route only within the body or to "end". Keep approvals and nested loops outside the body.
 For a deferred calculation use skill_execution with config.calculation_nl, deferred:true, inputs_mapping and on_miss:"propose".
 Use input_collection and output_composition as shown. Never invent a saved skill, data source, credential or integration. If unsupported external actions are essential, explain the limitation in a message instead of generating fake steps.
+An external incident trigger, fetching Cloud Logging or Monitoring data, durable incident deduplication, and sending notifications require a configured integration. When those are essential, identify the missing integration and keep the requested sequence intact in your explanation.
 For a workflow, return workflow_id, name, inputs, steps and outputs. When the user provides a YAML or JSON alert_rules section, include it as a top-level alert_rules array. Preserve the supplied id, source_id, trigger, threshold, notify and dedup_key values. Merge rules into the existing array by id and preserve unrelated rules. These declarations are stored workflow metadata. Do not claim that Steel subscribes to an external trigger or delivers notifications from them. For a metadata-only change, copy the existing inputs, steps and outputs. Do not call tools, run, or publish the workflow.`;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -215,6 +216,9 @@ export async function handleWorkflowAssist(
   }
   if (result.kind === 'provider-error') {
     return reply(502, { error: 'The configured model provider did not return a completion. Check its availability and try again.' });
+  }
+  if (result.kind === 'provider-timeout') {
+    return reply(504, { error: 'The configured AI provider timed out. Try again or select a faster model in your provider settings.' });
   }
   try {
     const resultObject = parseModelObject(result.text);

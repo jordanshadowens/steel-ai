@@ -19,7 +19,7 @@ const DESTINATIONS: Array<{ route: Route; label: string; compact?: string }> = [
   { route: 'creator', label: 'Workflow Creator', compact: 'Creator' },
   { route: 'runner', label: 'Workflow Runner', compact: 'Runner' },
   { route: 'designer', label: 'Data Designer', compact: 'Data' },
-  { route: 'observability', label: 'Observability', compact: 'Monitor' },
+  { route: 'observability', label: 'Evaluation', compact: 'Eval' },
   { route: 'settings', label: 'Settings' },
 ];
 
@@ -88,7 +88,7 @@ function WorkspaceApp() {
           )}
         </div>
         <nav aria-label="Primary">
-          {DESTINATIONS.filter(d => !['observability', 'settings'].includes(d.route) || import.meta.env.VITE_STEEL_CLOUD === '1').map((d) => (
+          {DESTINATIONS.filter(d => !['observability', 'settings'].includes(d.route) || import.meta.env.VITE_STEEL_CLOUD === '1' || import.meta.env.VITE_OBS_DEMO === '1' || import.meta.env.DEV).map((d) => (
             <a
               key={d.route}
               href={routeHref(d.route)}
@@ -144,7 +144,7 @@ function WorkspaceApp() {
                 ? 'Workflow Creator'
                 : route === 'runner'
                   ? 'Workflow Runner'
-                  : route === 'observability' ? 'Observability' : route === 'settings' ? 'Settings' : 'Data Designer'
+                  : route === 'observability' ? 'Evaluation and Observability' : route === 'settings' ? 'Settings' : 'Data Designer'
             }
           >
             <WorkspaceViewBoundary>

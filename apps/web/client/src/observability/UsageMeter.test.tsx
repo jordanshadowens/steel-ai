@@ -1,0 +1,27 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { DEMO_USAGE } from './obsUsageDemo';
+import { UsageMeter } from './UsageMeter';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+it('shows usage totals and conversation detail', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () =>
+    new Response(JSON.stringify({ source: 'demo', conversations: DEMO_USAGE }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  ));
+  render(<UsageMeter />);
+  expect(screen.getByRole('heading', { name: 'Usage' })).toBeTruthy();
+  expect(screen.getByLabelText('Usage summary')).toBeTruthy();
+  const list = screen.getByRole('region', { name: 'Conversation usage' });
+  await waitFor(() => expect(within(list).getByText('Security audit window')).toBeTruthy());
+  fireEvent.click(within(list).getByRole('button', { name: /Security audit window/i }));
+  expect(screen.getByLabelText('Usage detail')).toBeTruthy();
+  expect(screen.getByText('18,420')).toBeTruthy();
+  expect(screen.getByText('Rate limited')).toBeTruthy();
+});

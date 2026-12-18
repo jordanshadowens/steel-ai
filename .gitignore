@@ -12,3 +12,7 @@ playwright-report/
 
 # Connector test scratch data
 packages/connector/test/tmp/
+
+# Local Observability SQLite overlay (Dadcomputer)
+apps/web/.data/
+apps/web/.tmp-inspect-*.mjs
