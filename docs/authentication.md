@@ -33,12 +33,17 @@ Copy `.env.example` to `.env` at the repository root. Keep the file local.
 
 ## Hosted staging: workspace API keys
 
+Staging portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`.
+
 Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys service must verify the **workspace** Firebase project. Operators set:
 
 | Secret / env | Where | Purpose |
 | --- | --- | --- |
-| `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` | Keys service (`STEEL_WORKSPACE_KEYS_ORIGIN`) | Firebase Web API key for the workspace project; missing → `503 Workspace identity is not configured` |
+| `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` | Keys service (`STEEL_WORKSPACE_KEYS_ORIGIN`) | Preferred Firebase Web API key for the workspace project |
+| `FIREBASE_WEB_API_KEY` | Keys service (fallback) | Used for workspace identity when `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` is unset; must be the **workspace** project key on a workspace-only keys revision |
 | `STEEL_WORKSPACE_KEYS_ORIGIN` | Portal gateway | Origin of that keys revision |
 | `STEEL_WORKSPACE_FIREBASE_PROJECT` | Portal gateway routing | Workspace Firebase project id (e.g. staging `steelai-staging-2026`) |
 
-Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses `/api/agent/v1/transactions` with the same workspace session cookie or Firebase Bearer as other cloud APIs.
+If neither workspace nor primary Firebase web API key is configured, `/cloud-keys` returns `503 Workspace identity is not configured`.
+
+Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses `/api/agent/v1/transactions` with the workspace session cookie (preferred) or Firebase Bearer when no cookie session exists.
