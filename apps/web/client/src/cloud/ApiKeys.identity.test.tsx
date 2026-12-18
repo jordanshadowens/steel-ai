@@ -33,8 +33,10 @@ it('maps workspace identity 503 to the STEEL_WORKSPACE_FIREBASE_WEB_API_KEY oper
   const { cleanup, render, screen, waitFor } = await import('@testing-library/react');
   const { ApiKeys } = await import('./ApiKeys');
   render(<ApiKeys />);
-  await waitFor(() =>
-    expect(screen.getByRole('alert').textContent).toMatch(/STEEL_WORKSPACE_FIREBASE_WEB_API_KEY/),
-  );
+  await waitFor(() => {
+    const text = screen.getByRole('alert').textContent || '';
+    expect(text).toMatch(/STEEL_WORKSPACE_FIREBASE_WEB_API_KEY/);
+    expect(text).toMatch(/STEEL_WORKSPACE_IDENTITY_ALLOW_PRIMARY_FIREBASE_KEY/);
+  });
   cleanup();
 });

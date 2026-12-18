@@ -39,11 +39,12 @@ Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys
 
 | Secret / env | Where | Purpose |
 | --- | --- | --- |
-| `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` | Keys service (`STEEL_WORKSPACE_KEYS_ORIGIN`) | Preferred Firebase Web API key for the workspace project |
-| `FIREBASE_WEB_API_KEY` | Keys service (fallback) | Used for workspace identity when `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` is unset; must be the **workspace** project key on a workspace-only keys revision |
+| `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` | Keys service (`STEEL_WORKSPACE_KEYS_ORIGIN`) | **Required** Firebase Web API key for the workspace project when the primary key is not the workspace project |
+| `STEEL_WORKSPACE_IDENTITY_ALLOW_PRIMARY_FIREBASE_KEY` | Keys service | Set to `1` only when `FIREBASE_WEB_API_KEY` is already the **workspace** project web API key; then that primary key may be used if the dedicated env is unset |
+| `FIREBASE_WEB_API_KEY` | Keys service | Website or workspace Firebase Web API key; do not enable primary fallback unless this value is the workspace project key |
 | `STEEL_WORKSPACE_KEYS_ORIGIN` | Portal gateway | Origin of that keys revision |
 | `STEEL_WORKSPACE_FIREBASE_PROJECT` | Portal gateway routing | Workspace Firebase project id (e.g. staging `steelai-staging-2026`) |
 
-If neither workspace nor primary Firebase web API key is configured, `/cloud-keys` returns `503 Workspace identity is not configured`.
+If `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` is unset and primary fallback is not explicitly allowed, `/cloud-keys` returns `503 Workspace identity is not configured`.
 
 Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses `/api/agent/v1/transactions` with the workspace session cookie (preferred) or Firebase Bearer when no cookie session exists.
