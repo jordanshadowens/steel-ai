@@ -30,3 +30,15 @@ Copy `.env.example` to `.env` at the repository root. Keep the file local.
 - Set `STEEL_AGENT_KEY` to a workflow-scoped `steel_dev_` key for the developer CLI.
 - Set `STEEL_API_KEY` to the connector key issued by your runtime operator. The connector endpoint must speak `steel-connector/1`.
 - Set `STEEL_PROVIDER_KEY` only when the model endpoint requires a credential. It authenticates to the model provider.
+
+## Hosted staging: workspace API keys
+
+Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys service must verify the **workspace** Firebase project. Operators set:
+
+| Secret / env | Where | Purpose |
+| --- | --- | --- |
+| `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` | Keys service (`STEEL_WORKSPACE_KEYS_ORIGIN`) | Firebase Web API key for the workspace project; missing → `503 Workspace identity is not configured` |
+| `STEEL_WORKSPACE_KEYS_ORIGIN` | Portal gateway | Origin of that keys revision |
+| `STEEL_WORKSPACE_FIREBASE_PROJECT` | Portal gateway routing | Workspace Firebase project id (e.g. staging `steelai-staging-2026`) |
+
+Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses `/api/agent/v1/transactions` with the same workspace session cookie or Firebase Bearer as other cloud APIs.

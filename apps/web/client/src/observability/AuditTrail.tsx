@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { routeHref } from '../app/router';
-import { observabilityApiUrl } from '../cloud/portalApiPaths';
+import { authenticatedFetch } from '../auth/session';
 import {
   useGetAgentStepsQuery,
   useListAgentRunsQuery,
@@ -226,7 +226,7 @@ export function AuditTrail({
     setRecording(true);
     setRecordNotice('');
     try {
-      const response = await fetch(observabilityApiUrl('/events'), {
+      const response = await authenticatedFetch('/api/observability/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -259,9 +259,8 @@ export function AuditTrail({
       if (kind) params.set('kind', kind);
       if (tool) params.set('tool', tool);
       if (search.trim()) params.set('q', search.trim());
-      const response = await fetch(
-        observabilityApiUrl('/export') + (params.size ? '?' + params.toString() : ''),
-        { cache: 'no-store' },
+      const response = await authenticatedFetch(
+        '/api/observability/export' + (params.size ? '?' + params.toString() : ''),
       );
       if (!response.ok) throw new Error('export failed');
       const blob = await response.blob();

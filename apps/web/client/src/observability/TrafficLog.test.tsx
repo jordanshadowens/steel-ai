@@ -1,29 +1,30 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+
+const fetchMock = vi.fn();
+vi.mock('../auth/session', () => ({
+  authenticatedFetch: (...args: unknown[]) => fetchMock(...args),
+}));
+
 import { DEMO_TRAFFIC } from './obsTrafficDemo';
 import { TrafficLog } from './TrafficLog';
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  fetchMock.mockReset();
 });
 
-it('shows traffic exchanges with tag filters and request/response detail', async () => {
-  const fetchMock = vi.fn(async () =>
+it('loads traffic through authenticated /api/observability/traffic', async () => {
+  fetchMock.mockResolvedValue(
     new Response(JSON.stringify({ source: 'demo', exchanges: DEMO_TRAFFIC }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     }),
   );
-  vi.stubGlobal('fetch', fetchMock);
   render(<TrafficLog />);
   expect(screen.getByRole('heading', { name: 'Traffic' })).toBeTruthy();
   await waitFor(() =>
-    expect(fetchMock).toHaveBeenCalledWith(
-      // Local: /api/observability/traffic. Cloud (VITE_STEEL_CLOUD=1): /cloud-runtime prefix.
-      expect.stringMatching(/\/api\/observability\/traffic$/),
-      expect.objectContaining({ cache: 'no-store' }),
-    ),
+    expect(fetchMock).toHaveBeenCalledWith('/api/observability/traffic'),
   );
   const list = screen.getByRole('region', { name: 'Traffic exchanges' });
   await waitFor(() => expect(within(list).getByText('https://api.steelai.dev/api/workspace')).toBeTruthy());
