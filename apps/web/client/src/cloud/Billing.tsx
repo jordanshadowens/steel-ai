@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getSession, sessionIsCurrent } from '../auth/session';
+import { billingApiUrl } from './portalApiPaths';
 import './api-keys.css';
 
 async function billingRequest(path: string): Promise<{ url?: string; error?: string }> {
@@ -7,7 +8,8 @@ async function billingRequest(path: string): Promise<{ url?: string; error?: str
   if (!session.idToken && !session.cookieAuthenticated) {
     throw new Error('Sign in before opening billing.');
   }
-  const response = await fetch('/api/billing/' + path, {
+  // Cloud staging: /cloud-runtime/api/billing/* (JSON). Unprefixed /api/billing/* is SPA HTML.
+  const response = await fetch(billingApiUrl(path), {
     method: 'POST',
     cache: 'no-store',
     credentials: session.cookieAuthenticated ? 'same-origin' : 'omit',
