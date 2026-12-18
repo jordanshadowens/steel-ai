@@ -67,6 +67,16 @@ it('returns staging billing notices instead of requiring sign-in', () => {
   expect(localBillingResult('portal').notice).toMatch(/staging login-off/i);
 });
 
+it('creates walkthrough tokens with empty workflow scope', async () => {
+  const issued = await localKeyRequest<{ workflowIds?: string[]; key: string }>('', 'POST', {
+    name: 'Empty scope',
+    workflowIds: [],
+    expiresInDays: 7,
+  });
+  expect(issued.key.startsWith('steel_stg_')).toBe(true);
+  expect(issued.workflowIds ?? []).toEqual([]);
+});
+
 it('provides evaluation sample rows for the local walkthrough', () => {
   const rows = localEvaluationTransactions();
   expect(rows.length).toBeGreaterThan(0);

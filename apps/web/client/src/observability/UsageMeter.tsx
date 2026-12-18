@@ -33,11 +33,10 @@ async function loadUsage(): Promise<{ rows: UsageConversation[]; source: string;
     if (body.conversations?.length) {
       return { rows: body.conversations, source: body.source || 'local', demo: body.source === 'demo' };
     }
-    if (body.source && body.source !== 'demo' && body.source !== 'empty') {
-      return { rows: [], source: body.source, demo: false };
-    }
   }
+  // Staging login-off often returns empty staging-local JSON; keep the meter usable.
   if (demoFallbackAllowed()) return { rows: DEMO_USAGE, source: 'demo', demo: true };
+  if (response.ok) return { rows: [], source: 'empty', demo: false };
   throw new Error('Usage unavailable');
 }
 

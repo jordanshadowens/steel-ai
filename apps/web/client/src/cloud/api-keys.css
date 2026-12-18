@@ -63,6 +63,14 @@
   gap: 10px;
   justify-items: start;
 }
+.workspace-walkthrough-note {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #9eb6d4;
+  border-radius: 10px;
+  background: #eef4fb;
+  color: #243447;
+}
 @media (max-width: 720px) {
   .workspace-plan-summary { grid-template-columns: 1fr; }
 }

@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { connectionRequest, useConnectionStatus, type ConnectionStatus } from './connectionStatus';
+import { isLocalWalkthrough } from './localWalkthrough';
 import './api-keys.css';
 
 type Kind = 'ai' | 'database';
 export function Connections({section}: {section: Kind}) {
+  const walkthrough = isLocalWalkthrough();
   const {status, setStatus, error: loadError} = useConnectionStatus(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -44,6 +46,11 @@ export function Connections({section}: {section: Kind}) {
   const ai = status?.ai;
   const database = status?.database;
   return <>
+    {walkthrough && (
+      <p className="workspace-walkthrough-note" role="status">
+        Staging login-off walkthrough: provider and database settings are saved in this browser tab only. Production still requires sign-in.
+      </p>
+    )}
     {(error || loadError) && <p role="alert" className="workspace-keys-error">{error || loadError}</p>}
     {notice && <p role="status">{notice}</p>}
     {!status && !error && !loadError && <p role="status">Loading connections…</p>}

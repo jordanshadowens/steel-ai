@@ -47,6 +47,7 @@ async function keyRequest<T>(path = '', method = 'GET', body?: unknown, signal?:
 }
 
 export function ApiKeys() {
+  const walkthrough = isLocalWalkthrough();
   const [keys, setKeys] = useState<Key[]>();
   const loadOrder = useRef(0);
   const changing = useRef(false);
@@ -67,6 +68,7 @@ export function ApiKeys() {
   const filteredWorkflows = workflows.filter(([id,name]) => (id + ' ' + name).toLowerCase().includes(scopeSearch.trim().toLowerCase()));
   const visible = keys?.filter(key => (filter === 'all' || (filter === 'active' ? status(key) === 'Active' : status(key) !== 'Active')) &&
     [key.name, ...key.workflowIds ?? []].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const canCreate = Boolean(name.trim()) && (walkthrough || selected.length > 0);
 
   async function load(signal?: AbortSignal) {
     const request = ++loadOrder.current;
@@ -94,6 +96,11 @@ export function ApiKeys() {
       <div><h2 id="settings-tokens-title">Personal access tokens</h2><p>Connect a local agent or integration to published workflows in this workspace.</p></div>
       <button className="btn btn-primary" type="button" disabled={busy || !!issued} onClick={() => setCreating(!creating)}>{creating ? 'Close form' : 'Create token'}</button>
     </header>
+    {walkthrough && (
+      <p className="workspace-walkthrough-note" role="status">
+        Staging login-off walkthrough: tokens stay in this browser tab (`steel_stg_…`) and are not issued by the cloud keys service.
+      </p>
+    )}
     {error && <p className="workspace-keys-error" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {issued && <section className="workspace-keys-secret" aria-label="New personal access token">
@@ -134,8 +141,12 @@ export function ApiKeys() {
         {versions.isError && <button type="button" className="btn" onClick={() => void versions.refetch()}>Retry loading workflows</button>}
         {versions.isSuccess && workflows.length === 0 && (
           <div className="workspace-token-empty">
-            <p>Publish a workflow in Creator to make it available here.</p>
-            <a className="btn" href="/app/#/">Open Creator</a>
+            <p>
+              {walkthrough
+                ? 'No published workflows in this temporary workspace. You can still create a walkthrough token with empty scope.'
+                : 'Publish a workflow in Creator to make it available here.'}
+            </p>
+            {!walkthrough && <a className="btn" href="/app/#/">Open Creator</a>}
           </div>
         )}
         {workflows.length > 8 && <label className="workspace-scope-search">Find published workflows
@@ -149,7 +160,7 @@ export function ApiKeys() {
           <span><strong>{name}</strong>{name !== id && <small>{id}</small>}</span>
         </label>)}</div>
       </fieldset>
-      <button className="btn btn-primary" disabled={busy || !!issued || !name.trim() || !selected.length}>Create personal access token</button>
+      <button className="btn btn-primary" disabled={busy || !!issued || !canCreate}>Create personal access token</button>
     </form>}
     <section className="workspace-key-list" aria-label="Workspace tokens">
       <div className="workspace-token-toolbar"><h2>Workspace tokens</h2><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/authentication.md">Developer API guide</a></div>

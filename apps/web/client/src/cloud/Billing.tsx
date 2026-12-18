@@ -37,6 +37,7 @@ async function billingRequest(path: string): Promise<{ url?: string; error?: str
  * Marketing /billing redirects here via /app/#/settings?section=billing.
  */
 export function Billing() {
+  const walkthrough = isLocalWalkthrough();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -72,6 +73,11 @@ export function Billing() {
           <p>Manage Stripe checkout and the customer billing portal for this workspace.</p>
         </div>
       </header>
+      {walkthrough && (
+        <p className="workspace-walkthrough-note" role="status">
+          Staging login-off walkthrough: checkout buttons show a no-charge notice instead of opening Stripe. Production billing still requires sign-in.
+        </p>
+      )}
       {error && <p className="workspace-keys-error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <div className="workspace-plan-summary" aria-label="Workspace plans">

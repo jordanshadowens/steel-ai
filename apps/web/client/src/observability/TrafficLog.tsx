@@ -35,11 +35,10 @@ async function loadTraffic(): Promise<{ rows: TrafficExchange[]; source: string;
     if (body.exchanges?.length) {
       return { rows: body.exchanges, source: body.source || 'local', demo: body.source === 'demo' };
     }
-    if (body.source && body.source !== 'demo' && body.source !== 'empty') {
-      return { rows: [], source: body.source, demo: false };
-    }
   }
+  // Staging login-off often returns empty staging-local JSON; keep the view populated.
   if (demoFallbackAllowed()) return { rows: DEMO_TRAFFIC, source: 'demo', demo: true };
+  if (response.ok) return { rows: [], source: 'empty', demo: false };
   throw new Error('Traffic unavailable');
 }
 
