@@ -35,7 +35,7 @@ Copy `.env.example` to `.env` at the repository root. Keep the file local.
 
 Staging portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`.
 
-Operators: see the full merge/deploy checklist and exact `steelai-staging-2026` env vars in [staging-authz-deploy.md](staging-authz-deploy.md). Client-only deploys do not clear DEF-06/07/08.
+Operators: see the full merge/deploy checklist and exact `steelai-staging-2026` env vars in [staging-authz-deploy.md](staging-authz-deploy.md). **Client-only deploys (including steel-ai PR #15) do not clear DEF-06/07/08** — deploy steel-api@`0d05fef` (gated identity ≡ `76e718d`), steel-ai-core@`623c8de`, and steel-web@`e1280ef`+ (ops JSON + session bridge; prefer `efee8e9`+ for DEF-10).
 
 Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys service must verify the **workspace** Firebase project. Operators set:
 
