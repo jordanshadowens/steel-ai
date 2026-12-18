@@ -115,6 +115,11 @@ test('local observability middleware only serves /api/observability/*', {
     assert.ok(runtimeHits.includes('GET /api/health'));
     assert.ok(runtimeHits.includes('GET /api/runs'));
     assert.ok(runtimeHits.includes('GET /api/workflows'));
+
+    // Prefix must not steal sibling routes such as /api/observability-extra.
+    const sibling = await fetch(`${origin}/api/observability-extra`);
+    assert.equal(sibling.status, 404);
+    assert.ok(runtimeHits.includes('GET /api/observability-extra'));
   } finally {
     await vite.close();
     await new Promise<void>((resolve, reject) => runtime.close((error) => error ? reject(error) : resolve()));
