@@ -35,6 +35,8 @@ Copy `.env.example` to `.env` at the repository root. Keep the file local.
 
 Staging portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`.
 
+Operators: see the full merge/deploy checklist and exact `steelai-staging-2026` env vars in [staging-authz-deploy.md](staging-authz-deploy.md). Client-only deploys do not clear DEF-06/07/08.
+
 Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys service must verify the **workspace** Firebase project. Operators set:
 
 | Secret / env | Where | Purpose |
