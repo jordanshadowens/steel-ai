@@ -93,7 +93,7 @@ export function EvaluationMonitor() {
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
-        // Prefer /api/agent/v1/transactions (JSON on staging). Reject SPA HTML from /eval/*.
+        // Portal JSON only: /api/agent/v1/transactions (no /eval fallback).
         const next = await fetchEvaluationTransactions(request.signal);
         if (request.signal.aborted) return;
         setTransactions(next);

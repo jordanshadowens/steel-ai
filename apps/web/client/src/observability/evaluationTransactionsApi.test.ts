@@ -29,57 +29,58 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('loads JSON from the agent transactions API used on staging', async () => {
-  const authenticatedFetch = vi.fn(async () =>
-    new Response(JSON.stringify(sample), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+it('loads JSON from the unprefixed portal agent transactions path', async () => {
+  let seenUrl = '';
+  let seenAuth = '';
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      seenUrl = String(input);
+      seenAuth = new Headers(init?.headers).get('Authorization') ?? '';
+      return new Response(JSON.stringify(sample), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }),
   );
-  vi.doMock('../auth/session', () => ({ authenticatedFetch }));
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({
+      mode: 'account',
+      epoch: 1,
+      idToken: 'synthetic-token',
+      cookieAuthenticated: false,
+    }),
+    sessionIsCurrent: () => true,
+  }));
   const { AGENT_TRANSACTIONS_PATH, fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
   const rows = await fetchEvaluationTransactions();
   expect(rows).toEqual(sample.transactions);
-  expect(authenticatedFetch).toHaveBeenCalledWith(AGENT_TRANSACTIONS_PATH, expect.anything());
+  expect(seenUrl).toBe(AGENT_TRANSACTIONS_PATH);
+  expect(seenAuth).toBe('Bearer synthetic-token');
+  expect(seenUrl).not.toContain('/cloud-runtime');
+  expect(seenUrl).not.toContain('/eval/');
 });
 
-it('rejects SPA HTML from /eval/api/transactions when the agent API fails', async () => {
-  vi.doMock('../auth/session', () => ({
-    authenticatedFetch: vi.fn(async () => {
-      throw new Error('Sign in before accessing your workspace.');
-    }),
-  }));
+it('rejects non-JSON responses without falling back to /eval/api/transactions', async () => {
+  let calls = 0;
+  let seenUrl = '';
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () =>
-      new Response('<!doctype html><html><body>SPA</body></html>', {
+    vi.fn(async (input: RequestInfo | URL) => {
+      calls += 1;
+      seenUrl = String(input);
+      return new Response('<!doctype html><html><body>SPA</body></html>', {
         status: 200,
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      }),
-    ),
+      });
+    }),
   );
-  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
-  await expect(fetchEvaluationTransactions()).rejects.toThrow(/non-JSON|Sign in/i);
-});
-
-it('falls back to /eval/api/transactions JSON for local Vite mushroom proxy', async () => {
   vi.doMock('../auth/session', () => ({
-    authenticatedFetch: vi.fn(async () => {
-      throw new Error('Sign in before accessing your workspace.');
-    }),
+    getSession: () => ({ mode: 'local', epoch: 1 }),
+    sessionIsCurrent: () => true,
   }));
-  const fetchMock = vi.fn(async () =>
-    new Response(JSON.stringify(sample), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }),
-  );
-  vi.stubGlobal('fetch', fetchMock);
-  const { EVAL_TRANSACTIONS_PATH, fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
-  const rows = await fetchEvaluationTransactions();
-  expect(rows[0]?.model).toBe('gpt-test');
-  expect(fetchMock).toHaveBeenCalledWith(
-    EVAL_TRANSACTIONS_PATH,
-    expect.objectContaining({ credentials: 'same-origin' }),
-  );
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  await expect(fetchEvaluationTransactions()).rejects.toThrow(/non-JSON/i);
+  expect(calls).toBe(1);
+  expect(seenUrl).toBe('/api/agent/v1/transactions');
 });

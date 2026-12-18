@@ -1,4 +1,4 @@
-import { authenticatedFetch } from '../auth/session';
+import { getSession, sessionIsCurrent } from '../auth/session';
 
 /** Agent transaction with optional Artificial Analysis leaderboard matches. */
 export type EvaluationTransaction = {
@@ -20,12 +20,11 @@ export type EvaluationTransaction = {
   response: string | null;
 };
 
-/** Staging/production portal JSON API (auth required). */
+/**
+ * Unprefixed portal path that staging serves as JSON.
+ * Do not rewrite through /cloud-runtime (workspaceApiPath) unless that prefix is proven.
+ */
 export const AGENT_TRANSACTIONS_PATH = '/api/agent/v1/transactions';
-/** Local Vite rewrite to mushroom; must not be used when the host returns SPA HTML. */
-export const EVAL_TRANSACTIONS_PATH = '/eval/api/transactions';
-
-const TRANSACTION_PATHS = [AGENT_TRANSACTIONS_PATH, EVAL_TRANSACTIONS_PATH] as const;
 
 function isJsonResponse(response: Response): boolean {
   const type = response.headers.get('content-type') || '';
@@ -44,24 +43,32 @@ async function readTransactions(response: Response): Promise<EvaluationTransacti
 }
 
 /**
- * Loads evaluation transactions as JSON only.
- * Prefers `/api/agent/v1/transactions` (staging portal already serves JSON there).
- * Falls back to `/eval/api/transactions` for the local Vite → mushroom rewrite.
- * HTML SPA fallbacks (DEF-02) are rejected so the Eval monitor never parses index.html.
+ * Loads evaluation transactions from `/api/agent/v1/transactions` only.
+ * Rejects HTML SPA fallbacks. Does not fall back to `/eval/api/transactions`.
  */
 export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
-  let lastError = 'Could not load transactions';
-  for (const path of TRANSACTION_PATHS) {
-    try {
-      const response =
-        path === AGENT_TRANSACTIONS_PATH
-          ? await authenticatedFetch(path, { signal })
-          : await fetch(path, { signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error' });
-      return await readTransactions(response);
-    } catch (cause) {
-      if (signal?.aborted) throw cause;
-      lastError = cause instanceof Error ? cause.message : lastError;
-    }
+  const session = getSession();
+  if (
+    session.mode !== 'local' &&
+    !(session.mode === 'account' && (session.idToken || session.cookieAuthenticated))
+  ) {
+    throw new Error('Sign in before accessing your workspace.');
   }
-  throw new Error(lastError);
+  const cookie = session.mode === 'account' && session.cookieAuthenticated === true;
+  const headers = new Headers();
+  if (session.mode === 'account' && session.idToken) {
+    headers.set('Authorization', `Bearer ${session.idToken}`);
+  }
+  // Fetch the portal path as-is — authenticatedFetch would prefix /cloud-runtime in cloud mode.
+  const response = await fetch(AGENT_TRANSACTIONS_PATH, {
+    signal,
+    headers,
+    credentials: cookie ? 'same-origin' : 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  if (!sessionIsCurrent(session.epoch)) {
+    throw new Error('The workspace session changed. The previous response was discarded.');
+  }
+  return readTransactions(response);
 }

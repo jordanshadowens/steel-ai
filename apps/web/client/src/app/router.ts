@@ -9,10 +9,10 @@ export function parseRoute(): Route {
   const { pathname, hash } = window.location;
   if (pathname.startsWith('/app')) {
     const hashPath = hash.split('?')[0];
-    // Launch entry aliases: marketing /signup and /billing redirect into these hashes.
-    if (hashPath === '#/billing') return 'settings';
+    // Billing/settings entry must work even when VITE_STEEL_CLOUD is unset.
+    if (hashPath === '#/billing' || hashPath === '#/settings') return 'settings';
     if (hashPath === '#/signup' || hashPath === '#/signin') return 'creator';
-    if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['#/settings', '#/connections', '#/api-keys'].includes(hashPath)) return 'settings';
+    if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['#/connections', '#/api-keys'].includes(hashPath)) return 'settings';
     if (hash.startsWith('#/runner')) {
       return 'runner';
     }
@@ -25,7 +25,9 @@ export function parseRoute(): Route {
   if (pathname === '/billing' || pathname === '/signup' || pathname === '/signin') {
     return pathname === '/billing' ? 'settings' : 'creator';
   }
-  if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['/settings', '/connections', '/api-keys'].includes(pathname)) return 'settings';
+  // /settings is always Settings (billing deep links); other cloud aliases stay cloud-gated.
+  if (pathname === '/settings') return 'settings';
+  if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['/connections', '/api-keys'].includes(pathname)) return 'settings';
   if (pathname === '/observability') return 'observability';
   if (pathname === '/runner' || pathname.startsWith('/runner/')) {
     return 'runner';
