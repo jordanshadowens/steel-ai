@@ -1,0 +1,15 @@
+import { workspaceApiPath } from '../auth/session';
+
+/**
+ * Portal workspace APIs that staging serves under `/cloud-runtime` when
+ * `VITE_STEEL_CLOUD=1`. Local/dev keeps the unprefixed `/api/...` path.
+ * Eval monitor stays on unprefixed `/api/agent/v1/transactions` (separate).
+ */
+export function billingApiUrl(action: string): string {
+  return workspaceApiPath('/api/billing/' + action);
+}
+
+export function observabilityApiUrl(path: string): string {
+  const suffix = path.startsWith('/') ? path : '/' + path;
+  return workspaceApiPath('/api/observability' + suffix);
+}

@@ -9,6 +9,7 @@ vi.mock('../auth/session', () => ({
     cookieAuthenticated: false,
   }),
   sessionIsCurrent: () => true,
+  workspaceApiPath: (path: string) => '/cloud-runtime' + path,
 }));
 
 import { Billing } from './Billing';
@@ -18,7 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('posts to Stripe billing checkout with workspace credentials', async () => {
+it('posts to cloud-runtime Stripe billing checkout with workspace credentials', async () => {
   const assign = vi.fn();
   vi.stubGlobal('location', { ...window.location, assign });
   vi.stubGlobal(
@@ -35,7 +36,7 @@ it('posts to Stripe billing checkout with workspace credentials', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start checkout' }));
   await waitFor(() => expect(assign).toHaveBeenCalledWith('https://billing.example/checkout'));
   expect(fetch).toHaveBeenCalledWith(
-    '/api/billing/checkout',
+    '/cloud-runtime/api/billing/checkout',
     expect.objectContaining({
       method: 'POST',
       headers: expect.objectContaining({ Authorization: 'Bearer synthetic-token' }),

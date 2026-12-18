@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { observabilityApiUrl } from '../cloud/portalApiPaths';
 import { DEMO_TRAFFIC, type TrafficExchange, type TrafficTagState } from './obsTrafficDemo';
 import { Timestamp } from './ExecutionTimeline';
 
@@ -22,7 +23,7 @@ function statusTone(status: number): 'ok' | 'warn' | 'error' | 'muted' {
 }
 
 async function loadTraffic(): Promise<{ rows: TrafficExchange[]; source: string; demo: boolean }> {
-  const response = await fetch('/api/observability/traffic', { cache: 'no-store' });
+  const response = await fetch(observabilityApiUrl('/traffic'), { cache: 'no-store' });
   if (response.ok) {
     const body = await response.json() as { exchanges?: TrafficExchange[]; source?: string };
     if (body.exchanges?.length) {
@@ -88,7 +89,7 @@ export function TrafficLog() {
   async function captureExchange() {
     setNotice('');
     try {
-      const response = await fetch('/api/observability/traffic', {
+      const response = await fetch(observabilityApiUrl('/traffic'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
