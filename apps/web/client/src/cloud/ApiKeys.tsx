@@ -25,8 +25,20 @@ async function keyRequest<T>(path = '', method = 'GET', body?: unknown, signal?:
   });
   const value = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!sessionIsCurrent(session.epoch)) throw new Error('Your workspace session changed.');
-  if (!response.ok) throw new Error(value?.error || 'Unable to manage tokens.');
-  return value;
+  if (!response.ok) {
+    const message =
+      value && typeof value === 'object' && 'error' in value && typeof value.error === 'string'
+        ? value.error
+        : 'Unable to manage tokens.';
+    // DEF-06: keys service needs STEEL_WORKSPACE_FIREBASE_WEB_API_KEY for workspace identity.
+    if (response.status === 503 && /workspace identity is not configured/i.test(message)) {
+      throw new Error(
+        'Workspace identity is not configured. Set STEEL_WORKSPACE_FIREBASE_WEB_API_KEY on the keys service (STEEL_WORKSPACE_KEYS_ORIGIN). Only if FIREBASE_WEB_API_KEY is already the workspace project key, set STEEL_WORKSPACE_IDENTITY_ALLOW_PRIMARY_FIREBASE_KEY=1 instead.',
+      );
+    }
+    throw new Error(message);
+  }
+  return value as T;
 }
 
 export function ApiKeys() {

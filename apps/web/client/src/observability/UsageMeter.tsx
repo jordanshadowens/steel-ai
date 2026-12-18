@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { observabilityApiUrl } from '../cloud/portalApiPaths';
+import { authenticatedFetch } from '../auth/session';
 import {
   DEMO_USAGE,
   usageTotals,
@@ -22,7 +22,7 @@ function tokens(value: number) {
 }
 
 async function loadUsage(): Promise<{ rows: UsageConversation[]; source: string; demo: boolean }> {
-  const response = await fetch(observabilityApiUrl('/usage'), { cache: 'no-store' });
+  const response = await authenticatedFetch('/api/observability/usage');
   if (response.ok) {
     const body = await response.json() as { conversations?: UsageConversation[]; source?: string };
     if (body.conversations?.length) {
@@ -79,7 +79,7 @@ export function UsageMeter() {
   async function recordUsage() {
     setNotice('');
     try {
-      const response = await fetch(observabilityApiUrl('/usage'), {
+      const response = await authenticatedFetch('/api/observability/usage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { observabilityApiUrl } from '../cloud/portalApiPaths';
+import { authenticatedFetch } from '../auth/session';
 import { DEMO_TRAFFIC, type TrafficExchange, type TrafficTagState } from './obsTrafficDemo';
 import { Timestamp } from './ExecutionTimeline';
 
@@ -23,7 +23,8 @@ function statusTone(status: number): 'ok' | 'warn' | 'error' | 'muted' {
 }
 
 async function loadTraffic(): Promise<{ rows: TrafficExchange[]; source: string; demo: boolean }> {
-  const response = await fetch(observabilityApiUrl('/traffic'), { cache: 'no-store' });
+  // authenticatedFetch applies /cloud-runtime in cloud mode and session credentials.
+  const response = await authenticatedFetch('/api/observability/traffic');
   if (response.ok) {
     const body = await response.json() as { exchanges?: TrafficExchange[]; source?: string };
     if (body.exchanges?.length) {
@@ -89,7 +90,7 @@ export function TrafficLog() {
   async function captureExchange() {
     setNotice('');
     try {
-      const response = await fetch(observabilityApiUrl('/traffic'), {
+      const response = await authenticatedFetch('/api/observability/traffic', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

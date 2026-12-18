@@ -30,3 +30,23 @@ Copy `.env.example` to `.env` at the repository root. Keep the file local.
 - Set `STEEL_AGENT_KEY` to a workflow-scoped `steel_dev_` key for the developer CLI.
 - Set `STEEL_API_KEY` to the connector key issued by your runtime operator. The connector endpoint must speak `steel-connector/1`.
 - Set `STEEL_PROVIDER_KEY` only when the model endpoint requires a credential. It authenticates to the model provider.
+
+## Hosted staging: workspace API keys
+
+Staging portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`.
+
+Operators: see the full merge/deploy checklist and exact `steelai-staging-2026` env vars in [staging-authz-deploy.md](staging-authz-deploy.md). Client-only deploys do not clear DEF-06/07/08.
+
+Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys service must verify the **workspace** Firebase project. Operators set:
+
+| Secret / env | Where | Purpose |
+| --- | --- | --- |
+| `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` | Keys service (`STEEL_WORKSPACE_KEYS_ORIGIN`) | **Required** Firebase Web API key for the workspace project when the primary key is not the workspace project |
+| `STEEL_WORKSPACE_IDENTITY_ALLOW_PRIMARY_FIREBASE_KEY` | Keys service | Set to `1` only when `FIREBASE_WEB_API_KEY` is already the **workspace** project web API key; then that primary key may be used if the dedicated env is unset |
+| `FIREBASE_WEB_API_KEY` | Keys service | Website or workspace Firebase Web API key; do not enable primary fallback unless this value is the workspace project key |
+| `STEEL_WORKSPACE_KEYS_ORIGIN` | Portal gateway | Origin of that keys revision |
+| `STEEL_WORKSPACE_FIREBASE_PROJECT` | Portal gateway routing | Workspace Firebase project id (e.g. staging `steelai-staging-2026`) |
+
+If `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` is unset and primary fallback is not explicitly allowed, `/cloud-keys` returns `503 Workspace identity is not configured`.
+
+Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses `/api/agent/v1/transactions` with the workspace session cookie (preferred) or Firebase Bearer when no cookie session exists.

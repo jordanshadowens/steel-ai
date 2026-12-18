@@ -61,6 +61,35 @@ it('loads JSON from the unprefixed portal agent transactions path', async () => 
   expect(seenUrl).not.toContain('/eval/');
 });
 
+it('uses the workspace cookie without a Firebase Bearer when cookieAuthenticated', async () => {
+  let seenAuth = '';
+  let seenCredentials: RequestCredentials | undefined;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      seenAuth = new Headers(init?.headers).get('Authorization') ?? '';
+      seenCredentials = init?.credentials;
+      return new Response(JSON.stringify(sample), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }),
+  );
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({
+      mode: 'account',
+      epoch: 1,
+      idToken: 'stale-tab-token',
+      cookieAuthenticated: true,
+    }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  await fetchEvaluationTransactions();
+  expect(seenAuth).toBe('');
+  expect(seenCredentials).toBe('same-origin');
+});
+
 it('rejects non-JSON responses without falling back to /eval/api/transactions', async () => {
   let calls = 0;
   let seenUrl = '';
