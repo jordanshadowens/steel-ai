@@ -73,3 +73,25 @@ POST /cloud-runtime/api/observability/events             → 201 JSON (or 403 DE
 ```
 
 `403` with `DEVELOPER_REQUIRED` is entitlement (DEF-09), not a routing failure.
+
+## DEF-10 — Agent history (`/cloud-runtime/api/observability/agent-runs`)
+
+Fleet / Audit / Executions call this route. After the steel-web DEF-10 fix, **missing Cloud Logging wiring must return HTTP 200** `{ "agents": [], "source": "unavailable" }` — never `503 Agent history is unavailable.`
+
+### Optional env (portal gateway) to populate live history
+
+| Env | Purpose |
+| --- | --- |
+| `STEEL_OBSERVABILITY_WORKSPACE_HASH` | SHA-256 hex of the workspace owner Firebase UID allowed to read agent history |
+| `STEEL_OBSERVABILITY_LOG_VIEWS` | Comma-separated Logging views (e.g. `steel-workspace-agent-triage,steel-workspace-agent-security,steel-workspace-agent-deployment`) |
+| `STEEL_OBSERVABILITY_HEARTBEAT_EXPIRY_SECONDS` | Optional (default 60) |
+| `STEEL_OBSERVABILITY_SCHEDULE_GRACE_SECONDS` | Optional (default 120) |
+| `STEEL_OBSERVABILITY_ALERT_FAILURES` | Optional (default 3) |
+
+Requires GCE/Cloud Logging writer + Logging read on those views (and related Scheduler / Run Job signals). Without these envs, empty 200 JSON is intentional and launch-safe.
+
+Authenticated smoke:
+
+```text
+GET /cloud-runtime/api/observability/agent-runs → 200 JSON { "agents": [...] }  (empty list OK; 503 is a regression)
+```
