@@ -122,9 +122,13 @@ export function localObsDemo(env: NodeJS.ProcessEnv = process.env): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? '/', 'http://localhost');
         const path = url.pathname;
-        // Only Observability APIs. Signup/health/workspace/runs/workflows must reach
-        // localAccountSession and the runtime proxy via next().
-        if (!path.startsWith('/api/observability')) return next();
+        // Only /api/observability and /api/observability/*. Always next() for launch
+        // paths (/api/runtime-config, /api/health, /api/workspace, /api/runs,
+        // /api/workflows) so localAccountSession and the runtime proxy keep signup,
+        // health, and live Workflow Runs. Do not synthesize those routes here.
+        const isObservabilityApi =
+          path === '/api/observability' || path.startsWith('/api/observability/');
+        if (!isObservabilityApi) return next();
         if (!store) return next();
 
         const json = (status: number, body: unknown) => {
