@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSession, sessionIsCurrent } from '../auth/session';
+import { isLocalWalkthrough, localConnectionRequest } from './localWalkthrough';
 
 export type ConnectionStatus = {
   ai: {baseUrl: string; model: string} | null;
@@ -8,6 +9,10 @@ export type ConnectionStatus = {
 
 export async function connectionRequest<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const session = getSession();
+  // Staging login-off: portal still 401s connections; keep walkthrough usable in-tab.
+  if (isLocalWalkthrough()) {
+    return localConnectionRequest<T>(path, method, body);
+  }
   if (!session.idToken && !session.cookieAuthenticated) {
     throw new Error('Sign in to manage workspace connections.');
   }

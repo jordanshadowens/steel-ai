@@ -306,4 +306,10 @@ it('explains staging login-off signup instead of dead-ending create-workspace', 
   );
   expect(screen.queryByText('Private Creator')).toBeNull();
   expect(screen.queryByLabelText('Email address')).toBeNull();
+
+  act(() => {
+    window.history.replaceState(null, '', '/app/#/settings?section=tokens');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  expect(await screen.findByText('Private Creator')).toBeTruthy();
 });

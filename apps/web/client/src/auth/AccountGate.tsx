@@ -386,10 +386,25 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const [emailStatus, setEmailStatus] = useState('');
   const [sendingLink, setSendingLink] = useState(false);
   const [returnCode] = useState(() => readSignInReturn(window.location));
+  // Re-render when hash/path changes so #/signup walkthrough UI does not stick.
+  const [locationKey, setLocationKey] = useState(
+    () => window.location.pathname + window.location.search + window.location.hash,
+  );
   const startup = useRef<Promise<Response> | null>(null);
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
   const waiting = verified && session.config?.mode === 'account' &&
     session.config.authMethod === 'session-cookie' && !session.cookieAuthenticated;
+  useEffect(() => {
+    const onChange = () => {
+      setLocationKey(window.location.pathname + window.location.search + window.location.hash);
+    };
+    window.addEventListener('hashchange', onChange);
+    window.addEventListener('popstate', onChange);
+    return () => {
+      window.removeEventListener('hashchange', onChange);
+      window.removeEventListener('popstate', onChange);
+    };
+  }, []);
   useEffect(() => {
     if (!waiting || typeof BroadcastChannel !== 'function') return;
     const channel = handoffChannel('cookie-ready');
@@ -590,7 +605,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
   }
   // Staging login-off (mode=local): signup CTAs must not dead-end. Explain the
   // shared walkthrough workspace instead of offering email signup that cannot run.
-  if (session.mode === 'local' && signupIntent()) {
+  // locationKey ensures leaving #/signup remounts children instead of sticking here.
+  if (session.mode === 'local' && signupIntent() && locationKey.includes('signup')) {
     return (
       <AccountFrame title="Create your workspace">
         <p>

@@ -69,3 +69,42 @@ test('keeps local runtime-config for login-off staging', async () => {
   assert.equal(result.status, 200);
   assert.equal(result.json.mode, 'local');
 });
+
+test('serves connections, keys, billing, observability, and eval without auth', async () => {
+  const connections = await hit('GET', '/api/connections');
+  assert.equal(connections.status, 200);
+  assert.equal(connections.json.ai, null);
+
+  await hit('PUT', '/api/connections/ai', {
+    baseUrl: 'https://provider.example/v1',
+    model: 'gpt-test',
+    apiKey: 'sk-test',
+  });
+  const saved = await hit('GET', '/api/connections');
+  assert.equal(saved.json.ai.model, 'gpt-test');
+
+  const keys = await hit('GET', '/api/account/keys');
+  assert.equal(keys.status, 200);
+  assert.deepEqual(keys.json.keys, []);
+
+  const created = await hit('POST', '/api/account/keys', { name: 'Walkthrough', expiresInDays: 7 });
+  assert.equal(created.status, 200);
+  assert.match(created.json.key, /^steel_stg_/);
+
+  const checkout = await hit('POST', '/api/billing/checkout', {});
+  assert.equal(checkout.status, 200);
+  assert.match(checkout.json.notice, /no Stripe charge/i);
+
+  const traffic = await hit('GET', '/api/observability/traffic');
+  assert.equal(traffic.status, 200);
+  assert.deepEqual(traffic.json.exchanges, []);
+
+  const agents = await hit('GET', '/api/observability/agent-runs');
+  assert.equal(agents.status, 200);
+  assert.deepEqual(agents.json.agents, []);
+
+  const evalTx = await hit('GET', '/api/agent/v1/transactions');
+  assert.equal(evalTx.status, 200);
+  assert.ok(Array.isArray(evalTx.json.transactions));
+  assert.ok(evalTx.json.transactions.length > 0);
+});

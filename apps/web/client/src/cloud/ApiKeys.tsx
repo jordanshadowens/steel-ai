@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useListWorkflowsQuery } from '../api/steelApi';
 import { getSession, sessionIsCurrent } from '../auth/session';
 import { ModalDialog } from '../app/FocusTrap';
+import { isLocalWalkthrough, localKeyRequest } from './localWalkthrough';
 import './api-keys.css';
 
 type Key = { id: string; kind: string; personal?: boolean; name?: string; expiresAt: number; lastUsedAt?: number; revoked?: boolean; workflowIds?: string[] };
@@ -13,6 +14,10 @@ const workflowLabel = (id: string) => id.replace(/[-_]+/g, ' ').replace(/(^| )([
 
 async function keyRequest<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const session = getSession();
+  // Staging login-off: keys service requires Bearer; use in-tab walkthrough tokens instead.
+  if (isLocalWalkthrough()) {
+    return localKeyRequest<T>(path, method, body);
+  }
   if (!session.idToken && !session.cookieAuthenticated) throw new Error('Sign in to the cloud workspace before managing tokens.');
   const response = await fetch('/cloud-keys/api/account/keys' + path, {
     method, cache: 'no-store', credentials: session.cookieAuthenticated ? 'same-origin' : 'omit', redirect: 'error', signal,

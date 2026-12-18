@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../auth/session';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import { DEMO_TRAFFIC, type TrafficExchange, type TrafficTagState } from './obsTrafficDemo';
 import { Timestamp } from './ExecutionTimeline';
 
-const demoFallbackAllowed =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_OBS_DEMO === '1' ||
-    new URLSearchParams(window.location.search).get('obsDemo') === '1' ||
-    window.location.hash.includes('obsDemo=1'));
+function demoFallbackAllowed() {
+  if (isLocalWalkthrough()) return true;
+  return (
+    import.meta.env.DEV &&
+    (import.meta.env.VITE_OBS_DEMO === '1' ||
+      new URLSearchParams(window.location.search).get('obsDemo') === '1' ||
+      window.location.hash.includes('obsDemo=1'))
+  );
+}
 
 function chipTone(state: TrafficTagState): 'ok' | 'warn' | 'error' | 'muted' {
   if (state === 'valid') return 'ok';
@@ -34,7 +39,7 @@ async function loadTraffic(): Promise<{ rows: TrafficExchange[]; source: string;
       return { rows: [], source: body.source, demo: false };
     }
   }
-  if (demoFallbackAllowed) return { rows: DEMO_TRAFFIC, source: 'demo', demo: true };
+  if (demoFallbackAllowed()) return { rows: DEMO_TRAFFIC, source: 'demo', demo: true };
   throw new Error('Traffic unavailable');
 }
 
@@ -63,7 +68,7 @@ export function TrafficLog() {
       })
       .catch(() => {
         if (cancelled) return;
-        if (demoFallbackAllowed) {
+        if (demoFallbackAllowed()) {
           setExchanges(DEMO_TRAFFIC);
           setDemo(true);
           setSource('demo');

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../auth/session';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import {
   DEMO_USAGE,
   usageTotals,
@@ -7,11 +8,15 @@ import {
 } from './obsUsageDemo';
 import { Timestamp, duration } from './ExecutionTimeline';
 
-const demoFallbackAllowed =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_OBS_DEMO === '1' ||
-    new URLSearchParams(window.location.search).get('obsDemo') === '1' ||
-    window.location.hash.includes('obsDemo=1'));
+function demoFallbackAllowed() {
+  if (isLocalWalkthrough()) return true;
+  return (
+    import.meta.env.DEV &&
+    (import.meta.env.VITE_OBS_DEMO === '1' ||
+      new URLSearchParams(window.location.search).get('obsDemo') === '1' ||
+      window.location.hash.includes('obsDemo=1'))
+  );
+}
 
 function money(value: number) {
   return '$' + value.toFixed(3);
@@ -32,7 +37,7 @@ async function loadUsage(): Promise<{ rows: UsageConversation[]; source: string;
       return { rows: [], source: body.source, demo: false };
     }
   }
-  if (demoFallbackAllowed) return { rows: DEMO_USAGE, source: 'demo', demo: true };
+  if (demoFallbackAllowed()) return { rows: DEMO_USAGE, source: 'demo', demo: true };
   throw new Error('Usage unavailable');
 }
 
@@ -57,7 +62,7 @@ export function UsageMeter() {
       })
       .catch(() => {
         if (cancelled) return;
-        if (demoFallbackAllowed) {
+        if (demoFallbackAllowed()) {
           setRows(DEMO_USAGE);
           setDemo(true);
           setSource('demo');

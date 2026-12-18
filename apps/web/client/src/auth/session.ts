@@ -380,6 +380,26 @@ export async function authenticatedFetch(
   if (!sessionIsCurrent(snapshot.epoch)) {
     throw new SessionChangedError();
   }
+  // Staging login-off: portal authz still 401s observability while mode=local.
+  // Serve empty walkthrough JSON so Traffic/Usage/Fleet/Audit are not sign-in walls.
+  if (
+    snapshot.mode === 'local' &&
+    !response.ok &&
+    (url.pathname.startsWith('/api/observability/') || url.pathname === '/api/observability')
+  ) {
+    await response.body?.cancel().catch(() => {});
+    const path = url.pathname;
+    const stub =
+      path.includes('/traffic') ? { source: 'staging-local', exchanges: [] } :
+      path.includes('/usage') ? { source: 'staging-local', conversations: [] } :
+      path.includes('/events') ? { source: 'staging-local', events: [] } :
+      path.includes('/agent-runs') ? { agents: [], source: 'staging-local' } :
+      { ok: true, source: 'staging-local' };
+    return new Response(JSON.stringify(stub), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   if (snapshot.mode === 'account' && response.status === 401) {
     // A workspace endpoint can reject a request while the website login is valid.
     const invalid =

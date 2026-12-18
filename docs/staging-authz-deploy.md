@@ -104,12 +104,16 @@ GET /cloud-runtime/api/observability/agent-runs → 200 JSON { "agents": [...] }
 
 ## Staging open runtime (login-off walkthrough)
 
-Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local`. Redeploy this stub when Designer types or Runner approvals 404 with `Not found on staging open runtime.`
+Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** restore staging account login). Redeploy this stub when walkthrough APIs 404 with `Not found on staging open runtime.`
 
 | Path | Expected |
 | --- | --- |
 | `GET /cloud-runtime/api/designer/types` | `200` `{ "types": [...] }` (empty list OK) |
 | `GET /cloud-runtime/api/approvals` | `200` `{ "approvals": [] }` |
+| `GET/PUT /cloud-runtime/api/connections*` | `200` without sign-in (open-runtime stub) |
+| `GET/POST` account keys (open-runtime `/api/account/keys`) | `200` walkthrough tokens |
+| `GET /cloud-runtime/api/observability/*` | `200` empty/demo JSON |
+| `POST /cloud-runtime/api/billing/checkout` | `200` staging stub (no Stripe charge) |
 | Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
 
-Account-backed Stripe / provider secret save may remain limited under login-off — keep UX clear rather than inventing fake billing.
+**Residual portal gate:** steel-web may still 401 connections/billing/observability/keys before proxy. Creator client `mode=local` walkthrough stubs keep those surfaces usable until portal allows local through. Production (`api.steelai.dev`) account login remains required.

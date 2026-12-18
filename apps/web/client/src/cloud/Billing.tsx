@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { getSession, sessionIsCurrent } from '../auth/session';
+import { isLocalWalkthrough, localBillingResult } from './localWalkthrough';
 import { billingApiUrl } from './portalApiPaths';
 import './api-keys.css';
 
-async function billingRequest(path: string): Promise<{ url?: string; error?: string }> {
+async function billingRequest(path: string): Promise<{ url?: string; error?: string; notice?: string }> {
   const session = getSession();
+  // Staging login-off: no Stripe account session — return an explicit walkthrough stub.
+  if (isLocalWalkthrough()) {
+    return localBillingResult(path);
+  }
   if (!session.idToken && !session.cookieAuthenticated) {
     throw new Error('Sign in before opening billing.');
   }
@@ -43,6 +48,10 @@ export function Billing() {
     setNotice('');
     try {
       const result = await billingRequest(path);
+      if (result.notice) {
+        setNotice(result.notice);
+        return;
+      }
       if (result.url) {
         window.location.assign(result.url);
         return;

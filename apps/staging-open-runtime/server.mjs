@@ -7,6 +7,12 @@ const port = Number(process.env.PORT || 8080);
 /** @type {Map<string, object>} */
 const designerTypes = new Map();
 
+/** @type {{ ai: object | null, database: object | null }} */
+let connections = { ai: null, database: null };
+
+/** @type {object[]} */
+let accountKeys = [];
+
 function send(res, status, body) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
@@ -134,6 +140,118 @@ async function handleDesigner(req, res, path) {
   return false;
 }
 
+async function handleConnections(req, res, path) {
+  if (req.method === 'GET' && path === '/api/connections') {
+    send(res, 200, connections);
+    return true;
+  }
+  const match = /^\/api\/connections\/(ai|database)$/.exec(path);
+  if (!match) return false;
+  const kind = match[1];
+  if (req.method === 'DELETE') {
+    connections = { ...connections, [kind]: null };
+    send(res, 200, {});
+    return true;
+  }
+  if (req.method === 'POST') {
+    await readJson(req);
+    send(res, 200, { ok: true });
+    return true;
+  }
+  if (req.method === 'PUT') {
+    const body = await readJson(req);
+    if (kind === 'ai') {
+      connections = {
+        ...connections,
+        ai: {
+          baseUrl: String(body.baseUrl || ''),
+          model: String(body.model || ''),
+        },
+      };
+    } else {
+      connections = {
+        ...connections,
+        database: {
+          host: String(body.host || ''),
+          port: Number(body.port || 5432),
+          database: String(body.database || ''),
+          user: String(body.user || ''),
+          sslMode: 'verify-full',
+          customCa: Boolean(body.ca && String(body.ca).trim()),
+        },
+      };
+    }
+    send(res, 200, {});
+    return true;
+  }
+  return false;
+}
+
+async function handleAccountKeys(req, res, path) {
+  if (path === '/api/account/keys' && req.method === 'GET') {
+    send(res, 200, { keys: accountKeys });
+    return true;
+  }
+  if (path === '/api/account/keys' && req.method === 'POST') {
+    const body = await readJson(req);
+    const days = Math.max(1, Number(body.expiresInDays) || 30);
+    const issued = {
+      id: 'stg_' + randomUUID().slice(0, 8),
+      kind: 'developer',
+      personal: true,
+      name: String(body.name || 'Staging token').trim() || 'Staging token',
+      expiresAt: Math.floor(Date.now() / 1000) + days * 86400,
+      workflowIds: Array.isArray(body.workflowIds) ? body.workflowIds : [],
+      key: 'steel_stg_' + randomUUID().replace(/-/g, ''),
+    };
+    const { key, ...meta } = issued;
+    accountKeys = [meta, ...accountKeys];
+    send(res, 200, issued);
+    return true;
+  }
+  return false;
+}
+
+function handleBilling(req, res, path) {
+  if (path === '/api/billing/usage' && req.method === 'GET') {
+    send(res, 200, { plan: 'BASIC', source: 'staging-local', usage: {} });
+    return true;
+  }
+  if (
+    (path === '/api/billing/checkout' || path === '/api/billing/portal' || path === '/api/billing/onboarding') &&
+    req.method === 'POST'
+  ) {
+    send(res, 200, {
+      notice: 'Staging login-off billing stub (no Stripe charge).',
+      url: '/app/#/settings?section=billing&stagingCheckout=1',
+    });
+    return true;
+  }
+  return false;
+}
+
+function handleObservability(req, res, path) {
+  if (!path.startsWith('/api/observability')) return false;
+  if (path.includes('/traffic')) {
+    send(res, 200, { source: 'staging-local', exchanges: [] });
+    return true;
+  }
+  if (path.includes('/usage')) {
+    send(res, 200, { source: 'staging-local', conversations: [] });
+    return true;
+  }
+  if (path.includes('/events')) {
+    send(res, 200, { source: 'staging-local', events: [] });
+    return true;
+  }
+  if (path.includes('/agent-runs')) {
+    send(res, 200, { agents: [], source: 'staging-local' });
+    return true;
+  }
+  send(res, 200, { ok: true, source: 'staging-local' });
+  return true;
+}
+
 export function createOpenRuntimeServer() {
   return createServer((req, res) => {
     void (async () => {
@@ -171,11 +289,39 @@ export function createOpenRuntimeServer() {
       if (req.method === 'GET' && path === '/api/approvals') {
         return send(res, 200, { approvals: [] });
       }
+      if (req.method === 'GET' && path === '/api/agent/v1/transactions') {
+        return send(res, 200, {
+          transactions: [
+            {
+              id: 'stg-eval-1',
+              created_ms: Date.now(),
+              task_id: 'staging-walkthrough',
+              role: 'assistant',
+              provider: 'staging-local',
+              model: 'walkthrough-stub',
+              time_ms: 500,
+              first_answer_ms: 100,
+              cost_usd: 0,
+              matched_slug: null,
+              matched_name: null,
+              mean_time_to_first_answer_token_seconds: 0.1,
+              mean_output_tokens_per_second: 40,
+              reference_cost_per_task: null,
+              prompt: 'Staging login-off evaluation sample',
+              response: 'Usable eval path without account auth.',
+            },
+          ],
+        });
+      }
 
       try {
         if (await handleDesigner(req, res, path)) return;
+        if (await handleConnections(req, res, path)) return;
+        if (await handleAccountKeys(req, res, path)) return;
+        if (handleBilling(req, res, path)) return;
+        if (handleObservability(req, res, path)) return;
       } catch {
-        return send(res, 400, { error: 'Invalid designer request.' });
+        return send(res, 400, { error: 'Invalid open-runtime request.' });
       }
 
       return send(res, 404, { error: 'Not found on staging open runtime.' });
@@ -185,6 +331,8 @@ export function createOpenRuntimeServer() {
 
 export function resetOpenRuntimeState() {
   designerTypes.clear();
+  connections = { ai: null, database: null };
+  accountKeys = [];
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
