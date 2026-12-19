@@ -66,6 +66,8 @@ it('keeps production activity views available beside the eval monitor', () => {
   }
 
   expect(screen.getByRole('search', { name: 'Find production or evaluation activity' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Evaluation', level: 1 })).toBeTruthy();
+  expect(screen.getByText(/evaluation transactions and production activity/i)).toBeTruthy();
   // Default view is eval monitor (#23 landing); find form remains from #24.
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
   expect(screen.getByRole('group', { name: 'Evaluation' })).toBeTruthy();

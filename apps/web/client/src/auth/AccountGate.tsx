@@ -610,12 +610,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
     return (
       <AccountFrame title="Create your workspace">
         <p>
-          Staging login is disabled. This shared open workspace is for product walkthrough
-          only — email signup and private workspace creation are unavailable here.
+          Signup is unavailable on this staging host (login-off). The shared open workspace is
+          a product walkthrough only — email signup and private workspace creation stay on
+          production.
         </p>
         <p role="status">
-          Continue into the temporary workspace to explore Creator, Runner, Designer, and
-          Settings. Production signup remains on steelai.dev.
+          Continue into the shared walkthrough to explore Creator, Runner, Designer, Evaluation,
+          and Settings. Production signup remains on steelai.dev.
         </p>
         <a className="btn btn-primary" href="/app/">
           Continue to shared workspace
