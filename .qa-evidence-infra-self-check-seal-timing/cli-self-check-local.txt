@@ -1,0 +1,5 @@
+PASS health 26ms — seal_policy=sync-staging-local; client_sync_boundary_ms=14000
+PASS run:infra-agent 10ms — sealed execution=staging-local in 10ms
+PASS run:product-tester 9ms — sealed execution=staging-local in 9ms
+PASS run:project-manager 7ms — sealed execution=staging-local in 7ms
+seal-timing self-check: PASS

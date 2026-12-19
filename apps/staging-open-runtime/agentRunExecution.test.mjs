@@ -2,12 +2,27 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AGENT_RUN_BUDGET_MS,
+  CLIENT_SYNC_BOUNDARY_MS,
+  CLIENT_TIMEOUT_MS,
   HUB_PROBE_BUDGET_MS,
+  SEAL_POLICY,
   completeStagingLocalAgentRun,
+  withAgentRunBudget,
   missingRequiredInput,
   probeHubHealth,
   refuseHubDispatch,
 } from './agentRunExecution.mjs';
+
+test('seal timing constants match infra self-check contract', () => {
+  assert.equal(CLIENT_SYNC_BOUNDARY_MS, 14_000);
+  assert.equal(CLIENT_TIMEOUT_MS, 15_000);
+  assert.equal(SEAL_POLICY, 'sync-staging-local');
+  assert.equal(AGENT_RUN_BUDGET_MS, 5_000);
+  assert.equal(HUB_PROBE_BUDGET_MS, 3_000);
+  assert.ok(AGENT_RUN_BUDGET_MS < CLIENT_SYNC_BOUNDARY_MS);
+  assert.ok(CLIENT_SYNC_BOUNDARY_MS < CLIENT_TIMEOUT_MS);
+});
+
 import { AGENT_WORKFLOW_DEFINITIONS } from './agentWorkflows.mjs';
 
 const productTester = AGENT_WORKFLOW_DEFINITIONS.find((row) => row.workflow_id === 'product-tester');
@@ -53,6 +68,8 @@ test('completeStagingLocalAgentRun seals product-tester without hub step', () =>
   assert.notEqual(result.run.current_step, 'hub');
   assert.notEqual(result.run.status, 'local_running');
   assert.equal(result.run.outputs.execution, 'staging-local');
+  assert.equal(result.body.execution, 'staging-local');
+  assert.equal(result.body.seal_policy, 'sync-staging-local');
 });
 
 test('completeStagingLocalAgentRun seals project-manager control path', () => {
@@ -98,4 +115,20 @@ test('probeHubHealth respects AbortSignal timeout budget', async () => {
   assert.equal(result.ok, false);
   assert.ok(result.elapsed_ms < 1_000, `probe hung for ${result.elapsed_ms}ms`);
   assert.ok(result.error);
+});
+
+test('withAgentRunBudget resolves fast work under budget', async () => {
+  const result = await withAgentRunBudget(() => ({ ok: true }), 100);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { ok: true });
+  assert.ok(result.elapsed_ms < 100);
+});
+
+test('withAgentRunBudget fails when work exceeds budget', async () => {
+  const result = await withAgentRunBudget(
+    () => new Promise((resolve) => setTimeout(() => resolve('late'), 80)),
+    20,
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.error, /exceeded seal budget/i);
 });

@@ -1,0 +1,11 @@
+✔ health PASS requires seal_policy and 14s boundary marker (1.286017ms)
+✔ run PASS requires sealed + staging-local under 14s (0.448714ms)
+✔ resolveProbePaths uses cloud-runtime on portal origin (0.370233ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.288585

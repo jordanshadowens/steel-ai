@@ -1,0 +1,30 @@
+✔ seal timing constants match infra self-check contract (1.336401ms)
+✔ AGENT_RUN_BUDGET_MS stays under client TimeoutError window (0.191573ms)
+✔ missingRequiredInput detects product-tester scope (0.241707ms)
+✔ refuseHubDispatch returns failed without hub_called (0.707486ms)
+✔ completeStagingLocalAgentRun seals product-tester without hub step (1.00774ms)
+✔ completeStagingLocalAgentRun seals project-manager control path (0.555174ms)
+✔ completeStagingLocalAgentRun fails fast on missing required input (0.269565ms)
+✔ completeStagingLocalAgentRun fails closed when execution is not staging-local (0.261232ms)
+✔ probeHubHealth respects AbortSignal timeout budget (89.598269ms)
+✔ withAgentRunBudget resolves fast work under budget (1.568146ms)
+✔ withAgentRunBudget fails when work exceeds budget (20.707107ms)
+✔ infra self-check seal timing PASSes against local open-runtime (179.863983ms)
+✔ lists empty designer types for staging walkthrough (104.40805ms)
+✔ creates and fetches a designer type in memory (82.447615ms)
+✔ returns an empty approvals inbox (5.829038ms)
+✔ keeps local runtime-config for login-off staging (4.61116ms)
+✔ health exposes seal_policy markers for infra self-check (2.212304ms)
+✔ seeds seven published staging-local agent workflows (4.14392ms)
+✔ starts a staging-local agent workflow run without calling the Cloud Run hub (77.360172ms)
+✔ product-tester seals quickly without local_running/hub hang (DEF-STG-01) (5.07942ms)
+✔ rejects missing required product-tester scope without hanging (2.854002ms)
+✔ serves connections, keys, billing, observability, and eval without auth (86.709978ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 721.654885
