@@ -1,0 +1,13 @@
+{
+  "taskId": "run-f97e177e",
+  "task": "run-c2bef23c infra self-check seal timing",
+  "date": "2026-12-19",
+  "branch": "cursor/infra-self-check-seal-timing-f97e177e",
+  "upstream": "run-c2bef23c",
+  "validation": {
+    "npm run test:seal-timing-self-check": "3/3 pass",
+    "npm run test:staging-open-runtime": "22/22 pass",
+    "npm run check": "pass",
+    "cli local self-check": "PASS health + infra-agent + product-tester + project-manager"
+  }
+}
