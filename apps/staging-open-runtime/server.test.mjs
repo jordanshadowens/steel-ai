@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
+import {
+  CLIENT_SEAL_BOUNDARY_MS,
+  SEAL_POLICY,
+} from './agentRunExecution.mjs';
+import {
+  QA_BOUNDARY_AGENT_INPUTS,
+  evaluateHealthSealMarkers,
+  evaluateQaBoundarySealMatrix,
+  evaluateRunSealBoundary,
+  evaluateWorkflowDefinition,
+  summarizeQaBoundaryResults,
+} from './qaBoundarySealCheck.mjs';
 import { createOpenRuntimeServer, resetOpenRuntimeState } from './server.mjs';
 
 let server;
@@ -133,6 +145,7 @@ test('product-tester seals quickly without local_running/hub hang (DEF-STG-01)',
   });
   const elapsed = Date.now() - started;
   assert.equal(created.status, 200);
+  assert.ok(elapsed < CLIENT_SEAL_BOUNDARY_MS, `product-tester took ${elapsed}ms; expected <${CLIENT_SEAL_BOUNDARY_MS}ms`);
   assert.ok(elapsed < 2_000, `product-tester took ${elapsed}ms; expected <2000ms seal`);
   assert.equal(created.json.status, 'sealed');
   assert.equal(created.json.error, null);
@@ -202,4 +215,138 @@ test('serves connections, keys, billing, observability, and eval without auth', 
   assert.equal(evalTx.status, 200);
   assert.ok(Array.isArray(evalTx.json.transactions));
   assert.ok(evalTx.json.transactions.length > 0);
+});
+
+test('health exposes sync seal policy for deploy spot-checks', async () => {
+  const result = await hit('GET', '/api/health');
+  assert.equal(result.status, 200);
+  assert.equal(result.json.ok, true);
+  assert.equal(result.json.service, 'steel-staging-open-runtime');
+  assert.equal(result.json.seal_policy, SEAL_POLICY);
+  assert.equal(result.json.client_seal_boundary_ms, CLIENT_SEAL_BOUNDARY_MS);
+  assert.equal(result.json.client_sync_boundary_ms, CLIENT_SEAL_BOUNDARY_MS);
+  assert.ok(result.json.agent_run_budget_ms < CLIENT_SEAL_BOUNDARY_MS);
+});
+
+test('spot-check: product-tester seals under 14s boundary (run-4308d972)', async () => {
+  const started = Date.now();
+  const created = await hit('POST', '/api/runs', {
+    workflow_id: 'product-tester',
+    inputs: { scope: 'run-4308d972 spot-check seal timing' },
+  });
+  const elapsed = Date.now() - started;
+  assert.equal(created.status, 200);
+  assert.equal(created.json.status, 'sealed');
+  assert.equal(created.json.execution, 'staging-local');
+  assert.equal(created.json.seal_policy, SEAL_POLICY);
+  assert.ok(
+    typeof created.json.seal_elapsed_ms === 'number',
+    'seal_elapsed_ms missing from response',
+  );
+  assert.ok(
+    created.json.seal_elapsed_ms < CLIENT_SEAL_BOUNDARY_MS,
+    `seal_elapsed_ms=${created.json.seal_elapsed_ms} exceeded ${CLIENT_SEAL_BOUNDARY_MS}ms`,
+  );
+  assert.ok(
+    elapsed < CLIENT_SEAL_BOUNDARY_MS,
+    `product-tester HTTP took ${elapsed}ms; acceptance is sealed under ${CLIENT_SEAL_BOUNDARY_MS}ms`,
+  );
+  assert.ok(elapsed < 2_000, `product-tester took ${elapsed}ms; expected <2000ms local seal`);
+  assert.notEqual(created.json.run.status, 'local_running');
+  assert.notEqual(created.json.run.current_step, 'hub');
+});
+
+test('spot-check: all published agent workflows seal under 14s', async () => {
+  const listed = await hit('GET', '/api/workflows?status=published');
+  const workflows = listed.json.workflows;
+  assert.equal(workflows.length, 7);
+
+  const sampleInputs = {
+    'project-manager': { goal: 'Coordinate seal timing spot-check' },
+    'coding-agent': { task: 'Document seal timing spot-check' },
+    'frontend-agent': { task: 'Document seal timing UI note' },
+    'marketing-agent': { brief: 'Seal timing messaging' },
+    'infra-agent': { task: 'Redeploy open-runtime after seal spot-check' },
+    'product-tester': { scope: 'run-4308d972 all-workflows seal under 14s' },
+    'evaluator': { prUrl: 'https://example.com/pr/4308' },
+  };
+
+  for (const row of workflows) {
+    const started = Date.now();
+    const created = await hit('POST', '/api/runs', {
+      workflow_id: row.workflow_id,
+      inputs: sampleInputs[row.workflow_id] || {},
+    });
+    const elapsed = Date.now() - started;
+    assert.equal(created.status, 200, `${row.workflow_id} HTTP ${created.status}`);
+    assert.equal(created.json.status, 'sealed', `${row.workflow_id} status=${created.json.status}`);
+    assert.ok(
+      elapsed < CLIENT_SEAL_BOUNDARY_MS,
+      `${row.workflow_id} took ${elapsed}ms; expected <${CLIENT_SEAL_BOUNDARY_MS}ms`,
+    );
+    assert.notEqual(created.json.run?.current_step, 'hub');
+    assert.notEqual(created.json.run?.status, 'local_running');
+  }
+});
+
+test('QA boundary seal check: health, defs, and product-tester (run-5955d9fb)', async () => {
+  const health = await hit('GET', '/api/health');
+  const healthCheck = evaluateHealthSealMarkers(health.json);
+  assert.equal(healthCheck.ok, true, healthCheck.reasons?.join('; '));
+
+  const detail = await hit('GET', '/api/workflows/product-tester');
+  const defCheck = evaluateWorkflowDefinition(detail.json.versions[0].definition, 'product-tester');
+  assert.equal(defCheck.ok, true, defCheck.reasons?.join('; '));
+
+  const started = Date.now();
+  const created = await hit('POST', '/api/runs', {
+    workflow_id: 'product-tester',
+    inputs: { scope: 'run-5955d9fb QA boundary seal check' },
+  });
+  const sealCheck = evaluateRunSealBoundary({
+    workflowId: 'product-tester',
+    httpStatus: created.status,
+    body: created.json,
+    elapsedMs: Date.now() - started,
+  });
+  assert.equal(sealCheck.ok, true, sealCheck.reasons?.join('; '));
+
+  const summary = summarizeQaBoundaryResults([healthCheck, defCheck, sealCheck]);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.failed, 0);
+});
+
+test('QA boundary seal check: all seven agents sealed under 14s (run-b9d94bdb / run-cf4e9461)', async () => {
+  const health = await hit('GET', '/api/health');
+  assert.equal(evaluateHealthSealMarkers(health.json).ok, true);
+
+  const listed = await hit('GET', '/api/workflows?status=published');
+  assert.equal(listed.json.workflows.length, 7);
+
+  const timed = [];
+  for (const row of listed.json.workflows) {
+    const inputs = QA_BOUNDARY_AGENT_INPUTS[row.workflow_id];
+    assert.ok(inputs, `missing QA inputs for ${row.workflow_id}`);
+
+    const def = await hit('GET', `/api/workflows/${row.workflow_id}`);
+    const defCheck = evaluateWorkflowDefinition(def.json.versions[0].definition, row.workflow_id);
+    assert.equal(defCheck.ok, true, defCheck.reasons?.join('; '));
+
+    const started = Date.now();
+    const created = await hit('POST', '/api/runs', {
+      workflow_id: row.workflow_id,
+      inputs,
+    });
+    timed.push({
+      workflowId: row.workflow_id,
+      httpStatus: created.status,
+      body: created.json,
+      elapsedMs: Date.now() - started,
+    });
+  }
+
+  const { summary } = evaluateQaBoundarySealMatrix(timed);
+  assert.equal(summary.ok, true, `failed: ${summary.failedIds.join(', ')}`);
+  assert.equal(summary.passed, 7);
+  assert.equal(summary.failed, 0);
 });

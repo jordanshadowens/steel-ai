@@ -1,0 +1,36 @@
+{
+  "taskId": "run-cf4e9461",
+  "scope": "run-b9d94bdb QA 16s boundary infra",
+  "dateUtc": "2026-12-19T02:20:23.217Z",
+  "role": "frontend-agent",
+  "releaseRecommendation": "CONDITIONAL — lab QA boundary + Runner UX gates PASS; live staging deploy still required for independent tester sign-off",
+  "gates": {
+    "acceptMs": 14000,
+    "timeoutErrorMs": 15000,
+    "observe16sMs": 16000
+  },
+  "lab": {
+    "openRuntimeNpmTest": "PASS 44/44",
+    "runSyncBoundaryVitest": "PASS 6/6",
+    "runnerRtlVitest": "BLOCKED — pre-existing React.act missing in this Node/React 19.3.1 vitest env (also fails unrelated ItemActions/sourceInput RTL)",
+    "tsc": "see frontend-tsc.log"
+  },
+  "components": [
+    "apps/web/client/src/api/runSyncBoundary.ts",
+    "apps/web/client/src/runner/RunMonitor.tsx",
+    "apps/web/client/src/runner/RunnerPage.tsx",
+    "apps/staging-open-runtime/qaBoundarySealCheck.mjs"
+  ],
+  "designDecisions": [
+    "Keep acceptance at 14s; encode 16s as CLIENT_OBSERVE_MS (not a success window)",
+    "Abort Runner createRun at 14s before TimeoutError(~15s) / QA observe(~16s)",
+    "Surface hub-wait and past-boundary warnings with role=status for operators"
+  ],
+  "knownLimitations": [
+    "Live staging still needs open-runtime redeploy (prior QA evidence DEF-F68C-01)",
+    "RTL suite blocked by React.act env issue unrelated to this change"
+  ],
+  "evidence": ".qa-evidence-run-cf4e9461",
+  "pullRequest": "https://github.com/jordanshadowens/steel-ai/pull/53",
+  "productTesterHandoff": "gh pr comment submitted"
+}
