@@ -13,7 +13,11 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 | API keys | `GET/POST /api/account/keys` succeed without auth. Client uses walkthrough tokens when `/cloud-keys` still requires Bearer. |
 | Observability + eval | `/api/observability/*` and `/api/agent/v1/transactions` return usable empty/demo JSON without auth. |
 | Billing | `/api/billing/checkout|portal|onboarding` return a staging stub notice (no Stripe charge). Production still requires sign-in. |
-| Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` seals locally (`status=sealed`, `execution=staging-local`) within a few seconds. Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
+| Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` seals locally (`status=sealed`, `execution=staging-local`) under **14s** (spot-check acceptance; typically <2s). `GET /api/health` reports `seal_policy=sync-staging-local`. Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
+
+### Seal timing spot-check (under 14s)
+
+`product-tester` (and the other six agent workflows) must return `status=sealed` from `POST /api/runs` in under 14 seconds — below the ~15s client TimeoutError window. Live staging that still returns `local_running` / `current_step=hub` is an undeployed revision; rebuild and point the portal open-runtime service at this image. Confirm with `GET /cloud-runtime/api/health` → `seal_policy: "sync-staging-local"` and a timed `POST .../api/runs` for `product-tester`.
 
 ### product-tester hang (DEF-STG-01 / DEF-B647-01 / DEF-821D-01)
 

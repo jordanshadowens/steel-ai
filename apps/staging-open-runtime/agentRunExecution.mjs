@@ -6,19 +6,32 @@
  * on the public surface (health JSON only). project-manager sealed quickly
  * because it never entered that hub wait. This module never awaits hub dispatch:
  * every agent workflow seals (or fails validation) within a hard time budget.
+ *
+ * Spot-check acceptance (run-4308d972): product-tester and sibling agent
+ * workflows must reach terminal `sealed` under CLIENT_SEAL_BOUNDARY_MS (14s),
+ * well below typical client TimeoutError (~15s).
  */
 
 import { randomUUID } from 'node:crypto';
 import { AGENT_HUB_URL, stagingLocalRunSummary } from './agentWorkflows.mjs';
+
+/**
+ * Client-facing seal timing acceptance boundary (ms).
+ * Spot-checks and deploy probes must seal strictly under this window.
+ */
+export const CLIENT_SEAL_BOUNDARY_MS = 14_000;
 
 /** Wall-clock budget for a single POST /api/runs completion (ms). */
 export const AGENT_RUN_BUDGET_MS = 5_000;
 
 /**
  * Optional hub HTTP budget if a future path probes health only.
- * Must stay far below typical client TimeoutError (~15s) and hang windows (~57–110s).
+ * Must stay far below CLIENT_SEAL_BOUNDARY_MS and typical client TimeoutError (~15s).
  */
 export const HUB_PROBE_BUDGET_MS = 3_000;
+
+/** Deploy/health marker: sync seal, never local_running/hub. */
+export const SEAL_POLICY = 'sync-staging-local';
 
 /**
  * @param {object | undefined} definition
@@ -162,6 +175,7 @@ export function completeStagingLocalAgentRun({
     workflow_id: workflowId,
     version,
     // `sealed` is terminal for Runner (isTerminalRun); `succeeded` is not.
+    // Never emit local_running / current_step=hub — that hung product-tester past 14s.
     status: 'sealed',
     current_step: 'finish',
     inputs,
@@ -178,6 +192,9 @@ export function completeStagingLocalAgentRun({
       outputs,
       error: null,
       visited: ['collect', 'plan', 'finish'],
+      // Spot-check helpers: callers can assert seal policy without parsing summary text.
+      execution: 'staging-local',
+      seal_policy: SEAL_POLICY,
       run,
     },
     run,
