@@ -6,19 +6,68 @@
  * on the public surface (health JSON only). project-manager sealed quickly
  * because it never entered that hub wait. This module never awaits hub dispatch:
  * every agent workflow seals (or fails validation) within a hard time budget.
+ *
+ * QA boundary repro #2 (run-bd9a3d26 / DEF-QA-BD9A-01 / coding task run-08c30f36):
+ * Live staging timed out coding-agent, frontend-agent, infra-agent, and
+ * product-tester at CLIENT_SYNC_BOUNDARY_MS (14s). AGENT_RUN_BUDGET_MS must stay
+ * well under that boundary so POST /api/runs cannot regress into a hang that
+ * surfaces as TimeoutError (~15s) or upstream 504 (~30s).
  */
 
 import { randomUUID } from 'node:crypto';
 import { AGENT_HUB_URL, stagingLocalRunSummary } from './agentWorkflows.mjs';
+
+/**
+ * QA sync seal boundary for staging POST /api/runs (ms).
+ * Matches the frontend Runner create-run budget (run-bd9a3d26 repro #2).
+ */
+export const CLIENT_SYNC_BOUNDARY_MS = 14_000;
+
+/** Typical browser/fetch TimeoutError window observed in live staging repros (ms). */
+export const CLIENT_TIMEOUT_MS = 15_000;
 
 /** Wall-clock budget for a single POST /api/runs completion (ms). */
 export const AGENT_RUN_BUDGET_MS = 5_000;
 
 /**
  * Optional hub HTTP budget if a future path probes health only.
- * Must stay far below typical client TimeoutError (~15s) and hang windows (~57–110s).
+ * Must stay far below CLIENT_SYNC_BOUNDARY_MS and CLIENT_TIMEOUT_MS.
  */
 export const HUB_PROBE_BUDGET_MS = 3_000;
+
+/** Deploy/health marker: sync seal, never local_running/hub. */
+export const SEAL_POLICY = 'sync-staging-local';
+
+/**
+ * Race a completion promise against AGENT_RUN_BUDGET_MS.
+ * Prevents a future async hub wait from hanging past the seal budget
+ * (live staging previously timed out at ~14–15s / 504 at ~30s).
+ *
+ * @template T
+ * @param {() => (T | Promise<T>)} work
+ * @param {number} [budgetMs]
+ * @returns {Promise<{ ok: true, value: T, elapsed_ms: number } | { ok: false, elapsed_ms: number, error: string }>}
+ */
+export async function withAgentRunBudget(work, budgetMs = AGENT_RUN_BUDGET_MS) {
+  const started = Date.now();
+  let timer;
+  try {
+    const value = await Promise.race([
+      Promise.resolve().then(work),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Agent run exceeded seal budget of ${budgetMs}ms`));
+        }, budgetMs);
+      }),
+    ]);
+    return { ok: true, value, elapsed_ms: Date.now() - started };
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : 'Agent run budget exceeded';
+    return { ok: false, elapsed_ms: Date.now() - started, error: message };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /**
  * @param {object | undefined} definition
@@ -143,6 +192,8 @@ export function completeStagingLocalAgentRun({
         outputs: null,
         error: refused.error,
         visited: ['collect'],
+        execution: 'staging-local',
+        seal_policy: SEAL_POLICY,
         run: failedRun,
       },
       run: failedRun,
@@ -162,6 +213,7 @@ export function completeStagingLocalAgentRun({
     workflow_id: workflowId,
     version,
     // `sealed` is terminal for Runner (isTerminalRun); `succeeded` is not.
+    // Never emit local_running / current_step=hub — that hung past the 14s QA boundary.
     status: 'sealed',
     current_step: 'finish',
     inputs,
@@ -178,6 +230,9 @@ export function completeStagingLocalAgentRun({
       outputs,
       error: null,
       visited: ['collect', 'plan', 'finish'],
+      // Spot-check helpers: callers can assert seal policy without parsing summary text.
+      execution: 'staging-local',
+      seal_policy: SEAL_POLICY,
       run,
     },
     run,
