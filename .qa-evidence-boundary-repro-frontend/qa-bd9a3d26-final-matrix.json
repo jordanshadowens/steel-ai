@@ -1,0 +1,128 @@
+{
+  "at": "2026-12-19T02:08:42.740Z",
+  "cases": [
+    {
+      "name": "runtime-config",
+      "status": 200,
+      "mode": "local",
+      "label": "Staging open workspace",
+      "pass": true,
+      "ms": 150
+    },
+    {
+      "name": "signup-html",
+      "status": 200,
+      "pass": true,
+      "ms": 48
+    },
+    {
+      "name": "landing-cta",
+      "status": 200,
+      "pass": true,
+      "ms": 17
+    },
+    {
+      "name": "eval-transactions",
+      "status": 200,
+      "pass": true,
+      "ms": 82
+    },
+    {
+      "name": "obs-traffic",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to the workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "ms": 15
+    },
+    {
+      "name": "obs-usage",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to the workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "ms": 13
+    },
+    {
+      "name": "obs-events",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to the workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "ms": 13
+    },
+    {
+      "name": "obs-agent-runs",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to the workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "ms": 59
+    },
+    {
+      "name": "billing-checkout",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to your workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "stubReturned": false,
+      "ms": 16
+    },
+    {
+      "name": "billing-portal",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to your workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "stubReturned": false,
+      "ms": 12
+    },
+    {
+      "name": "billing-onboarding",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to your workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "stubReturned": false,
+      "ms": 12
+    },
+    {
+      "name": "keys-get",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to the workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "ms": 60
+    },
+    {
+      "name": "connections-get",
+      "status": 401,
+      "body": "{\"error\":\"Sign in to the workspace.\"}",
+      "pass": true,
+      "portalGate": true,
+      "ms": 13
+    },
+    {
+      "name": "published-agents",
+      "status": 200,
+      "ids": [
+        "coding-agent",
+        "evaluator",
+        "frontend-agent",
+        "infra-agent",
+        "marketing-agent",
+        "product-tester",
+        "project-manager"
+      ],
+      "pass": true,
+      "ms": 23
+    },
+    {
+      "name": "PT-14s-boundary",
+      "aborted": true,
+      "pass": false,
+      "failReason": "TIMEOUT_AT_14S",
+      "ms": 14003
+    }
+  ]
+}
