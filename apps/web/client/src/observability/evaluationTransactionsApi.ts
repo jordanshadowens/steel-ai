@@ -47,9 +47,14 @@ async function readTransactions(response: Response): Promise<EvaluationTransacti
 /**
  * Loads evaluation transactions from `/api/agent/v1/transactions` only.
  * Rejects HTML SPA fallbacks. Does not fall back to `/eval/api/transactions`.
+ *
+ * Server authz (DEF-07) is enforced by steel-web + steel-ai-core: unauthenticated
+ * portal GETs must 401 JSON. This client still refuses unsigned account sessions
+ * and never retries via `/eval` after a JSON 401.
  */
 export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
   const session = getSession();
+  // Client gate only — does not replace gateway/runtime 401 for bare HTTP callers.
   if (
     session.mode !== 'local' &&
     !(session.mode === 'account' && (session.idToken || session.cookieAuthenticated))

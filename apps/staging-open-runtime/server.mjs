@@ -497,6 +497,9 @@ export function createOpenRuntimeServer() {
       if (req.method === 'GET' && path === '/api/approvals') {
         return send(res, 200, { approvals: [] });
       }
+      // Demo rows for this open-runtime service only. Portal unprefixed
+      // GET /api/agent/v1/transactions is DEF-07 (steel-web + steel-ai-core) and
+      // must 401 without a workspace session — do not point the portal eval path here.
       if (req.method === 'GET' && path === '/api/agent/v1/transactions') {
         return send(res, 200, {
           transactions: [

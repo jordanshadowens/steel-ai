@@ -49,4 +49,6 @@ Personal access tokens in Settings call `/cloud-keys/api/account/keys`. The keys
 
 If `STEEL_WORKSPACE_FIREBASE_WEB_API_KEY` is unset and primary fallback is not explicitly allowed, `/cloud-keys` returns `503 Workspace identity is not configured`.
 
-Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses `/api/agent/v1/transactions` with the workspace session cookie (preferred) or Firebase Bearer when no cookie session exists.
+Observability Traffic/Usage/Audit on `/cloud-runtime/api/observability/{traffic,usage,events}` require a signed-in workspace session and Developer-plan `features.observability` (entitlement is infra/billing, not a client toggle). Eval monitor uses unprefixed `/api/agent/v1/transactions` with the workspace session cookie (preferred) or Firebase Bearer when no cookie session exists.
+
+**DEF-07:** Unauthenticated `GET /api/agent/v1/transactions` must return 401 JSON (`Sign in to your workspace.` or equivalent), never 200 with prompt/response bodies. That gate is enforced by **steel-web** (portal) and **steel-ai-core** (runtime `verifyIdentity`); this client only refuses unsigned sessions and prefers the cookie bridge. See [staging-authz-deploy.md](staging-authz-deploy.md) and `node scripts/staging-authz-smoke.mjs`.

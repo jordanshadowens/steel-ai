@@ -134,6 +134,23 @@ it('serves walkthrough sample transactions when local mode receives a non-OK res
   expect(rows[0].provider).toBe('staging-local');
 });
 
+it('refuses unsigned account sessions before calling the portal transactions path', async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({
+      mode: 'account',
+      epoch: 1,
+      idToken: undefined,
+      cookieAuthenticated: false,
+    }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  await expect(fetchEvaluationTransactions()).rejects.toThrow(/Sign in before accessing your workspace/);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 it('uses JSON 401 from /api/agent/v1/transactions without falling back to /eval', async () => {
   const urls: string[] = [];
   vi.stubGlobal(
