@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGetRunQuery } from '../api/steelApi';
 import { isTerminalRun, runStatusLabel } from '../api/runStatus';
+import {
+  CLIENT_SYNC_BOUNDARY_MS,
+  isUnexpectedHubWait,
+} from '../api/runSyncBoundary';
 import { ApprovalsInbox } from './ApprovalsInbox';
 
 const POLL_CAP = 120;
@@ -16,7 +20,9 @@ export function RunMonitor({
 }) {
   const [done, setDone] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  const [pastSyncBoundary, setPastSyncBoundary] = useState(false);
   const polls = useRef(0);
+  const startedAt = useRef(Date.now());
   const query = useGetRunQuery(runId, {
     pollingInterval: done || timedOut ? 0 : 2000,
     skipPollingIfUnfocused: true,
@@ -28,6 +34,9 @@ export function RunMonitor({
     if (polls.current > POLL_CAP) {
       setTimedOut(true);
       return;
+    }
+    if (Date.now() - startedAt.current >= CLIENT_SYNC_BOUNDARY_MS) {
+      setPastSyncBoundary(true);
     }
     if (run && isTerminalRun(run.status) && !done) {
       setDone(true);
@@ -62,10 +71,12 @@ export function RunMonitor({
   const waiting =
     run.status === 'waiting_approval' ||
     run.status === 'waiting_skill_approval';
+  const hubWait = isUnexpectedHubWait(run.status, run.current_step);
   return (
     <div>
       <p className="status-line num" role="status">
-        {runStatusLabel(run.status)}{run.current_step ? ' · ' + run.current_step : ''}
+        {runStatusLabel(run.status)}
+        {run.current_step ? ' · ' + run.current_step : ''}
       </p>
       {waiting && (
         <>
@@ -76,11 +87,21 @@ export function RunMonitor({
       {run.status === 'pending_approval' && (
         <p className="status-line">Waiting for execution approval…</p>
       )}
+      {(hubWait ||
+        (pastSyncBoundary &&
+          !isTerminalRun(run.status) &&
+          !waiting &&
+          run.status !== 'pending_approval')) && (
+        <p className="status-line status-warn" role="status">
+          {hubWait
+            ? 'This run is waiting on step “hub”. Staging walkthrough runs should seal locally without a hub dispatch — the request may hang past the 14s sync boundary.'
+            : 'This run is still active past the 14s sync seal boundary. Check history or Observability if it does not finish shortly.'}
+        </p>
+      )}
       {!isTerminalRun(run.status) &&
         !waiting &&
-        run.status !== 'pending_approval' && (
-          <p className="status-line">Running…</p>
-        )}
+        run.status !== 'pending_approval' &&
+        !hubWait && <p className="status-line">Running…</p>}
     </div>
   );
 }
