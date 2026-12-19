@@ -120,4 +120,21 @@ Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** 
 
 **Residual portal gate:** steel-web may still 401 connections/billing/observability/keys before proxy. Creator client `mode=local` walkthrough stubs keep those surfaces usable until portal allows local through. When `/api/workflows` returns 401/404 under `mode=local`, the client injects the seven seeded library rows so Creator/Runner still list them; execution still requires open-runtime `POST /api/runs`. Production (`api.steelai.dev`) account login remains required.
 
+| Launch surface | Client `mode=local` behavior when portal residual-401s |
+| --- | --- |
+| Signup | AccountGate explains login-off; continue into shared workspace |
+| Provider / database | In-tab `localConnectionRequest` (sessionStorage) |
+| API keys | In-tab `localKeyRequest` (`steel_stg_…`) |
+| Observability ops | `authenticatedFetch` rewrites non-OK `/api/observability/*` to empty staging-local JSON; UI demos may fill empty lists |
+| Eval monitor | Unprefixed `/api/agent/v1/transactions`: HTTP 200 keeps server rows; walkthrough samples **only** on non-OK. Does not use `/cloud-runtime/api/agent/v1/transactions` (404 expected) |
+| Stripe | `localBillingResult` notice — no Stripe charge |
+
+### Residual infra-only blockers (coding cannot close)
+
+| Blocker | Evidence / owner |
+| --- | --- |
+| **DEF-07** unauth portal `GET /api/agent/v1/transactions` → 200 + real prompt/response rows | Must be **401** JSON. **steel-web** (401 without valid workspace cookie; cookie→Bearer when valid) + **steel-ai-core** (401 when identity absent). Redeploy required. `CREATOR_REF` alone does not close this. |
+| **Portal residual allowlist** | Staging still 401s `/cloud-runtime/api/connections`, `/billing/*`, `/observability/*`, `/cloud-keys/*` before open-runtime. steel-web must allow `mode=local` through (or keep client stubs). |
+| **Session 503** | `GET /cloud-runtime/api/session` → `503 {"error":"Workspace session is unavailable."}`. Infra/gateway session bridge; login-off walkthrough does not restore account sessions. |
+
 **Cloud Run agent hub (reference/health only, no secrets):** `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` — keep staging login off. Public surface is health JSON; staging-local workflows do not dispatch there.
