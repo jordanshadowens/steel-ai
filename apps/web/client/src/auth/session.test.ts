@@ -184,6 +184,46 @@ it('injects a seeded workflow detail under mode=local when the portal returns 40
   expect(body.versions[0].definition.description).toMatch(/Does not dispatch to Cloud Run/i);
 });
 
+it('does not rewrite failed workflow save, delete, or dependencies under mode=local', async () => {
+  configureRuntime({ mode: 'local' });
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = (init?.method ?? 'GET').toUpperCase();
+    if (method === 'POST' && url.includes('/api/workflows')) {
+      return new Response(JSON.stringify({ error: 'save failed' }), { status: 500 });
+    }
+    if (method === 'DELETE' && url.includes('/api/workflows/coding-agent')) {
+      return new Response(JSON.stringify({ error: 'not found' }), { status: 404 });
+    }
+    if (method === 'GET' && url.includes('/api/workflows/coding-agent/dependencies')) {
+      return new Response(JSON.stringify({ error: 'missing' }), { status: 404 });
+    }
+    return new Response(JSON.stringify({ error: 'unexpected' }), { status: 418 });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+
+  const save = await authenticatedFetch('/api/workflows', {
+    method: 'POST',
+    body: JSON.stringify({ definition: { workflow_id: 'coding-agent' } }),
+  });
+  expect(save.status).toBe(500);
+  expect(save.ok).toBe(false);
+  expect(await save.json()).toEqual({ error: 'save failed' });
+
+  const remove = await authenticatedFetch('/api/workflows/coding-agent', {
+    method: 'DELETE',
+    body: JSON.stringify({}),
+  });
+  expect(remove.status).toBe(404);
+  expect(remove.ok).toBe(false);
+  expect(await remove.json()).toEqual({ error: 'not found' });
+
+  const deps = await authenticatedFetch('/api/workflows/coding-agent/dependencies');
+  expect(deps.status).toBe(404);
+  expect(deps.ok).toBe(false);
+  expect(await deps.json()).toEqual({ error: 'missing' });
+});
+
 it('cookie mode sends no bearer credential and adds CSRF only for mutations', async () => {
   configureRuntime({ ...config, authMethod: 'session-cookie' });
   acceptCookieAccount({

@@ -403,13 +403,22 @@ export async function authenticatedFetch(
     });
   }
   // Staging login-off: surface the seven agent workflows for Creator/Runner.
-  // Merge into successful lists. On 401/404 (portal not yet proxying open-runtime)
-  // return the seeded library so the walkthrough path still lists them. Execution
-  // remains staging-local on open-runtime POST /api/runs — not a Cloud Run hub call.
+  // Merge into successful GET library/detail lists. On GET library or GET
+  // /api/workflows/:id only, rewrite 401/404 into seeded rows so the walkthrough
+  // still lists them when the portal has not proxied open-runtime. Never rewrite
+  // POST save, DELETE, GET dependencies, publish, or versions failures as 200 —
+  // those must stay non-OK so UI actions do not treat a versions stub as success.
   if (
     snapshot.mode === 'local' &&
     (url.pathname === '/api/workflows' || url.pathname.startsWith('/api/workflows/'))
   ) {
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : 'GET')
+    ).toUpperCase();
+    const isGet = method === 'GET' || method === 'HEAD';
+    // Exact detail path only: /api/workflows/:id (not .../dependencies, /versions, /publish).
+    const detailMatch = /^\/api\/workflows\/([^/]+)$/.exec(url.pathname);
+    const detailId = detailMatch ? decodeURIComponent(detailMatch[1]) : '';
     const seeded = publishedAgentWorkflowRows();
     const statusFilter = url.searchParams.get('status');
     const seededLibrary = seeded
@@ -417,17 +426,18 @@ export async function authenticatedFetch(
       .filter((row) => !statusFilter || row.status === statusFilter);
 
     if (!response.ok) {
-      await response.body?.cancel().catch(() => {});
-      if (url.pathname === '/api/workflows') {
+      const injectableStatus = response.status === 401 || response.status === 404;
+      if (isGet && injectableStatus && url.pathname === '/api/workflows') {
+        await response.body?.cancel().catch(() => {});
         return new Response(JSON.stringify({ workflows: seededLibrary }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      if (!url.pathname.includes('/publish') && !url.pathname.endsWith('/versions')) {
-        const id = decodeURIComponent(url.pathname.slice('/api/workflows/'.length).split('/')[0] ?? '');
-        const match = seeded.filter((row) => row.workflow_id === id);
+      if (isGet && injectableStatus && detailId) {
+        const match = seeded.filter((row) => row.workflow_id === detailId);
         if (match.length) {
+          await response.body?.cancel().catch(() => {});
           return new Response(JSON.stringify({ versions: match }), {
             status: 200,
             headers: { 'Content-Type': 'application/json' },
@@ -437,7 +447,7 @@ export async function authenticatedFetch(
       return response;
     }
 
-    if (url.pathname === '/api/workflows') {
+    if (isGet && url.pathname === '/api/workflows') {
       const payload = await response.clone().json().catch(() => ({ workflows: [] })) as {
         workflows?: Array<{ workflow_id: string; status?: string }>;
       };
@@ -454,13 +464,12 @@ export async function authenticatedFetch(
           headers: { 'Content-Type': 'application/json' },
         });
       }
-    } else if (!url.pathname.includes('/publish') && !url.pathname.endsWith('/versions')) {
-      const id = decodeURIComponent(url.pathname.slice('/api/workflows/'.length).split('/')[0] ?? '');
+    } else if (isGet && detailId) {
       const payload = await response.clone().json().catch(() => ({ versions: [] })) as {
         versions?: unknown[];
       };
-      if ((!payload.versions || payload.versions.length === 0) && id) {
-        const match = seeded.filter((row) => row.workflow_id === id);
+      if ((!payload.versions || payload.versions.length === 0)) {
+        const match = seeded.filter((row) => row.workflow_id === detailId);
         if (match.length) {
           return new Response(JSON.stringify({ versions: match }), {
             status: 200,
