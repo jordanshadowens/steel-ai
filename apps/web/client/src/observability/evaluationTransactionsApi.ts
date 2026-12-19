@@ -23,6 +23,9 @@ export type EvaluationTransaction = {
   input_tokens?: number | null;
   output_tokens?: number | null;
   cache_read_tokens?: number | null;
+  cache_write_tokens?: number | null;
+  total_tokens?: number | null;
+  usage_reported?: boolean;
   context_tokens?: number | null;
   context_window?: number | null;
   /** Optional join keys when the runtime records them. Never invented by the client. */
@@ -64,7 +67,10 @@ async function readTransactions(response: Response): Promise<EvaluationTransacti
  * mode=local: HTTP 200 JSON uses the server `transactions` rows as-is. Walkthrough
  * samples apply only when the response is not OK (401/503/…).
  */
-export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
+export async function fetchEvaluationTransactions(
+  signal?: AbortSignal,
+  options: { allowWalkthrough?: boolean } = {},
+): Promise<EvaluationTransaction[]> {
   const session = getSession();
   // Client gate only — does not replace gateway/runtime 401 for bare HTTP callers.
   if (
@@ -93,7 +99,7 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
     throw new Error('The workspace session changed. The previous response was discarded.');
   }
   // mode=local walkthrough samples only after a non-OK response — never replace HTTP 200 rows.
-  if (!response.ok && isLocalWalkthrough()) {
+  if (!response.ok && options.allowWalkthrough !== false && isLocalWalkthrough()) {
     await response.body?.cancel().catch(() => {});
     return localEvaluationTransactions();
   }

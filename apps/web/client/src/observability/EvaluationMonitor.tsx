@@ -1,10 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { navigate, routeSearch } from '../app/router';
-import {
-  fetchEvaluationTransactions,
-  transactionIsMatched,
-  type EvaluationTransaction,
-} from './evaluationTransactionsApi';
+import { fetchEvaluationTransactions, type EvaluationTransaction } from './evaluationTransactionsApi';
 import {
   catalogLookupUnavailable,
   EMPTY_PRODUCTION_CATALOG,
@@ -12,165 +8,134 @@ import {
   matchProductionEvidence,
   type ProductionCatalog,
 } from './productionEvidence';
+import {
+  agentName,
+  agentRunTelemetry,
+  DEFAULT_MODEL_RATE,
+  formatCost,
+  formatLatency,
+  formatTokens,
+  MODEL_PRICING_URL,
+  type AgentRunTelemetry,
+} from './transactionMetrics';
+import { AgentTrendCharts } from './AgentTrendCharts';
+import './agentTelemetry.css';
 
 export type { EvaluationTransaction };
 
-function formatUsd(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return '—';
-  return '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
-}
+const PAGE_SIZE = 10;
+const PERIODS: Record<string, number> = {
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
+  '30d': 30 * 24 * 60 * 60 * 1000,
+};
 
-function formatMs(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return '—';
-  return value.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ms';
-}
+function RelatedProductionEvidence({ transaction }: { transaction: EvaluationTransaction }) {
+  const [catalog, setCatalog] = useState<ProductionCatalog>(EMPTY_PRODUCTION_CATALOG);
+  const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+  const [reload, setReload] = useState(0);
 
-function formatSeconds(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return '—';
-  return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + ' s';
-}
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    void loadProductionCatalog()
+      .then(next => {
+        if (cancelled) return;
+        setCatalog(next);
+        setUnavailable(catalogLookupUnavailable(next));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCatalog(EMPTY_PRODUCTION_CATALOG);
+        setUnavailable(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [reload]);
 
-function formatTokensPerSecond(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return '—';
-  return value.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' tok/s';
-}
-
-function formatCount(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return '—';
-  return value.toLocaleString('en-US');
-}
-
-function comparisonHeights(user: number | null | undefined, reference: number | null | undefined) {
-  const userValue = user == null || Number.isNaN(user) ? 0 : Math.max(0, user);
-  const referenceValue = reference == null || Number.isNaN(reference) ? 0 : Math.max(0, reference);
-  const peak = Math.max(userValue, referenceValue, Number.EPSILON);
-  return { user: (userValue / peak) * 100, reference: (referenceValue / peak) * 100 };
-}
-
-function ComparisonChart({
-  title,
-  userLabel,
-  userValue,
-  userDisplay,
-  referenceLabel,
-  referenceValue,
-  referenceDisplay,
-}: {
-  title: string;
-  userLabel: string;
-  userValue: number | null;
-  userDisplay: string;
-  referenceLabel: string;
-  referenceValue: number | null;
-  referenceDisplay: string;
-}) {
-  const heights = comparisonHeights(userValue, referenceValue);
-  const hasUser = userValue != null && !Number.isNaN(userValue);
-  const hasReference = referenceValue != null && !Number.isNaN(referenceValue);
-  return (
-    <figure className="eval-chart">
-      <figcaption>{title}</figcaption>
-      <svg viewBox="0 0 200 140" role="img" aria-label={title}>
-        <title>{title}</title>
-        <rect x="28" y={120 - heights.user} width="56" height={heights.user} fill="#91ffb5" />
-        <rect x="116" y={120 - heights.reference} width="56" height={heights.reference} fill="#557097" />
-        <line x1="16" y1="120" x2="184" y2="120" stroke="#3d5475" />
-        <text x="56" y="134" textAnchor="middle" fill="#b5c3d7" fontSize="10">You</text>
-        <text x="144" y="134" textAnchor="middle" fill="#b5c3d7" fontSize="10">Board</text>
-      </svg>
-      <dl>
-        <div>
-          <dt>{userLabel}</dt>
-          <dd>{hasUser ? userDisplay : '—'}</dd>
-        </div>
-        <div>
-          <dt>{referenceLabel}</dt>
-          <dd>{hasReference ? referenceDisplay : '—'}</dd>
-        </div>
-      </dl>
-    </figure>
-  );
-}
-
-function uniqueValues(transactions: EvaluationTransaction[], key: 'provider' | 'model' | 'role' | 'task_id') {
-  return [...new Set(transactions.map(item => item[key]).filter(Boolean))].sort();
-}
-
-function RelatedProductionEvidence({
-  transaction,
-  catalog,
-  loading,
-  unavailable,
-  onRetry,
-}: {
-  transaction: EvaluationTransaction;
-  catalog: ProductionCatalog;
-  loading: boolean;
-  unavailable: boolean;
-  onRetry: () => void;
-}) {
   const links = matchProductionEvidence(transaction, catalog);
-  // Not linked is reserved for a successful lookup with no recorded ID match.
-  const lookupIncomplete = unavailable && !links.length;
-  return (
-    <section className="eval-evidence" aria-label="Related production evidence">
-      <h4>Related production evidence</h4>
-      {loading && <p role="status">Looking up production evidence…</p>}
-      {!loading && unavailable && (
-        <p role="status">
-          Production evidence unavailable
-          {' '}
-          <button type="button" className="run-link" onClick={onRetry}>
-            Retry
-          </button>
-        </p>
-      )}
-      {!loading && !lookupIncomplete && !links.length && (
-        <p>
-          Not linked
-          {transaction.task_id ? <> · <code>{transaction.task_id}</code></> : null}
-        </p>
-      )}
-      {!!links.length && (
-        <ul>
-          {links.map(link => (
-            <li key={link.kind + ':' + link.id}>
-              <button
-                type="button"
-                className="run-link"
-                onClick={() => navigate('observability', link.query)}
-              >
-                {link.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
+
+  return <section className="telemetry-evidence" aria-label="Related production evidence">
+    <h4>Related workflow evidence</h4>
+    {loading && <p role="status">Looking up workflow evidence…</p>}
+    {!loading && unavailable && <p role="status">Production evidence unavailable{' '}
+      <button type="button" className="telemetry-link" onClick={() => setReload(value => value + 1)}>Retry</button>
+    </p>}
+    {!loading && !unavailable && !links.length && <p>No linked workflow.</p>}
+    {links.length > 0 && <ul>{links.map(link => (
+      <li key={link.kind + ':' + link.id}>
+        <button type="button" className="telemetry-link" onClick={() => navigate('observability', link.query)}>{link.label}</button>
+      </li>
+    ))}</ul>}
+  </section>;
 }
 
-/**
- * Polls evaluation transactions and compares cost / first-answer latency
- * against Artificial Analysis leaderboard reference fields when present.
- */
+function previewText(value: string | null): string {
+  const text = value?.trim() || '';
+  if (!text) return '—';
+  const preview = text.slice(0, 160).replace(/\s+/g, ' ');
+  return text.length > 160 ? preview + '…' : preview;
+}
+
+function matchesRun(run: AgentRunTelemetry, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  const item = run.transaction;
+  return !needle || [item.task_id, agentName(run.agent), item.provider, item.model, item.prompt, item.response]
+    .some(value => value?.toLowerCase().includes(needle));
+}
+
+function RunDetails({ run, close }: { run: AgentRunTelemetry; close: () => void }) {
+  const { transaction, tokens, cost, firstAnswer } = run;
+
+  return <section className="telemetry-detail" aria-label="Run details">
+    <div className="telemetry-detail-heading">
+      <div>
+        <h3>{transaction.provider || 'Unknown provider'} · {transaction.model || 'Unknown model'}</h3>
+        <p>{agentName(run.agent)} · <code>{transaction.task_id}</code></p>
+      </div>
+      <button type="button" className="telemetry-button" onClick={close}>Close details</button>
+    </div>
+    <dl className="telemetry-detail-metrics">
+      <div><dt>Uncached input</dt><dd>{formatTokens(tokens.uncachedInput)}</dd></div>
+      <div><dt>Cache read</dt><dd>{formatTokens(tokens.cacheRead)}</dd></div>
+      <div><dt>Cache write</dt><dd>{formatTokens(tokens.cacheWrite)}</dd></div>
+      <div><dt>First response</dt><dd>{formatLatency(firstAnswer)}</dd></div>
+      <div><dt>Cost basis</dt><dd>{cost?.basis ?? 'Unavailable'}</dd></div>
+    </dl>
+    <div className="telemetry-io">
+      <section><h4>Input</h4><pre>{transaction.prompt || 'No input recorded.'}</pre></section>
+      <section><h4>Response</h4><pre>{transaction.response || 'No response recorded.'}</pre></section>
+    </div>
+    <RelatedProductionEvidence transaction={transaction} />
+  </section>;
+}
+
+function RunTime({ timestamp }: { timestamp: number | null }) {
+  if (timestamp === null) return <>—</>;
+  const date = new Date(timestamp);
+  return <time dateTime={date.toISOString()}>
+    <span>{date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+    <span className="telemetry-secondary">{date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span>
+  </time>;
+}
+
 export function EvaluationMonitor() {
   const [transactions, setTransactions] = useState<EvaluationTransaction[]>([]);
-  const [selected, select] = useState('');
-  const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const [provider, setProvider] = useState('');
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState('');
+  const [query, setQuery] = useState('');
+  const [agent, setAgent] = useState('');
   const [model, setModel] = useState('');
-  const [role, setRole] = useState('');
-  const [task, setTask] = useState('');
-  const [match, setMatch] = useState('');
-  const [catalog, setCatalog] = useState<ProductionCatalog>(EMPTY_PRODUCTION_CATALOG);
-  const [evidenceLoading, setEvidenceLoading] = useState(true);
-  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
-  const [catalogReload, setCatalogReload] = useState(0);
-  // Transaction poll retry (main #23); catalog uses catalogReload separately.
-  const [retryToken, setRetryToken] = useState(0);
+  const [period, setPeriod] = useState('all');
+  const [withUsage, setWithUsage] = useState(false);
+  const [page, setPage] = useState(0);
   const [search, setSearch] = useState(routeSearch);
+  const appliedRoute = useRef('');
 
   useEffect(() => {
     const update = () => setSearch(routeSearch());
@@ -187,16 +152,14 @@ export function EvaluationMonitor() {
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
-        // Portal JSON only: /api/agent/v1/transactions (no /eval fallback).
-        const next = await fetchEvaluationTransactions(request.signal);
+        const next = await fetchEvaluationTransactions(request.signal, { allowWalkthrough: false });
         if (request.signal.aborted) return;
         setTransactions(next);
         setLoaded(true);
         setError('');
-        select((id) => id || String(next[0]?.id ?? ''));
       } catch (cause) {
         if (!request.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'Could not load transactions');
+          setError(cause instanceof Error ? cause.message : 'Could not load agent runs');
           setLoaded(true);
         }
       } finally {
@@ -208,230 +171,176 @@ export function EvaluationMonitor() {
       request.abort();
       clearTimeout(timer);
     };
-  }, [retryToken]);
+  }, [retry]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setEvidenceLoading(true);
-    void loadProductionCatalog()
-      .then(next => {
-        if (cancelled) return;
-        setCatalog(next);
-        setCatalogUnavailable(catalogLookupUnavailable(next));
-      })
-      .catch(() => {
-        // A rejected catalog load is unavailable evidence, not an unmatched join.
-        if (cancelled) return;
-        setCatalog({
-          ...EMPTY_PRODUCTION_CATALOG,
-          failedSources: ['runs', 'agents', 'traffic', 'usage'],
-        });
-        setCatalogUnavailable(true);
-      })
-      .finally(() => {
-        if (!cancelled) setEvidenceLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [catalogReload]);
+  const runs = useMemo(() => transactions
+    .filter(item => !(item.provider === 'staging-local' && item.model === 'walkthrough-stub'))
+    .map(agentRunTelemetry)
+    .sort((first, second) => (second.timestamp ?? -1) - (first.timestamp ?? -1)), [transactions]);
 
   const urlTask = search.get('task') ?? '';
   const urlTxn = search.get('txn') ?? '';
-
   useEffect(() => {
-    if (!transactions.length) return;
-    const fromUrl = transactions.find(item =>
-      (urlTxn && String(item.id) === urlTxn) || (urlTask && item.task_id === urlTask),
-    );
+    const key = urlTxn + '|' + urlTask;
+    if (!urlTxn && !urlTask) {
+      appliedRoute.current = '';
+      return;
+    }
+    if (key === appliedRoute.current) return;
+    const fromUrl = runs.find(run =>
+      (urlTxn && String(run.transaction.id) === urlTxn) || (urlTask && run.transaction.task_id === urlTask));
     if (!fromUrl) return;
-    select(String(fromUrl.id));
-    if (urlTask) setTask(urlTask);
-  }, [transactions, urlTask, urlTxn]);
+    appliedRoute.current = key;
+    setSelected(String(fromUrl.transaction.id));
+    const nextQuery = urlTask || fromUrl.transaction.task_id;
+    setQuery(nextQuery);
+    setAgent('');
+    setModel('');
+    setPeriod('all');
+    setWithUsage(false);
+    const matching = runs.filter(run => matchesRun(run, nextQuery));
+    const index = matching.findIndex(run => run.transaction.id === fromUrl.transaction.id);
+    setPage(Math.max(0, Math.floor(index / PAGE_SIZE)));
+  }, [runs, urlTask, urlTxn]);
 
-  const visible = useMemo(() => transactions.filter(item => {
-    if (provider && item.provider !== provider) return false;
-    if (model && item.model !== model) return false;
-    if (role && item.role !== role) return false;
-    if (task && item.task_id !== task && !item.task_id.toLowerCase().includes(task.trim().toLowerCase())) return false;
-    if (match === 'matched' && !transactionIsMatched(item)) return false;
-    if (match === 'unmatched' && transactionIsMatched(item)) return false;
-    return true;
-  }), [transactions, provider, model, role, task, match]);
+  const agents = useMemo(() => [...new Set(runs.map(run => run.agent))]
+    .sort((first, second) => agentName(first).localeCompare(agentName(second))), [runs]);
+  const models = useMemo(() => [...new Set(runs.map(run => run.transaction.model).filter(Boolean))].sort(), [runs]);
 
-  const current = visible.find((item) => String(item.id) === selected) || visible[0];
-  const matched = current ? transactionIsMatched(current) : false;
+  const visible = useMemo(() => {
+    const cutoff = PERIODS[period] ? Date.now() - PERIODS[period] : null;
+    return runs.filter(run => {
+      const item = run.transaction;
+      if (agent && run.agent !== agent) return false;
+      if (model && item.model !== model) return false;
+      if (cutoff !== null && (run.timestamp === null || run.timestamp < cutoff)) return false;
+      if (withUsage && run.tokens.total === null) return false;
+      return matchesRun(run, query);
+    });
+  }, [runs, query, agent, model, period, withUsage]);
 
-  return (
-    <section className="eval-layout obs-execution" aria-label="Evaluation transactions">
-      <div className="obs-toolbar">
-        <h2>Evaluation transactions</h2>
-        {error && (
-          <button type="button" className="run-link" onClick={() => { setLoaded(false); setRetryToken((value) => value + 1); }}>
-            Retry
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const offset = currentPage * PAGE_SIZE;
+  const pageRuns = visible.slice(offset, offset + PAGE_SIZE);
+  const usageCount = visible.filter(run => run.tokens.total !== null).length;
+  const toggleRun = (id: string) => setSelected(current => current === id ? '' : id);
+
+  return <section className="agent-telemetry" aria-label="Agent run telemetry">
+    <section className="telemetry-runs">
+      <div className="telemetry-section-heading">
+        <div><h2>Agent runs</h2><p>{loaded ? visible.length.toLocaleString('en-US') + ' runs · ' + usageCount.toLocaleString('en-US') + ' with token usage' : 'Loading recorded runs…'}</p></div>
+        <div className="telemetry-heading-actions">
+          <label className="telemetry-usage-toggle"><input type="checkbox" checked={withUsage}
+            onChange={event => { setWithUsage(event.target.checked); setPage(0); }} />With token usage</label>
+          <button type="button" className="telemetry-button telemetry-trends-link"
+          onClick={() => document.getElementById('agent-trends')?.scrollIntoView({ block: 'start' })}>
+            View trends <span aria-hidden="true">↓</span>
           </button>
-        )}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {!loaded && !error && <p role="status">Loading transactions…</p>}
-      {loaded && !transactions.length && !error && <p>No evaluation transactions yet.</p>}
-      {loaded && !!transactions.length && (
-        <div className="obs-audit-filters" role="search" aria-label="Evaluation transaction filters">
-          <label>Provider
-            <select value={provider} onChange={event => setProvider(event.target.value)}>
-              <option value="">All providers</option>
-              {uniqueValues(transactions, 'provider').map(value => <option key={value} value={value}>{value}</option>)}
-            </select>
-          </label>
-          <label>Model
-            <select value={model} onChange={event => setModel(event.target.value)}>
-              <option value="">All models</option>
-              {uniqueValues(transactions, 'model').map(value => <option key={value} value={value}>{value}</option>)}
-            </select>
-          </label>
-          <label>Role
-            <select value={role} onChange={event => setRole(event.target.value)}>
-              <option value="">All roles</option>
-              {uniqueValues(transactions, 'role').map(value => <option key={value} value={value}>{value}</option>)}
-            </select>
-          </label>
-          <label>Task
-            <input value={task} onChange={event => setTask(event.target.value)} placeholder="task_id" />
-          </label>
-          <label>Match
-            <select value={match} onChange={event => setMatch(event.target.value)}>
-              <option value="">All transactions</option>
-              <option value="matched">Matched</option>
-              <option value="unmatched">Unmatched</option>
-            </select>
-          </label>
         </div>
-      )}
-      {loaded && !!transactions.length && !visible.length && <p>No matching evaluation transactions.</p>}
-      {current && (
-        <>
-          <div className="eval-model">
-            <h3>{current.provider} · {current.model}</h3>
-            <p>
-              {matched ? (current.matched_name || current.matched_slug) : 'Unmatched'}
-              {current.role ? ` · ${current.role}` : ''}
-              {current.task_id ? ` · ${current.task_id}` : ''}
-            </p>
-          </div>
-          <div className="eval-metrics" aria-label="Run versus leaderboard">
-            <div>
-              <h4>Your run</h4>
-              <dl>
-                <div><dt>Cost</dt><dd>{formatUsd(current.cost_usd)}</dd></div>
-                <div><dt>Total time</dt><dd>{formatMs(current.time_ms)}</dd></div>
-                <div><dt>First answer</dt><dd>{formatMs(current.first_answer_ms)}</dd></div>
-              </dl>
-            </div>
-            <div>
-              <h4>Leaderboard</h4>
-              <dl>
-                <div><dt>Reference cost / task</dt><dd>{matched ? formatUsd(current.reference_cost_per_task) : '—'}</dd></div>
-                <div><dt>Mean output tok/s</dt><dd>{matched ? formatTokensPerSecond(current.mean_output_tokens_per_second) : '—'}</dd></div>
-                <div><dt>Mean time to first token</dt><dd>{matched ? formatSeconds(current.mean_time_to_first_answer_token_seconds) : '—'}</dd></div>
-              </dl>
-            </div>
-          </div>
-          <div className="eval-metrics eval-tokens" aria-label="Token usage">
-            <div>
-              <h4>Tokens</h4>
-              <dl>
-                <div><dt>Input tokens</dt><dd>{formatCount(current.input_tokens)}</dd></div>
-                <div><dt>Output tokens</dt><dd>{formatCount(current.output_tokens)}</dd></div>
-                <div><dt>Cache-read tokens</dt><dd>{formatCount(current.cache_read_tokens)}</dd></div>
-                <div><dt>Context tokens</dt><dd>{formatCount(current.context_tokens)}</dd></div>
-                <div><dt>Context window</dt><dd>{formatCount(current.context_window)}</dd></div>
-              </dl>
-            </div>
-          </div>
-          {matched ? (
-            <div className="eval-charts">
-              <ComparisonChart
-                title="Cost versus leaderboard"
-                userLabel="Your cost"
-                userValue={current.cost_usd}
-                userDisplay={formatUsd(current.cost_usd)}
-                referenceLabel="Reference cost / task"
-                referenceValue={current.reference_cost_per_task}
-                referenceDisplay={formatUsd(current.reference_cost_per_task)}
-              />
-              <ComparisonChart
-                title="First-answer time versus leaderboard"
-                userLabel="Your first answer"
-                userValue={current.first_answer_ms == null ? null : current.first_answer_ms / 1000}
-                userDisplay={formatMs(current.first_answer_ms)}
-                referenceLabel="Mean time to first token"
-                referenceValue={current.mean_time_to_first_answer_token_seconds}
-                referenceDisplay={formatSeconds(current.mean_time_to_first_answer_token_seconds)}
-              />
-            </div>
-          ) : (
-            <p className="eval-unmatched" role="status">Unmatched — no leaderboard reference for this transaction.</p>
-          )}
-          <RelatedProductionEvidence
-            transaction={current}
-            catalog={catalog}
-            loading={evidenceLoading}
-            unavailable={catalogUnavailable}
-            onRetry={() => setCatalogReload(value => value + 1)}
-          />
-          <div className="eval-table-wrap">
-            <table className="eval-table">
-              <caption>Evaluation transactions</caption>
-              <thead>
-                <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Provider</th>
-                  <th scope="col">Model</th>
-                  <th scope="col">Task</th>
-                  <th scope="col">Match</th>
-                  <th scope="col">Cost</th>
-                  <th scope="col">Latency</th>
+      </div>
+      {error && <div className="telemetry-load-error" role="alert">
+        <span>{error}</span>
+        <button type="button" className="telemetry-button" onClick={() => setRetry(value => value + 1)}>Retry</button>
+      </div>}
+      <div className="telemetry-filters" role="search" aria-label="Filter agent runs">
+        <label className="telemetry-search">Search
+          <input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }}
+            placeholder="Input, response, task ID…" autoComplete="off" />
+        </label>
+        <label>Agent
+          <select value={agent} onChange={event => { setAgent(event.target.value); setPage(0); }}>
+            <option value="">All agents</option>
+            {agents.map(value => <option key={value} value={value}>{agentName(value)}</option>)}
+          </select>
+        </label>
+        <label>Model
+          <select value={model} onChange={event => { setModel(event.target.value); setPage(0); }}>
+            <option value="">All models</option>
+            {models.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+        <label>Time range
+          <select value={period} onChange={event => { setPeriod(event.target.value); setPage(0); }}>
+            <option value="all">All recorded time</option>
+            <option value="24h">Last 24 hours</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+          </select>
+        </label>
+      </div>
+      <div className="telemetry-table-wrap">
+        <table className="telemetry-table">
+          <caption>Agent run transactions</caption>
+          <colgroup>
+            {['time', 'agent', 'text', 'text', 'number', 'number', 'number', 'cost', 'latency'].map((column, index) =>
+              <col className={'telemetry-col-' + column} key={index} />)}
+          </colgroup>
+          <thead><tr>
+            <th scope="col">Time</th>
+            <th scope="col">Agent / model</th>
+            <th scope="col">Input</th>
+            <th scope="col">Response</th>
+            <th scope="col" title="Reported input tokens, including separate Cursor cache reads and writes">Input tokens</th>
+            <th scope="col">Output tokens</th>
+            <th scope="col">Total tokens</th>
+            <th scope="col">Est. cost</th>
+            <th scope="col">Latency</th>
+          </tr></thead>
+          <tbody>
+            {!loaded && <tr><td colSpan={9} className="telemetry-empty" role="status">Loading agent runs…</td></tr>}
+            {loaded && !pageRuns.length && <tr><td colSpan={9} className="telemetry-empty">
+              {runs.length ? 'No runs match these filters.' : 'No agent runs recorded yet.'}
+            </td></tr>}
+            {pageRuns.map(run => {
+              const { transaction: item, tokens, cost, latency } = run;
+              const id = String(item.id);
+              const expanded = selected === id;
+              return <Fragment key={id}>
+                <tr className={expanded ? 'telemetry-selected' : undefined} aria-selected={expanded} onClick={() => toggleRun(id)}>
+                  <td className="telemetry-time"><RunTime timestamp={run.timestamp} /></td>
+                  <td>
+                    <button type="button" className="telemetry-agent-button" aria-expanded={expanded}
+                      aria-label={(expanded ? 'Close run ' : 'Open run ') + (item.task_id || id)}
+                      onClick={event => { event.stopPropagation(); toggleRun(id); }}>{agentName(run.agent)}</button>
+                    <span className="telemetry-secondary telemetry-model" title={item.provider + ' / ' + item.model}>{item.model || '—'}</span>
+                    {item.task_id && <span className="telemetry-secondary telemetry-task" title={item.task_id}>{item.task_id}</span>}
+                  </td>
+                  <td><span className="telemetry-preview">{previewText(item.prompt)}</span></td>
+                  <td><span className="telemetry-preview">{previewText(item.response)}</span></td>
+                  <td className="telemetry-number">{formatTokens(tokens.input)}</td>
+                  <td className="telemetry-number">{formatTokens(tokens.output)}</td>
+                  <td className="telemetry-number telemetry-total">{formatTokens(tokens.total)}</td>
+                  <td className="telemetry-number" title={cost?.basis || 'Cost unavailable'}>
+                    {cost ? <span className={cost.source === 'recorded' ? undefined : 'telemetry-estimated'}>
+                      {cost.source !== 'recorded' && '≈'}{formatCost(cost.usd)}
+                    </span> : '—'}
+                  </td>
+                  <td className="telemetry-number">{formatLatency(latency)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {visible.map((item) => (
-                  <tr
-                    key={item.id}
-                    aria-selected={String(item.id) === String(current.id)}
-                    className={String(item.id) === String(current.id) ? 'is-selected' : undefined}
-                    onClick={() => select(String(item.id))}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        select(String(item.id));
-                      }
-                    }}
-                    tabIndex={0}
-                  >
-                    <td><time dateTime={new Date(item.created_ms).toISOString()}>{new Date(item.created_ms).toLocaleString()}</time></td>
-                    <td>{item.provider}</td>
-                    <td>{item.model}</td>
-                    <td>{item.task_id || item.matched_slug || '—'}</td>
-                    <td>{transactionIsMatched(item) ? 'Matched' : 'Unmatched'}</td>
-                    <td>{formatUsd(item.cost_usd)}</td>
-                    <td>{formatMs(item.first_answer_ms)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="eval-io">
-            <section>
-              <h4>Prompt</h4>
-              <pre>{current.prompt || '—'}</pre>
-            </section>
-            <section>
-              <h4>Response</h4>
-              <pre>{current.response || '—'}</pre>
-            </section>
-          </div>
-        </>
-      )}
+                {expanded && <tr className="telemetry-details-row"><td colSpan={9}>
+                  <RunDetails run={run} close={() => setSelected('')} />
+                </td></tr>}
+              </Fragment>;
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="telemetry-table-footer">
+        <p>≈ estimated · Default uses {DEFAULT_MODEL_RATE} · — unavailable</p>
+        <p>{visible.length ? (offset + 1) + '–' + Math.min(offset + PAGE_SIZE, visible.length) + ' of ' + visible.length : '0 runs'}</p>
+        <div className="telemetry-pages">
+          <button type="button" className="telemetry-button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
+          <span>{currentPage + 1} / {pageCount}</span>
+          <button type="button" className="telemetry-button" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+        </div>
+      </div>
     </section>
-  );
+    <AgentTrendCharts runs={visible} />
+    <p className="telemetry-pricing-note">
+      Estimated costs use model token rates. Cursor default uses {DEFAULT_MODEL_RATE} as a reference.
+      Estimates apply listed rates to aggregate usage and exclude fees or per-call long-context adjustments.{' '}
+      <a href={MODEL_PRICING_URL} target="_blank" rel="noreferrer">Model pricing</a>
+    </p>
+  </section>;
 }
