@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import {
   AGENT_RUN_BUDGET_MS,
   CLIENT_SEAL_BOUNDARY_MS,
+  CLIENT_SYNC_BOUNDARY_MS,
+  CLIENT_TIMEOUT_MS,
   HUB_PROBE_BUDGET_MS,
   SEAL_POLICY,
   completeStagingLocalAgentRun,
   missingRequiredInput,
   probeHubHealth,
   refuseHubDispatch,
+  withAgentRunBudget,
 } from './agentRunExecution.mjs';
 import { AGENT_WORKFLOW_DEFINITIONS } from './agentWorkflows.mjs';
 
@@ -17,11 +20,31 @@ const projectManager = AGENT_WORKFLOW_DEFINITIONS.find((row) => row.workflow_id 
 
 test('AGENT_RUN_BUDGET_MS stays under 14s client seal boundary', () => {
   assert.equal(CLIENT_SEAL_BOUNDARY_MS, 14_000);
+  assert.equal(CLIENT_SYNC_BOUNDARY_MS, CLIENT_SEAL_BOUNDARY_MS);
+  assert.equal(CLIENT_TIMEOUT_MS, 15_000);
   assert.equal(SEAL_POLICY, 'sync-staging-local');
   assert.ok(AGENT_RUN_BUDGET_MS <= 5_000);
   assert.ok(AGENT_RUN_BUDGET_MS < CLIENT_SEAL_BOUNDARY_MS);
+  assert.ok(CLIENT_SYNC_BOUNDARY_MS < CLIENT_TIMEOUT_MS);
   assert.ok(HUB_PROBE_BUDGET_MS < AGENT_RUN_BUDGET_MS);
   assert.ok(HUB_PROBE_BUDGET_MS < CLIENT_SEAL_BOUNDARY_MS);
+});
+
+test('withAgentRunBudget resolves fast work under budget', async () => {
+  const result = await withAgentRunBudget(() => ({ ok: true }), 200);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.value, { ok: true });
+  assert.ok(result.elapsed_ms < 200);
+});
+
+test('withAgentRunBudget fails closed when work exceeds budget', async () => {
+  const result = await withAgentRunBudget(
+    () => new Promise((resolve) => setTimeout(() => resolve('late'), 150)),
+    40,
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.error, /exceeded seal budget/i);
+  assert.ok(result.elapsed_ms < 150);
 });
 
 test('missingRequiredInput detects product-tester scope', () => {

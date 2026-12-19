@@ -19,6 +19,10 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 
 `qaBoundarySealCheck.mjs` encodes the QA acceptance matrix: health must advertise `seal_policy=sync-staging-local`, workflow defs must be `execution=staging-local` (no hub-routing copy), and `POST /api/runs` must return terminal `sealed` under 14s — elapsed alone is insufficient (staging previously returned `failed`/`hub` + `Rate exceeded` inside 14s). Run `npm test` or `npm run test:qa-boundary` in this package.
 
+### Seal timing spot-check (run-c55fb6cd / under 14s)
+
+`sealTimingSpotCheck.test.mjs` mirrors the QA seal-timing matrix: 5× `product-tester`, project-manager control, control-vs-peer parity, marketing-agent GTM gate, and missing-scope fail-fast — all under `CLIENT_SYNC_BOUNDARY_MS` (14s). `POST /api/runs` is raced with `withAgentRunBudget()` so regressions fail closed (504) instead of hanging toward TimeoutError. Run `npm run test:seal-timing`.
+
 ### Seal timing spot-check (under 14s)
 
 `product-tester` (and the other six agent workflows) must return `status=sealed` from `POST /api/runs` in under 14 seconds — below the ~15s client TimeoutError window. Live staging that still returns `local_running` / `current_step=hub` is an undeployed revision; rebuild and point the portal open-runtime service at this image. Confirm with `GET /cloud-runtime/api/health` → `seal_policy: "sync-staging-local"` and a timed `POST .../api/runs` for `product-tester`.

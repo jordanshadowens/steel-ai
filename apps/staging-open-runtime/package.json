@@ -8,7 +8,8 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test server.test.mjs agentRunExecution.test.mjs qaBoundarySealCheck.test.mjs",
-    "test:qa-boundary": "node --test qaBoundarySealCheck.test.mjs"
+    "test": "node --test server.test.mjs agentRunExecution.test.mjs qaBoundarySealCheck.test.mjs sealTimingSpotCheck.test.mjs",
+    "test:qa-boundary": "node --test qaBoundarySealCheck.test.mjs",
+    "test:seal-timing": "node --test sealTimingSpotCheck.test.mjs"
   }
 }

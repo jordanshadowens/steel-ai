@@ -222,6 +222,7 @@ test('health exposes sync seal policy for deploy spot-checks', async () => {
   assert.equal(result.json.service, 'steel-staging-open-runtime');
   assert.equal(result.json.seal_policy, SEAL_POLICY);
   assert.equal(result.json.client_seal_boundary_ms, CLIENT_SEAL_BOUNDARY_MS);
+  assert.equal(result.json.client_sync_boundary_ms, CLIENT_SEAL_BOUNDARY_MS);
   assert.ok(result.json.agent_run_budget_ms < CLIENT_SEAL_BOUNDARY_MS);
 });
 

@@ -6,6 +6,7 @@ import {
   CLIENT_SEAL_BOUNDARY_MS,
   SEAL_POLICY,
   completeStagingLocalAgentRun,
+  withAgentRunBudget,
 } from './agentRunExecution.mjs';
 import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
 
@@ -422,19 +423,28 @@ async function handleRuns(req, res, path) {
     const inputs = body.inputs && typeof body.inputs === 'object' && !Array.isArray(body.inputs)
       ? body.inputs
       : {};
-    // Seals staging-local immediately. Never awaits hub (product-tester hang DEF-STG-01).
-    // Spot-check: response must return sealed under CLIENT_SEAL_BOUNDARY_MS (14s).
-    const sealStarted = Date.now();
-    const completed = completeStagingLocalAgentRun({
+    // Seals staging-local immediately under AGENT_RUN_BUDGET_MS.
+    // Never awaits hub (product-tester hang DEF-STG-01); budget race blocks regressions.
+    // Spot-check (run-c55fb6cd): sealed under CLIENT_SEAL_BOUNDARY_MS (14s).
+    const budgeted = await withAgentRunBudget(() => completeStagingLocalAgentRun({
       workflowId,
       version: row.version,
       definition: row.definition,
       inputs,
-    });
-    const sealElapsedMs = Date.now() - sealStarted;
+    }));
+    if (!budgeted.ok) {
+      send(res, 504, {
+        error: budgeted.error,
+        elapsed_ms: budgeted.elapsed_ms,
+        execution: 'staging-local',
+        seal_policy: SEAL_POLICY,
+      });
+      return true;
+    }
+    const completed = budgeted.value;
     if (completed.run) runsById.set(completed.run.run_id, completed.run);
     const responseBody = completed.body && typeof completed.body === 'object'
-      ? { ...completed.body, seal_elapsed_ms: sealElapsedMs }
+      ? { ...completed.body, seal_elapsed_ms: budgeted.elapsed_ms }
       : completed.body;
     send(res, completed.httpStatus, responseBody);
     return true;
@@ -480,6 +490,7 @@ export function createOpenRuntimeServer() {
           service: 'steel-staging-open-runtime',
           seal_policy: SEAL_POLICY,
           client_seal_boundary_ms: CLIENT_SEAL_BOUNDARY_MS,
+          client_sync_boundary_ms: CLIENT_SEAL_BOUNDARY_MS,
           agent_run_budget_ms: AGENT_RUN_BUDGET_MS,
         });
       }
