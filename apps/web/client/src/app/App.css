@@ -6,12 +6,27 @@
 }
 
 .account-session { height: 100%; }
+/*
+ * Control UX (run-de07052a): AccountGate is the /app/#/signup destination after
+ * the light landing-v2 → /signup bridge hop. Keep the same light industrial plate
+ * and accent as landing-v2 / control bridges so Create workspace does not jump
+ * into a navy slab. Scoped to .account-gate so Creator/Runner shell stay unchanged.
+ */
 .account-gate {
+  --control-bg-page: #e6edf5;
+  --control-accent: #1f6fbf;
+  --control-ink: #101827;
+  --control-ink-muted: #4a5a70;
+  --control-line: #c5d0de;
+  color-scheme: light;
   min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: clamp(16px, 5vw, 40px);
-  background: #f1f4f8;
+  color: var(--control-ink);
+  background:
+    radial-gradient(900px 420px at 12% 0%, rgba(47, 143, 224, 0.14), transparent 55%),
+    linear-gradient(180deg, #dfe7f1 0%, var(--control-bg-page) 40%, #eef3f8 100%);
 }
 
 .account-card {
@@ -19,10 +34,38 @@
   gap: 14px;
   width: min(100%, 440px);
   padding: clamp(22px, 6vw, 38px);
-  border: 1px solid var(--color-border-soft);
+  border: 1px solid var(--control-line);
   border-radius: 16px;
-  background: var(--color-surface);
+  background: #ffffff;
   box-shadow: 0 16px 44px #10182714;
+}
+
+.account-gate .account-card p {
+  color: var(--control-ink-muted);
+}
+
+.account-gate .account-link,
+.account-gate .account-options summary {
+  color: var(--control-accent);
+}
+
+.account-gate .btn-primary {
+  min-height: 44px;
+  background: var(--control-accent);
+  border-color: var(--control-accent);
+  color: #ffffff;
+}
+
+.account-gate .btn-primary:focus-visible {
+  outline: 2px solid var(--control-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-gate * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 .account-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
