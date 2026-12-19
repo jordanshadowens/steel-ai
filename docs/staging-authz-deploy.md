@@ -4,7 +4,7 @@ Portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`
 
 These server changes must be **merged and deployed** with the Creator client. Client-only merges do not clear DEF-06/07/08/10.
 
-**Service ownership:** DEF-06 → **steel-api** (keys). DEF-07 → **steel-ai-core** (runtime `verifyIdentity`) + **steel-web** (cookie→Bearer). DEF-08 → **steel-web** (`ops-observability.mjs`). steel-api does **not** register `/api/agent/v1/transactions` or `/cloud-runtime/api/observability/*`.
+**Service ownership:** DEF-06 → **steel-api** (keys). DEF-07 → **steel-web** (401 without a valid workspace cookie; cookie→Bearer when the cookie is valid) + **steel-ai-core** (401 when identity is absent). DEF-08 → **steel-web** (`ops-observability.mjs`). steel-api does **not** register `/api/agent/v1/transactions` or `/cloud-runtime/api/observability/*`. A `CREATOR_REF` redeploy does **not** close the portal transactions leak.
 
 ## CRITICAL — unauthenticated eval transactions (DEF-07 regression)
 
@@ -22,7 +22,9 @@ These server changes must be **merged and deployed** with the Creator client. Cl
 
 This is **not** the login-off open-runtime stub (`apps/staging-open-runtime/`), which returns demo rows such as `task_id: staging-walkthrough`. The portal leak is the real eval store.
 
-Re-run locally (no credentials):
+Smoke gate (strict): each unauth path must be **401**, `Content-Type` `application/json`, `JSON.parse` success, an error object (`{ "error": "…" }`), and **no** `transactions` array. Unit coverage: `node --test scripts/staging-authz-gate.test.mjs`.
+
+Re-run against staging (no credentials):
 
 ```bash
 node scripts/staging-authz-smoke.mjs
@@ -32,10 +34,10 @@ node scripts/staging-authz-smoke.mjs
 
 | Repo | Required change | Acceptance |
 | --- | --- | --- |
-| **steel-web** (portal gateway) | Reject unauthenticated `GET /api/agent/v1/transactions` **before** proxying. Prefer 401 JSON `{"error":"Sign in to your workspace."}` when `__Host-steel_workspace` is missing/invalid. When a workspace cookie exists, keep converting it to `Authorization: Bearer <Firebase id token>` for the account runtime (session bridge). Known pin: PR [#10](https://github.com/jordanshadowens/steel-web/pull/10) / [#9](https://github.com/jordanshadowens/steel-web/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`, base `staging/steel-pro`) @ `efee8e9`. | Unauth curl/fetch → 401 JSON, not SPA HTML, not 200 with bodies |
-| **steel-ai-core** (account runtime) | Defense in depth: `verifyIdentity` (or portal-identity exception path) must 401 when Bearer/portal identity is absent on `GET /api/agent/v1/transactions`. Authenticated Firebase Bearer from the gateway bridge must still return 200 `{ "transactions": [...] }`. Known pin: PR [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) `portalEvalTransactions` / `623c8de` (+ successor `cursor/fix-api-pr6-coding-01`). | Unauth direct-to-runtime → 401; cookie-bridged session → 200 |
+| **steel-web** (portal gateway) | Return **401** JSON without a valid `__Host-steel_workspace` cookie (prefer `{"error":"Sign in to your workspace."}`). When the cookie is valid, perform cookie→Bearer before proxying to the account runtime. Known pin: PR [#10](https://github.com/jordanshadowens/steel-web/pull/10) / [#9](https://github.com/jordanshadowens/steel-web/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`, base `staging/steel-pro`) @ `efee8e9`. | Unauth → 401 JSON error object with **no** `transactions` array; valid cookie → Bearer bridge |
+| **steel-ai-core** (account runtime) | Return **401** when identity is absent on `GET /api/agent/v1/transactions` (`verifyIdentity` / portal-identity path). Authenticated Firebase Bearer from the gateway bridge must still return 200 `{ "transactions": [...] }`. Known pin: PR [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) `portalEvalTransactions` / `623c8de` (+ successor `cursor/fix-api-pr6-coding-01`). | Unauth direct-to-runtime → 401; cookie-bridged session → 200 |
 
-**steel-ai (this repo)** owns Creator client paths, session cookie preference (no Bearer override when cookie present), Observability UI (legacy ops + eval monitor), staging open-runtime walkthrough stubs, and this checklist. After merge, infra must set portal `CREATOR_REF` to the merge SHA (tip before this work: `3062dc8…`). Creator pin drift (`creatorRevision≈428a52d6…` vs main tip) is cleared only by that redeploy — not by this PR alone.
+**steel-ai (this repo)** owns Creator client paths, session cookie preference (no Bearer override when cookie present), Observability UI (legacy ops + eval monitor), staging open-runtime walkthrough stubs, and this checklist. After merge, infra may set portal `CREATOR_REF` to the merge SHA (tip before this work: `3062dc8…`) to clear Creator pin drift — that redeploy does **not** close the portal leak. DEF-07 still requires steel-web + steel-ai-core deploy.
 
 ## Required PRs (merge + deploy)
 
@@ -144,7 +146,7 @@ Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** 
 | `GET/PUT /cloud-runtime/api/connections*` | `200` without sign-in (open-runtime stub) |
 | `GET/POST` account keys (open-runtime `/api/account/keys`) | `200` walkthrough tokens |
 | `GET /cloud-runtime/api/observability/*` | `200` empty/demo JSON when open-runtime is reached; portal may still 401 until local mode is allowed through |
-| `GET /api/agent/v1/transactions` (portal, unprefixed) | **Not** open-runtime. Must remain DEF-07 auth-gated (401 unauthenticated). Creator `mode=local` uses in-tab walkthrough samples when the portal returns non-OK. |
+| `GET /api/agent/v1/transactions` (portal, unprefixed) | **Not** open-runtime. Must remain DEF-07 auth-gated (401 unauthenticated). Creator `mode=local` returns server rows on HTTP 200; in-tab walkthrough samples apply only when the response is not OK. |
 | `POST /cloud-runtime/api/billing/checkout` | `200` staging stub (no Stripe charge) |
 | Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
 | `GET /cloud-runtime/api/workflows?status=published` | Includes seven staging-local agent walkthrough workflows (`project-manager` … `evaluator`) |

@@ -10,11 +10,12 @@
     "agent": "node --env-file-if-exists=.env apps/developer-cli/index.mjs",
     "connector": "node --env-file-if-exists=.env packages/connector/src/cli.ts",
     "check": "npm run check --workspaces --if-present && npm run check:types -w packages/connector",
-    "test": "node --test apps/web/runtime-target.test.mts apps/web/workflow-assist.test.mts apps/web/local-obs-demo.test.mts packages/sdk/index.test.ts && npm test -w apps/web && npm test -w packages/connector",
+    "test": "node --test apps/web/runtime-target.test.mts apps/web/workflow-assist.test.mts apps/web/local-obs-demo.test.mts packages/sdk/index.test.ts scripts/staging-authz-gate.test.mjs && npm test -w apps/web && npm test -w packages/connector",
     "test:connector": "npm test -w packages/connector",
     "check:types": "npm run check",
     "test:staging-open-runtime": "node --test apps/staging-open-runtime/server.test.mjs",
-    "smoke:staging-authz": "node scripts/staging-authz-smoke.mjs"
+    "smoke:staging-authz": "node scripts/staging-authz-smoke.mjs",
+    "test:staging-authz-gate": "node --test scripts/staging-authz-gate.test.mjs"
   },
   "engines": {
     "node": ">=24.15.0"
