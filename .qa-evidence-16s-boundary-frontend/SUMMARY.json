@@ -1,0 +1,34 @@
+{
+  "taskId": "run-b6c56ea9",
+  "task": "QA 16s boundary frontend",
+  "date": "2026-12-19",
+  "branch": "cursor/qa-16s-boundary-frontend",
+  "upstreamQa": "run-8f38a0e1",
+  "scope": "run-5facbb46 portal long sync 16s boundary",
+  "defect": "product-tester exceeds 16s sync boundary (hub hang / TIMEOUT_AT_16S)",
+  "changes": [
+    "CLIENT_SYNC_BOUNDARY_MS = 16000",
+    "createRun timeout = CLIENT_SYNC_BOUNDARY_MS",
+    "describeRunStartFailure for TIMEOUT/abort/504",
+    "RunMonitor hub-stuck alert for local_running/hub"
+  ],
+  "acceptanceCriteria": [
+    "createRun client budget is 16s",
+    "Timeout surfaces operator-facing 16s boundary message",
+    "Hub-stuck runs show alert and stop optimistic Running… copy",
+    "No unrelated redesign"
+  ],
+  "accessibility": {
+    "labVerified": true,
+    "wcagClaim": "Alert/status roles verified in components; not a full AA audit"
+  },
+  "performance": {
+    "lab": "createRun aborts at 16s vs prior ~30s portal 504 wait",
+    "coreWebVitals": "Not measured with RUM"
+  },
+  "knownLimitations": [
+    "Live staging still needs open-runtime DEF-STG-01 redeploy to seal",
+    "Does not fix hub hang server-side; makes 16s boundary visible in Runner",
+    "Browser TimeoutError (~15s) may fire slightly before the 16s client abort; both map to the same operator message"
+  ]
+}
