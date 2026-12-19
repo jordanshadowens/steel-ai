@@ -1,0 +1,23 @@
+{
+  "taskId": "run-30440ae0",
+  "task": "QA 14s boundary #2",
+  "date": "2026-12-19",
+  "branch": "cursor/qa-14s-boundary-2-30440ae0",
+  "defect": "DEF-QA-14S-01 staging agent runs exceed 14s sync seal boundary",
+  "changes": [
+    "open-runtime CLIENT_SYNC_BOUNDARY_MS + withAgentRunBudget + seal_policy",
+    "Runner createRun timeout CLIENT_SYNC_BOUNDARY_MS",
+    "RunMonitor hub-wait / past-boundary warnings",
+    "qaBoundaryRepro.test.mjs for hung-agent matrix"
+  ],
+  "acceptanceCriteria": [
+    "createRun client budget is 14s",
+    "open-runtime seals under 14s in lab",
+    "timeout and hub-stuck surface operator-readable copy",
+    "health exposes seal_policy for deploy verification"
+  ],
+  "knownLimitations": [
+    "Live staging still requires open-runtime redeploy",
+    "Workflow run unavailable for this coding task"
+  ]
+}

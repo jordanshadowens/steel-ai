@@ -1,7 +1,13 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { completeStagingLocalAgentRun } from './agentRunExecution.mjs';
+import {
+  AGENT_RUN_BUDGET_MS,
+  CLIENT_SYNC_BOUNDARY_MS,
+  SEAL_POLICY,
+  completeStagingLocalAgentRun,
+  withAgentRunBudget,
+} from './agentRunExecution.mjs';
 import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
 
 const port = Number(process.env.PORT || 8080);
@@ -417,15 +423,31 @@ async function handleRuns(req, res, path) {
     const inputs = body.inputs && typeof body.inputs === 'object' && !Array.isArray(body.inputs)
       ? body.inputs
       : {};
-    // Seals staging-local immediately. Never awaits hub (product-tester hang DEF-STG-01).
-    const completed = completeStagingLocalAgentRun({
+    // Seals staging-local under AGENT_RUN_BUDGET_MS (DEF-STG-01 / DEF-QA-BD9A-01).
+    // Never awaits hub; budget race blocks hang regressions past the 14s QA boundary.
+    const sealStarted = Date.now();
+    const budgeted = await withAgentRunBudget(() => completeStagingLocalAgentRun({
       workflowId,
       version: row.version,
       definition: row.definition,
       inputs,
-    });
+    }));
+    if (!budgeted.ok) {
+      send(res, 504, {
+        error: budgeted.error,
+        elapsed_ms: budgeted.elapsed_ms,
+        execution: 'staging-local',
+        seal_policy: SEAL_POLICY,
+      });
+      return true;
+    }
+    const completed = budgeted.value;
+    const sealElapsedMs = Date.now() - sealStarted;
     if (completed.run) runsById.set(completed.run.run_id, completed.run);
-    send(res, completed.httpStatus, completed.body);
+    const responseBody = completed.body && typeof completed.body === 'object'
+      ? { ...completed.body, seal_elapsed_ms: sealElapsedMs }
+      : completed.body;
+    send(res, completed.httpStatus, responseBody);
     return true;
   }
 
@@ -462,7 +484,15 @@ export function createOpenRuntimeServer() {
         });
       }
       if (req.method === 'GET' && (path === '/api/health' || path === '/health')) {
-        return send(res, 200, { ok: true, mode: 'local', service: 'steel-staging-open-runtime' });
+        // seal_policy + budgets let deploy spot-checks confirm sync seal (under 14s) is live.
+        return send(res, 200, {
+          ok: true,
+          mode: 'local',
+          service: 'steel-staging-open-runtime',
+          seal_policy: SEAL_POLICY,
+          client_sync_boundary_ms: CLIENT_SYNC_BOUNDARY_MS,
+          agent_run_budget_ms: AGENT_RUN_BUDGET_MS,
+        });
       }
       if (req.method === 'GET' && path === '/api/skills') {
         return send(res, 200, { skills: [] });

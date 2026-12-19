@@ -25,3 +25,11 @@ Do **not** re-enable staging login from this service. Production auth is unchang
 
 1. Build and push this image to `steelai-staging-2026`, then point the portal open-runtime Cloud Run service at the new revision.
 2. **Portal residual:** steel-web currently 401s `/cloud-runtime/api/connections`, `/cloud-runtime/api/billing/*`, `/cloud-runtime/api/observability/*`, and `/cloud-keys/*` before proxying. Until portal allows `mode=local` through, the Creator client walkthrough stubs cover those surfaces. Designer/approvals already proxy without session.
+
+### QA 14s sync boundary (DEF-QA-BD9A-01 / run-bd9a3d26)
+
+QA’s long-sync gate requires `POST /api/runs` to seal (or fail validation) within **14s** (`CLIENT_SYNC_BOUNDARY_MS`). Live staging previously timed out `coding-agent`, `frontend-agent`, `infra-agent`, and `product-tester` at that boundary while stuck at `local_running`/`hub`.
+
+This service seals under `AGENT_RUN_BUDGET_MS` (5s) with `seal_policy=sync-staging-local`, never awaits the hub, and fails closed with **504** if a future path exceeds the budget. `GET /api/health` exposes `seal_policy`, `client_sync_boundary_ms`, and `agent_run_budget_ms` for deploy verification.
+
+Spot-check: `node --test qaBoundaryRepro.test.mjs` (also included in `npm test`).

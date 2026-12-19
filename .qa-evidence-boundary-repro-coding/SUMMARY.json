@@ -1,0 +1,24 @@
+{
+  "taskId": "run-08c30f36",
+  "task": "QA boundary repro #2 for coding-agent task run-bd9a3d26",
+  "date": "2026-12-19",
+  "branch": "cursor/qa-boundary-repro-coding-08c30f36",
+  "upstreamQa": "run-bd9a3d26",
+  "defect": "DEF-QA-BD9A-01 product-tester / coding / frontend / infra exceed 14s sync boundary (hub hang)",
+  "changes": [
+    "CLIENT_SYNC_BOUNDARY_MS=14000 + AGENT_RUN_BUDGET_MS budget race",
+    "SEAL_POLICY sync-staging-local on health and sealed responses",
+    "qaBoundaryRepro.test.mjs covering hung agents from stg-14s-boundary.json"
+  ],
+  "acceptanceCriteria": [
+    "product-tester seals under 14s",
+    "coding-agent / frontend-agent / infra-agent seal under 14s with valid inputs",
+    "health exposes seal_policy for deploy verification",
+    "never returns local_running/hub from open-runtime"
+  ],
+  "knownLimitations": [
+    "Live staging still needs open-runtime image redeploy to clear the hang",
+    "Frontend Runner 14s abort is a separate PR (cursor/qa-boundary-repro-frontend-14s)"
+  ],
+  "alsoIncludedIn": "run-30440ae0 QA 14s boundary #2 end-to-end PR"
+}
