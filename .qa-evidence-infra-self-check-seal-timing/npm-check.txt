@@ -1,0 +1,16 @@
+
+> check
+> npm run check --workspaces --if-present && npm run check:types -w packages/connector
+
+
+> @steel-ai/workflow-ui@0.1.0 check
+> tsc -p tsconfig.client-react.json --noEmit
+
+
+> @steel-ai/sdk@0.1.0 check
+> tsc -p tsconfig.json --noEmit
+
+
+> @steel-ai/dev-connector@0.1.0 check:types
+> tsc -p tsconfig.json --noEmit
+

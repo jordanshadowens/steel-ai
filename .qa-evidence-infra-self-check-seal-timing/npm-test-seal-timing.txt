@@ -1,0 +1,15 @@
+
+> test:seal-timing-self-check
+> node --test scripts/seal-timing-self-check.test.mjs
+
+✔ health PASS requires seal_policy and 14s boundary marker (3.776516ms)
+✔ run PASS requires sealed + staging-local under 14s (0.446835ms)
+✔ resolveProbePaths uses cloud-runtime on portal origin (0.414624ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.92434
