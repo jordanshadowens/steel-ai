@@ -1,0 +1,68 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  CLIENT_SYNC_BOUNDARY_MS,
+  CLIENT_TIMEOUT_MS,
+  describeRunStartFailure,
+  isRunStartTimeoutError,
+  isUnexpectedHubWait,
+  runStartTimeoutMessage,
+} from './runSyncBoundary';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+describe('runSyncBoundary', () => {
+  it('keeps the QA 14s sync ceiling below the observed client timeout window', () => {
+    expect(CLIENT_SYNC_BOUNDARY_MS).toBe(14_000);
+    expect(CLIENT_TIMEOUT_MS).toBe(15_000);
+    expect(CLIENT_SYNC_BOUNDARY_MS).toBeLessThan(CLIENT_TIMEOUT_MS);
+  });
+
+  it('detects RTK timeout, gateway 504, and abort-style errors', () => {
+    expect(isRunStartTimeoutError({ status: 'TIMEOUT_ERROR' })).toBe(true);
+    expect(isRunStartTimeoutError({ status: 504 })).toBe(true);
+    expect(isRunStartTimeoutError({ name: 'TimeoutError', message: 'aborted' })).toBe(true);
+    expect(isRunStartTimeoutError({ data: { error: 'upstream request timeout' } })).toBe(true);
+    expect(isRunStartTimeoutError({ data: { error: 'Missing required input: scope.' } })).toBe(
+      false,
+    );
+  });
+
+  it('maps timeout failures to the operator sync-boundary message', () => {
+    const message = describeRunStartFailure({ status: 'TIMEOUT_ERROR' });
+    expect(message).toBe(runStartTimeoutMessage());
+    expect(message).toMatch(/14 seconds/i);
+    expect(message).toMatch(/seal locally/i);
+    expect(message).toMatch(/infra seal-timing self-check/i);
+  });
+
+  it('preserves server validation errors for non-timeout failures', () => {
+    expect(
+      describeRunStartFailure({ data: { error: 'Missing required input: scope.' } }),
+    ).toBe('Missing required input: scope.');
+    expect(describeRunStartFailure(new Error('network down'))).toBe('network down');
+    expect(describeRunStartFailure({})).toBe('Run failed to start.');
+  });
+
+  it('flags the DEF-STG-01 hub hang while the run is still active', () => {
+    expect(isUnexpectedHubWait('local_running', 'hub')).toBe(true);
+    expect(isUnexpectedHubWait('running', 'hub')).toBe(true);
+    expect(isUnexpectedHubWait('sealed', 'hub')).toBe(false);
+    expect(isUnexpectedHubWait('failed', 'hub')).toBe(false);
+    expect(isUnexpectedHubWait('local_running', 'finish')).toBe(false);
+    expect(isUnexpectedHubWait('local_running', null)).toBe(false);
+  });
+
+  it('wires Runner create-run abort and RunMonitor hub/past-boundary copy', () => {
+    const steelApi = readFileSync(join(here, 'steelApi.ts'), 'utf8');
+    const runnerPage = readFileSync(join(here, '../runner/RunnerPage.tsx'), 'utf8');
+    const runMonitor = readFileSync(join(here, '../runner/RunMonitor.tsx'), 'utf8');
+    expect(steelApi).toContain('timeout: CLIENT_SYNC_BOUNDARY_MS');
+    expect(runnerPage).toContain('describeRunStartFailure');
+    expect(runMonitor).toContain('isUnexpectedHubWait');
+    expect(runMonitor).toContain('CLIENT_SYNC_BOUNDARY_MS');
+    expect(runMonitor).toMatch(/infra seal-timing self-check/i);
+  });
+});
