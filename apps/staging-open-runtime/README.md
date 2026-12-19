@@ -15,6 +15,10 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 | Billing | `/api/billing/checkout|portal|onboarding` return a staging stub notice (no Stripe charge). Production still requires sign-in. |
 | Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` seals locally (`status=sealed`, `execution=staging-local`) within a few seconds. Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
 
+### All seven agent workflows (run-6cac3972-code-01)
+
+Lab coverage in `agentWorkflowsSeal.test.mjs` posts each published agent workflow (`project-manager` through `evaluator`) and asserts `status=sealed`, `execution=staging-local`, `current_step=finish` (never `local_running`/`hub`), plus fail-fast `400` when required inputs are missing. Login-off connections, keys, billing, observability, and eval stubs remain unauthenticated on this service.
+
 ### product-tester hang (DEF-STG-01 / DEF-B647-01 / DEF-821D-01)
 
 Live staging previously left `product-tester` at `local_running` / `current_step=hub` while awaiting a hub dispatch that the public hub does not expose (health JSON only). `project-manager` sealed quickly because it never entered that wait. This service **never** awaits hub dispatch: required inputs fail fast with `400`; valid runs seal as `sealed` with `execution=staging-local`. Redeploy this image to clear the hang on Cloud Run.
