@@ -1,0 +1,27 @@
+{
+  "taskId": "run-ea0247ea",
+  "task": "run-5955d9fb QA boundary seal check",
+  "date": "2026-12-19",
+  "branch": "cursor/qa-boundary-seal-check-frontend-5955",
+  "upstream": "run-5955d9fb",
+  "bvaLadderMs": { "adjacentBelow": 13000, "accept": 14000, "clientTimeout": 15000, "observe": 16000 },
+  "changes": [
+    "CLIENT_SYNC_BOUNDARY_MS=14000 on createRun",
+    "ADJACENT_BELOW_BOUNDARY_MS=13000 documented for BVA parity with qaBoundarySealCheck",
+    "CLIENT_OBSERVE_MS=16000 + RunMonitor past-observe warning",
+    "Hub-wait and past-14s warnings"
+  ],
+  "acceptanceCriteria": [
+    "createRun aborts at 14s QA seal acceptance ceiling",
+    "BVA ladder constants match run-5955d9fb seal check (13/14/15/16)",
+    "Timeout message references seal-locally and observe window",
+    "RunMonitor surfaces hub wait and past-boundary states",
+    "No unrelated redesign"
+  ],
+  "accessibility": { "labVerified": true, "wcagClaim": "Alert/status roles; not full AA audit" },
+  "performance": { "lab": "createRun aborts at 14s", "coreWebVitals": "Not measured with RUM" },
+  "knownLimitations": [
+    "Does not redeploy open-runtime; QA seal check must still pass on the server",
+    "16s observe is not a success ceiling"
+  ]
+}
