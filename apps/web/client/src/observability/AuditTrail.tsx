@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { routeHref } from '../app/router';
+import { routeHref, routeSearch } from '../app/router';
 import { authenticatedFetch } from '../auth/session';
 import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import {
@@ -17,6 +17,8 @@ import {
   title,
   type TimelineEvent,
 } from './ExecutionTimeline';
+import { findMatchingTransaction } from './productionEvidence';
+import { useEvaluationTransactions } from './useEvaluationTransactions';
 
 export type AuditEvent = TimelineEvent & {
   kind: string;
@@ -181,11 +183,14 @@ function AgentStepsLoader({
 export function AuditTrail({
   openAgent,
   openWorkflow,
+  openEval,
 }: {
   openAgent: (agentId: string, runId?: string) => void;
   openWorkflow: (runId: string) => void;
+  openEval?: (taskId: string) => void;
 }) {
   const { agents, loading, failed, demo, source, retry } = useLocalAgents();
+  const transactions = useEvaluationTransactions();
   const [stepsByRun, setStepsByRun] = useState<Record<string, Checkpoint[]>>({});
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
@@ -360,7 +365,16 @@ export function AuditTrail({
     if (!rendered.has(key)) rows.push({ event, depth: 0 });
   }
 
-  const selected = visible.find(event => event.id === selectedId) ?? rows[0]?.event;
+  const requestedRun = routeSearch().get('auditRun');
+  const selected = visible.find(event => event.id === selectedId)
+    ?? (requestedRun ? visible.find(event => event.runId === requestedRun) : undefined)
+    ?? rows[0]?.event;
+  const linkedEval = selected
+    ? findMatchingTransaction(transactions, [
+      selected.runId,
+      agents.find(agent => agent.id === selected.agentId)?.runs.find(run => run.id === selected.runId)?.workflowRunId,
+    ])
+    : undefined;
 
   function toggleCollapsed(key: string) {
     setCollapsed(current => {
@@ -516,6 +530,8 @@ export function AuditTrail({
                 const workflow = agents.find(agent => agent.id === selected.agentId)?.runs.find(run => run.id === selected.runId)?.workflowRunId;
                 if (workflow) openWorkflow(workflow);
               }}>Open workflow run</button>}
+            {linkedEval && openEval &&
+              <button type="button" className="run-link" onClick={() => openEval(linkedEval.task_id)}>Open eval transaction</button>}
           </div>
           <RecordedTable value={{ ...selected.details, verification: selected.verification, trace: selected.trace, span_links: selected.links }} />
           <details><summary>View redacted event data</summary>

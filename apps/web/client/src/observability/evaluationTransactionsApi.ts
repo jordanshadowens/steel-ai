@@ -19,6 +19,15 @@ export type EvaluationTransaction = {
   reference_cost_per_task: number | null;
   prompt: string | null;
   response: string | null;
+  /** Token fields already returned by staging `/api/agent/v1/transactions`. */
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_read_tokens?: number | null;
+  context_tokens?: number | null;
+  context_window?: number | null;
+  /** Optional join keys when the runtime records them. Never invented by the client. */
+  run_id?: string | null;
+  execution_id?: string | null;
 };
 
 /**
@@ -81,4 +90,30 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
     return localEvaluationTransactions();
   }
   return readTransactions(response);
+}
+
+export function transactionIsMatched(transaction: EvaluationTransaction): boolean {
+  return Boolean(transaction.matched_slug || transaction.matched_name);
+}
+
+export function transactionJoinIds(transaction: EvaluationTransaction): string[] {
+  return [...new Set(
+    [transaction.task_id, transaction.run_id, transaction.execution_id]
+      .map(value => (value ?? '').trim())
+      .filter(Boolean),
+  )];
+}
+
+export function findTransactionById(
+  transactions: EvaluationTransaction[],
+  query: string,
+): EvaluationTransaction | undefined {
+  const value = query.trim();
+  if (!value) return undefined;
+  return transactions.find(transaction =>
+    transaction.task_id === value
+    || String(transaction.id) === value
+    || transaction.run_id === value
+    || transaction.execution_id === value,
+  );
 }

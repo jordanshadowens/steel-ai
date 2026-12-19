@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { routeSearch } from '../app/router';
 import { authenticatedFetch } from '../auth/session';
 import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import { DEMO_TRAFFIC, type TrafficExchange, type TrafficTagState } from './obsTrafficDemo';
@@ -89,7 +90,10 @@ export function TrafficLog() {
         .includes(query.trim().toLowerCase())))
     .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)), [exchanges, identity, tag, query]);
 
-  const selected = visible.find(row => row.id === selectedId) ?? visible[0];
+  const requested = routeSearch().get('exchange');
+  const selected = exchanges.find(row => row.id === (selectedId ?? requested))
+    ?? visible.find(row => row.id === selectedId)
+    ?? visible[0];
 
   async function captureExchange() {
     setNotice('');

@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { navigate, routeSearch } from '../app/router';
 import {
   fetchEvaluationTransactions,
+  transactionIsMatched,
   type EvaluationTransaction,
 } from './evaluationTransactionsApi';
+import {
+  catalogLookupUnavailable,
+  EMPTY_PRODUCTION_CATALOG,
+  loadProductionCatalog,
+  matchProductionEvidence,
+  type ProductionCatalog,
+} from './productionEvidence';
 
 export type { EvaluationTransaction };
 
@@ -24,6 +33,11 @@ function formatSeconds(value: number | null | undefined): string {
 function formatTokensPerSecond(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return '—';
   return value.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' tok/s';
+}
+
+function formatCount(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(value)) return '—';
+  return value.toLocaleString('en-US');
 }
 
 function comparisonHeights(user: number | null | undefined, reference: number | null | undefined) {
@@ -78,6 +92,64 @@ function ComparisonChart({
   );
 }
 
+function uniqueValues(transactions: EvaluationTransaction[], key: 'provider' | 'model' | 'role' | 'task_id') {
+  return [...new Set(transactions.map(item => item[key]).filter(Boolean))].sort();
+}
+
+function RelatedProductionEvidence({
+  transaction,
+  catalog,
+  loading,
+  unavailable,
+  onRetry,
+}: {
+  transaction: EvaluationTransaction;
+  catalog: ProductionCatalog;
+  loading: boolean;
+  unavailable: boolean;
+  onRetry: () => void;
+}) {
+  const links = matchProductionEvidence(transaction, catalog);
+  // Not linked is reserved for a successful lookup with no recorded ID match.
+  const lookupIncomplete = unavailable && !links.length;
+  return (
+    <section className="eval-evidence" aria-label="Related production evidence">
+      <h4>Related production evidence</h4>
+      {loading && <p role="status">Looking up production evidence…</p>}
+      {!loading && unavailable && (
+        <p role="status">
+          Production evidence unavailable
+          {' '}
+          <button type="button" className="run-link" onClick={onRetry}>
+            Retry
+          </button>
+        </p>
+      )}
+      {!loading && !lookupIncomplete && !links.length && (
+        <p>
+          Not linked
+          {transaction.task_id ? <> · <code>{transaction.task_id}</code></> : null}
+        </p>
+      )}
+      {!!links.length && (
+        <ul>
+          {links.map(link => (
+            <li key={link.kind + ':' + link.id}>
+              <button
+                type="button"
+                className="run-link"
+                onClick={() => navigate('observability', link.query)}
+              >
+                {link.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /**
  * Polls evaluation transactions and compares cost / first-answer latency
  * against Artificial Analysis leaderboard reference fields when present.
@@ -87,7 +159,28 @@ export function EvaluationMonitor() {
   const [selected, select] = useState('');
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [provider, setProvider] = useState('');
+  const [model, setModel] = useState('');
+  const [role, setRole] = useState('');
+  const [task, setTask] = useState('');
+  const [match, setMatch] = useState('');
+  const [catalog, setCatalog] = useState<ProductionCatalog>(EMPTY_PRODUCTION_CATALOG);
+  const [evidenceLoading, setEvidenceLoading] = useState(true);
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const [catalogReload, setCatalogReload] = useState(0);
+  // Transaction poll retry (main #23); catalog uses catalogReload separately.
   const [retryToken, setRetryToken] = useState(0);
+  const [search, setSearch] = useState(routeSearch);
+
+  useEffect(() => {
+    const update = () => setSearch(routeSearch());
+    window.addEventListener('popstate', update);
+    window.addEventListener('hashchange', update);
+    return () => {
+      window.removeEventListener('popstate', update);
+      window.removeEventListener('hashchange', update);
+    };
+  }, []);
 
   useEffect(() => {
     const request = new AbortController();
@@ -117,7 +210,57 @@ export function EvaluationMonitor() {
     };
   }, [retryToken]);
 
-  const current = transactions.find((item) => String(item.id) === selected) || transactions[0];
+  useEffect(() => {
+    let cancelled = false;
+    setEvidenceLoading(true);
+    void loadProductionCatalog()
+      .then(next => {
+        if (cancelled) return;
+        setCatalog(next);
+        setCatalogUnavailable(catalogLookupUnavailable(next));
+      })
+      .catch(() => {
+        // A rejected catalog load is unavailable evidence, not an unmatched join.
+        if (cancelled) return;
+        setCatalog({
+          ...EMPTY_PRODUCTION_CATALOG,
+          failedSources: ['runs', 'agents', 'traffic', 'usage'],
+        });
+        setCatalogUnavailable(true);
+      })
+      .finally(() => {
+        if (!cancelled) setEvidenceLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [catalogReload]);
+
+  const urlTask = search.get('task') ?? '';
+  const urlTxn = search.get('txn') ?? '';
+
+  useEffect(() => {
+    if (!transactions.length) return;
+    const fromUrl = transactions.find(item =>
+      (urlTxn && String(item.id) === urlTxn) || (urlTask && item.task_id === urlTask),
+    );
+    if (!fromUrl) return;
+    select(String(fromUrl.id));
+    if (urlTask) setTask(urlTask);
+  }, [transactions, urlTask, urlTxn]);
+
+  const visible = useMemo(() => transactions.filter(item => {
+    if (provider && item.provider !== provider) return false;
+    if (model && item.model !== model) return false;
+    if (role && item.role !== role) return false;
+    if (task && item.task_id !== task && !item.task_id.toLowerCase().includes(task.trim().toLowerCase())) return false;
+    if (match === 'matched' && !transactionIsMatched(item)) return false;
+    if (match === 'unmatched' && transactionIsMatched(item)) return false;
+    return true;
+  }), [transactions, provider, model, role, task, match]);
+
+  const current = visible.find((item) => String(item.id) === selected) || visible[0];
+  const matched = current ? transactionIsMatched(current) : false;
 
   return (
     <section className="eval-layout obs-execution" aria-label="Evaluation transactions">
@@ -132,12 +275,45 @@ export function EvaluationMonitor() {
       {error && <p role="alert">{error}</p>}
       {!loaded && !error && <p role="status">Loading transactions…</p>}
       {loaded && !transactions.length && !error && <p>No evaluation transactions yet.</p>}
+      {loaded && !!transactions.length && (
+        <div className="obs-audit-filters" role="search" aria-label="Evaluation transaction filters">
+          <label>Provider
+            <select value={provider} onChange={event => setProvider(event.target.value)}>
+              <option value="">All providers</option>
+              {uniqueValues(transactions, 'provider').map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Model
+            <select value={model} onChange={event => setModel(event.target.value)}>
+              <option value="">All models</option>
+              {uniqueValues(transactions, 'model').map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Role
+            <select value={role} onChange={event => setRole(event.target.value)}>
+              <option value="">All roles</option>
+              {uniqueValues(transactions, 'role').map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Task
+            <input value={task} onChange={event => setTask(event.target.value)} placeholder="task_id" />
+          </label>
+          <label>Match
+            <select value={match} onChange={event => setMatch(event.target.value)}>
+              <option value="">All transactions</option>
+              <option value="matched">Matched</option>
+              <option value="unmatched">Unmatched</option>
+            </select>
+          </label>
+        </div>
+      )}
+      {loaded && !!transactions.length && !visible.length && <p>No matching evaluation transactions.</p>}
       {current && (
         <>
           <div className="eval-model">
             <h3>{current.provider} · {current.model}</h3>
             <p>
-              {current.matched_name || current.matched_slug || 'Unmatched'}
+              {matched ? (current.matched_name || current.matched_slug) : 'Unmatched'}
               {current.role ? ` · ${current.role}` : ''}
               {current.task_id ? ` · ${current.task_id}` : ''}
             </p>
@@ -154,32 +330,55 @@ export function EvaluationMonitor() {
             <div>
               <h4>Leaderboard</h4>
               <dl>
-                <div><dt>Reference cost / task</dt><dd>{formatUsd(current.reference_cost_per_task)}</dd></div>
-                <div><dt>Mean output tok/s</dt><dd>{formatTokensPerSecond(current.mean_output_tokens_per_second)}</dd></div>
-                <div><dt>Mean time to first token</dt><dd>{formatSeconds(current.mean_time_to_first_answer_token_seconds)}</dd></div>
+                <div><dt>Reference cost / task</dt><dd>{matched ? formatUsd(current.reference_cost_per_task) : '—'}</dd></div>
+                <div><dt>Mean output tok/s</dt><dd>{matched ? formatTokensPerSecond(current.mean_output_tokens_per_second) : '—'}</dd></div>
+                <div><dt>Mean time to first token</dt><dd>{matched ? formatSeconds(current.mean_time_to_first_answer_token_seconds) : '—'}</dd></div>
               </dl>
             </div>
           </div>
-          <div className="eval-charts">
-            <ComparisonChart
-              title="Cost versus leaderboard"
-              userLabel="Your cost"
-              userValue={current.cost_usd}
-              userDisplay={formatUsd(current.cost_usd)}
-              referenceLabel="Reference cost / task"
-              referenceValue={current.reference_cost_per_task}
-              referenceDisplay={formatUsd(current.reference_cost_per_task)}
-            />
-            <ComparisonChart
-              title="First-answer time versus leaderboard"
-              userLabel="Your first answer"
-              userValue={current.first_answer_ms == null ? null : current.first_answer_ms / 1000}
-              userDisplay={formatMs(current.first_answer_ms)}
-              referenceLabel="Mean time to first token"
-              referenceValue={current.mean_time_to_first_answer_token_seconds}
-              referenceDisplay={formatSeconds(current.mean_time_to_first_answer_token_seconds)}
-            />
+          <div className="eval-metrics eval-tokens" aria-label="Token usage">
+            <div>
+              <h4>Tokens</h4>
+              <dl>
+                <div><dt>Input tokens</dt><dd>{formatCount(current.input_tokens)}</dd></div>
+                <div><dt>Output tokens</dt><dd>{formatCount(current.output_tokens)}</dd></div>
+                <div><dt>Cache-read tokens</dt><dd>{formatCount(current.cache_read_tokens)}</dd></div>
+                <div><dt>Context tokens</dt><dd>{formatCount(current.context_tokens)}</dd></div>
+                <div><dt>Context window</dt><dd>{formatCount(current.context_window)}</dd></div>
+              </dl>
+            </div>
           </div>
+          {matched ? (
+            <div className="eval-charts">
+              <ComparisonChart
+                title="Cost versus leaderboard"
+                userLabel="Your cost"
+                userValue={current.cost_usd}
+                userDisplay={formatUsd(current.cost_usd)}
+                referenceLabel="Reference cost / task"
+                referenceValue={current.reference_cost_per_task}
+                referenceDisplay={formatUsd(current.reference_cost_per_task)}
+              />
+              <ComparisonChart
+                title="First-answer time versus leaderboard"
+                userLabel="Your first answer"
+                userValue={current.first_answer_ms == null ? null : current.first_answer_ms / 1000}
+                userDisplay={formatMs(current.first_answer_ms)}
+                referenceLabel="Mean time to first token"
+                referenceValue={current.mean_time_to_first_answer_token_seconds}
+                referenceDisplay={formatSeconds(current.mean_time_to_first_answer_token_seconds)}
+              />
+            </div>
+          ) : (
+            <p className="eval-unmatched" role="status">Unmatched — no leaderboard reference for this transaction.</p>
+          )}
+          <RelatedProductionEvidence
+            transaction={current}
+            catalog={catalog}
+            loading={evidenceLoading}
+            unavailable={catalogUnavailable}
+            onRetry={() => setCatalogReload(value => value + 1)}
+          />
           <div className="eval-table-wrap">
             <table className="eval-table">
               <caption>Evaluation transactions</caption>
@@ -189,12 +388,13 @@ export function EvaluationMonitor() {
                   <th scope="col">Provider</th>
                   <th scope="col">Model</th>
                   <th scope="col">Task</th>
+                  <th scope="col">Match</th>
                   <th scope="col">Cost</th>
-                  <th scope="col">First answer</th>
+                  <th scope="col">Latency</th>
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((item) => (
+                {visible.map((item) => (
                   <tr
                     key={item.id}
                     aria-selected={String(item.id) === String(current.id)}
@@ -212,6 +412,7 @@ export function EvaluationMonitor() {
                     <td>{item.provider}</td>
                     <td>{item.model}</td>
                     <td>{item.task_id || item.matched_slug || '—'}</td>
+                    <td>{transactionIsMatched(item) ? 'Matched' : 'Unmatched'}</td>
                     <td>{formatUsd(item.cost_usd)}</td>
                     <td>{formatMs(item.first_answer_ms)}</td>
                   </tr>

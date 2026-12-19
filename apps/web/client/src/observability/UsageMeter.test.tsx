@@ -33,3 +33,15 @@ it('shows usage totals and conversation detail', async () => {
   expect(screen.getByText('18,420')).toBeTruthy();
   expect(screen.getByText('Rate limited')).toBeTruthy();
 });
+
+it('selects the conversation named by the Observability query', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () =>
+    new Response(JSON.stringify({ source: 'demo', conversations: DEMO_USAGE }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  ));
+  window.history.replaceState(null, '', '/observability?view=usage&conversation=conv-inc-9');
+  render(<UsageMeter />);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Latency regression triage' })).toBeTruthy());
+});

@@ -19,6 +19,11 @@ const sample = {
       reference_cost_per_task: null,
       prompt: 'p',
       response: 'r',
+      input_tokens: 12,
+      output_tokens: 4,
+      cache_read_tokens: 2,
+      context_tokens: 16,
+      context_window: null,
     },
   ],
 };

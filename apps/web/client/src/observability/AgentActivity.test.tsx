@@ -1,11 +1,20 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import type { EvaluationTransaction } from './evaluationTransactionsApi';
 import { AgentActivity } from './AgentActivity';
 
-const {list, details, runtime} = vi.hoisted(() => ({list: vi.fn(), details: vi.fn(), runtime:vi.fn()}));
+const {list, details, runtime, evalState} = vi.hoisted(() => ({
+  list: vi.fn(),
+  details: vi.fn(),
+  runtime: vi.fn(),
+  evalState: { transactions: [] as EvaluationTransaction[] },
+}));
 vi.mock('./agentActivityApi', () => ({useListAgentRunsQuery:list, useGetAgentStepsQuery:details}));
 vi.mock('./runtimeTimeline', () => ({useRuntimeTimeline:runtime}));
-afterEach(() => {cleanup(); vi.resetAllMocks();});
+vi.mock('./useEvaluationTransactions', () => ({
+  useEvaluationTransactions: () => evalState.transactions,
+}));
+afterEach(() => {cleanup(); vi.resetAllMocks(); evalState.transactions = [];});
 
 const at = '2026-01-02T03:04:05Z';
 const security = {id:'security', name:'Security Agent', runs:[{id:'security-job-12', agentId:'security', timestamp:at, status:'succeeded'}]};
@@ -101,6 +110,44 @@ it('distinguishes live collection, failed snapshot reads, and unsupported resour
   details.mockReturnValue({currentData:{steps:[], goldenSignals:{...snapshot, resource_status:'unsupported'}}});
   rerender(<AgentActivity {...props} />);
   expect(signals.getByText(/Unsupported resource/)).toBeTruthy();
+});
+
+const unmatchedEval = {
+  id: 3,
+  created_ms: 1,
+  task_id: 'unrelated-task',
+  role: 'infra',
+  provider: 'cursor',
+  model: 'default',
+  time_ms: 10,
+  first_answer_ms: 5,
+  cost_usd: null,
+  matched_slug: null,
+  matched_name: null,
+  mean_time_to_first_answer_token_seconds: null,
+  mean_output_tokens_per_second: null,
+  reference_cost_per_task: null,
+  prompt: 'p',
+  response: 'r',
+};
+
+it('opens a reverse eval link from a matching execution and hides it when unmatched', () => {
+  list.mockReturnValue({currentData:{agents:[security]}});
+  details.mockReturnValue({currentData:{steps:[]}});
+  runtime.mockReturnValue({events:[]});
+  evalState.transactions = [{...unmatchedEval, task_id:'security-job-12'}];
+  const openEval = vi.fn();
+  const {rerender} = render(<AgentActivity selected={selection} select={vi.fn()} openWorkflow={vi.fn()} openEval={openEval} />);
+
+  const history = screen.getByRole('table', {name:'Execution history'});
+  expect(within(history).getByRole('button', {name:'Open eval transaction'})).toBeTruthy();
+  fireEvent.click(within(history).getByRole('button', {name:'Open eval transaction'}));
+  expect(openEval).toHaveBeenCalledWith('security-job-12');
+
+  evalState.transactions = [unmatchedEval];
+  rerender(<AgentActivity selected={selection} select={vi.fn()} openWorkflow={vi.fn()} openEval={openEval} />);
+  expect(screen.queryByRole('button', {name:'Open eval transaction'})).toBeNull();
+  expect(within(screen.getByRole('table', {name:'Execution history'})).getAllByText('—').length).toBeGreaterThan(0);
 });
 
 it('requests no traces when the account has no monitored agents or the list fails', () => {
