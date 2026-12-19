@@ -19,6 +19,10 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 
 Live staging previously left `product-tester` at `local_running` / `current_step=hub` while awaiting a hub dispatch that the public hub does not expose (health JSON only). `project-manager` sealed quickly because it never entered that wait. This service **never** awaits hub dispatch: required inputs fail fast with `400`; valid runs seal as `sealed` with `execution=staging-local`. Redeploy this image to clear the hang on Cloud Run.
 
+### QA 16s long-sync boundary (run-5facbb46 / run-5d873dca / DEF-QA-16S-01)
+
+QA long-sync gate uses `CLIENT_LONG_SYNC_BOUNDARY_MS` (16s), with a stricter `CLIENT_SYNC_BOUNDARY_MS` (14s) and observed client TimeoutError (~15s). Open-runtime enforces `AGENT_RUN_BUDGET_MS` (5s) via `withAgentRunBudget` so product-tester cannot hang into those windows. Lab spot-check: `qa16sBoundarySpotCheck.test.mjs`.
+
 Do **not** re-enable staging login from this service. Production auth is unchanged. Do **not** treat this PR as a production release.
 
 ## Deploy note (infra)
