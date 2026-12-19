@@ -19,6 +19,10 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 
 Live staging previously left `product-tester` at `local_running` / `current_step=hub` while awaiting a hub dispatch that the public hub does not expose (health JSON only). `project-manager` sealed quickly because it never entered that wait. This service **never** awaits hub dispatch: required inputs fail fast with `400`; valid runs seal as `sealed` with `execution=staging-local`. Redeploy this image to clear the hang on Cloud Run.
 
+### Seal timing spot-check (14s sync boundary) — run-0aaf2b34 / run-3357560a
+
+QA treats `CLIENT_SYNC_BOUNDARY_MS` (14s) as the sync seal ceiling for `POST /api/runs`. Open-runtime enforces a tighter `AGENT_RUN_BUDGET_MS` (5s) via `withAgentRunBudget` so a regressing hub wait cannot hang until client TimeoutError (~15s) or upstream 504 (~30s). Lab spot-check: `npm test` includes `sealTimingSpotCheck.test.mjs` (repeated product-tester seals, project-manager control, missing-scope fail-fast).
+
 Do **not** re-enable staging login from this service. Production auth is unchanged. Do **not** treat this PR as a production release.
 
 ## Deploy note (infra)
