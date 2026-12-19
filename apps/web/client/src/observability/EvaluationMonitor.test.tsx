@@ -61,6 +61,8 @@ const SAMPLE = {
   ],
 };
 
+const EMPTY_CATALOG = { runs: [], agents: [], traffic: [], usage: [], failedSources: [] };
+
 const STAGING = {
   id: 1,
   created_ms: Date.parse('2026-12-19T00:00:00.000Z'),
@@ -94,7 +96,7 @@ afterEach(() => {
 
 it('loads evaluation transactions and shows comparison details', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue(SAMPLE.transactions);
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue(EMPTY_CATALOG);
 
   render(<EvaluationMonitor />);
 
@@ -117,7 +119,7 @@ it('loads evaluation transactions and shows comparison details', async () => {
 
 it('surfaces a load failure without dropping the monitor shell', async () => {
   vi.mocked(fetchEvaluationTransactions).mockRejectedValue(new Error('Could not load transactions'));
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue(EMPTY_CATALOG);
   render(<EvaluationMonitor />);
   await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Could not load transactions'));
   expect(screen.getByRole('heading', { name: 'Evaluation transactions' })).toBeTruthy();
@@ -125,7 +127,7 @@ it('surfaces a load failure without dropping the monitor shell', async () => {
 
 it('renders unmatched staging transactions with tokens, missing cost, and Not linked evidence', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue([STAGING]);
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue(EMPTY_CATALOG);
   render(<EvaluationMonitor />);
 
   await waitFor(() => expect(screen.getByRole('heading', { name: 'cursor · default' })).toBeTruthy());
@@ -156,6 +158,7 @@ it('opens matching production evidence from a selected transaction', async () =>
     }],
     traffic: [],
     usage: [],
+    failedSources: [],
   });
   render(<EvaluationMonitor />);
 
@@ -167,7 +170,7 @@ it('opens matching production evidence from a selected transaction', async () =>
 
 it('filters evaluation transactions by provider, model, role, task, and match state', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue(SAMPLE.transactions);
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue(EMPTY_CATALOG);
   render(<EvaluationMonitor />);
   await waitFor(() => expect(screen.getByRole('table', { name: 'Evaluation transactions' })).toBeTruthy());
 
@@ -182,9 +185,47 @@ it('filters evaluation transactions by provider, model, role, task, and match st
   expect(within(screen.getByRole('table', { name: 'Evaluation transactions' })).queryByText('anthropic')).toBeNull();
 });
 
+it('shows unavailable evidence and retries after a failed catalog lookup', async () => {
+  vi.mocked(fetchEvaluationTransactions).mockResolvedValue([STAGING]);
+  vi.mocked(loadProductionCatalog)
+    .mockResolvedValueOnce({
+      runs: [],
+      agents: [],
+      traffic: [],
+      usage: [],
+      failedSources: ['runs', 'agents', 'traffic', 'usage'],
+    })
+    .mockResolvedValueOnce(EMPTY_CATALOG);
+
+  render(<EvaluationMonitor />);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'cursor · default' })).toBeTruthy());
+
+  const evidence = screen.getByLabelText('Related production evidence');
+  await waitFor(() => expect(evidence.textContent).toContain('Production evidence unavailable'));
+  expect(evidence.textContent).not.toContain('Not linked');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(evidence.textContent).toContain('Not linked'));
+  expect(evidence.textContent).toContain('run-977d7ffc-infra-inventory-01');
+  expect(evidence.textContent).not.toContain('Production evidence unavailable');
+  expect(loadProductionCatalog).toHaveBeenCalledTimes(2);
+});
+
+it('treats a rejected catalog load as unavailable rather than Not linked', async () => {
+  vi.mocked(fetchEvaluationTransactions).mockResolvedValue([STAGING]);
+  vi.mocked(loadProductionCatalog).mockRejectedValue(new Error('unavailable'));
+
+  render(<EvaluationMonitor />);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'cursor · default' })).toBeTruthy());
+  await waitFor(() => expect(screen.getByLabelText('Related production evidence').textContent)
+    .toContain('Production evidence unavailable'));
+  expect(screen.getByLabelText('Related production evidence').textContent).not.toContain('Not linked');
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+});
+
 it('selects the transaction named by the Observability task query', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue([SAMPLE.transactions[0], STAGING]);
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue(EMPTY_CATALOG);
   window.history.replaceState(null, '', '/observability?view=eval-monitor&task=run-977d7ffc-infra-inventory-01');
   render(<EvaluationMonitor />);
   await waitFor(() => expect(screen.getByRole('heading', { name: 'cursor · default' })).toBeTruthy());

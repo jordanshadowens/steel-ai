@@ -6,6 +6,8 @@ import {
   type EvaluationTransaction,
 } from './evaluationTransactionsApi';
 import {
+  catalogLookupUnavailable,
+  EMPTY_PRODUCTION_CATALOG,
   loadProductionCatalog,
   matchProductionEvidence,
   type ProductionCatalog,
@@ -98,17 +100,32 @@ function RelatedProductionEvidence({
   transaction,
   catalog,
   loading,
+  unavailable,
+  onRetry,
 }: {
   transaction: EvaluationTransaction;
   catalog: ProductionCatalog;
   loading: boolean;
+  unavailable: boolean;
+  onRetry: () => void;
 }) {
   const links = matchProductionEvidence(transaction, catalog);
+  // Not linked is reserved for a successful lookup with no recorded ID match.
+  const lookupIncomplete = unavailable && !links.length;
   return (
     <section className="eval-evidence" aria-label="Related production evidence">
       <h4>Related production evidence</h4>
       {loading && <p role="status">Looking up production evidence…</p>}
-      {!loading && !links.length && (
+      {!loading && unavailable && (
+        <p role="status">
+          Production evidence unavailable
+          {' '}
+          <button type="button" className="run-link" onClick={onRetry}>
+            Retry
+          </button>
+        </p>
+      )}
+      {!loading && !lookupIncomplete && !links.length && (
         <p>
           Not linked
           {transaction.task_id ? <> · <code>{transaction.task_id}</code></> : null}
@@ -147,8 +164,10 @@ export function EvaluationMonitor() {
   const [role, setRole] = useState('');
   const [task, setTask] = useState('');
   const [match, setMatch] = useState('');
-  const [catalog, setCatalog] = useState<ProductionCatalog>({ runs: [], agents: [], traffic: [], usage: [] });
+  const [catalog, setCatalog] = useState<ProductionCatalog>(EMPTY_PRODUCTION_CATALOG);
   const [evidenceLoading, setEvidenceLoading] = useState(true);
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const [catalogReload, setCatalogReload] = useState(0);
   const [search, setSearch] = useState(routeSearch);
 
   useEffect(() => {
@@ -194,7 +213,18 @@ export function EvaluationMonitor() {
     setEvidenceLoading(true);
     void loadProductionCatalog()
       .then(next => {
-        if (!cancelled) setCatalog(next);
+        if (cancelled) return;
+        setCatalog(next);
+        setCatalogUnavailable(catalogLookupUnavailable(next));
+      })
+      .catch(() => {
+        // A rejected catalog load is unavailable evidence, not an unmatched join.
+        if (cancelled) return;
+        setCatalog({
+          ...EMPTY_PRODUCTION_CATALOG,
+          failedSources: ['runs', 'agents', 'traffic', 'usage'],
+        });
+        setCatalogUnavailable(true);
       })
       .finally(() => {
         if (!cancelled) setEvidenceLoading(false);
@@ -202,7 +232,7 @@ export function EvaluationMonitor() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [catalogReload]);
 
   const urlTask = search.get('task') ?? '';
   const urlTxn = search.get('txn') ?? '';
@@ -335,7 +365,13 @@ export function EvaluationMonitor() {
           ) : (
             <p className="eval-unmatched" role="status">Unmatched — no leaderboard reference for this transaction.</p>
           )}
-          <RelatedProductionEvidence transaction={current} catalog={catalog} loading={evidenceLoading} />
+          <RelatedProductionEvidence
+            transaction={current}
+            catalog={catalog}
+            loading={evidenceLoading}
+            unavailable={catalogUnavailable}
+            onRetry={() => setCatalogReload(value => value + 1)}
+          />
           <div className="eval-table-wrap">
             <table className="eval-table">
               <caption>Evaluation transactions</caption>

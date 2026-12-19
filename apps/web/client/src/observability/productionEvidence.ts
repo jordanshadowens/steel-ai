@@ -9,12 +9,20 @@ import {
 import type { TrafficExchange } from './obsTrafficDemo';
 import type { UsageConversation } from './obsUsageDemo';
 
+/** Production list endpoints joined to evaluation transactions. */
+export type ProductionSource = 'runs' | 'agents' | 'traffic' | 'usage';
+
 /** Existing production records that can be joined to an evaluation task_id. */
 export type ProductionCatalog = {
   runs: RunRow[];
   agents: MonitoredAgent[];
   traffic: TrafficExchange[];
   usage: UsageConversation[];
+  /**
+   * Sources that failed, rejected, or returned non-JSON.
+   * Empty lists from a failed source are not a true unmatched join.
+   */
+  failedSources: ProductionSource[];
 };
 
 export type EvidenceLink = {
@@ -32,7 +40,18 @@ export type FindHit =
   | { view: 'traffic'; query: URLSearchParams; label: string }
   | { view: 'usage'; query: URLSearchParams; label: string };
 
-const EMPTY_CATALOG: ProductionCatalog = { runs: [], agents: [], traffic: [], usage: [] };
+export const EMPTY_PRODUCTION_CATALOG: ProductionCatalog = {
+  runs: [],
+  agents: [],
+  traffic: [],
+  usage: [],
+  failedSources: [],
+};
+
+/** True when at least one production list could not be read. */
+export function catalogLookupUnavailable(catalog: Pick<ProductionCatalog, 'failedSources'>): boolean {
+  return catalog.failedSources.length > 0;
+}
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -48,32 +67,36 @@ async function readJson(path: string): Promise<unknown> {
   return response.json();
 }
 
-/** Loads existing production lists. Failed sources stay empty; IDs are never invented. */
+function listFromBody<T>(result: PromiseSettledResult<unknown>, key: string): T[] {
+  if (result.status !== 'fulfilled') return [];
+  const body = asRecord(result.value);
+  return Array.isArray(body?.[key]) ? body[key] as T[] : [];
+}
+
+/**
+ * Loads existing production lists. Failed sources stay empty and are recorded
+ * in `failedSources` so callers can distinguish unavailable evidence from a
+ * successful lookup with no matching IDs. IDs are never invented.
+ */
 export async function loadProductionCatalog(): Promise<ProductionCatalog> {
-  const catalog: ProductionCatalog = { ...EMPTY_CATALOG, runs: [], agents: [], traffic: [], usage: [] };
   const [runs, agents, traffic, usage] = await Promise.allSettled([
     readJson('/api/runs'),
     readJson('/api/observability/agent-runs'),
     readJson('/api/observability/traffic'),
     readJson('/api/observability/usage'),
   ]);
-  if (runs.status === 'fulfilled') {
-    const body = asRecord(runs.value);
-    catalog.runs = Array.isArray(body?.runs) ? body.runs as RunRow[] : [];
-  }
-  if (agents.status === 'fulfilled') {
-    const body = asRecord(agents.value);
-    catalog.agents = Array.isArray(body?.agents) ? body.agents as MonitoredAgent[] : [];
-  }
-  if (traffic.status === 'fulfilled') {
-    const body = asRecord(traffic.value);
-    catalog.traffic = Array.isArray(body?.exchanges) ? body.exchanges as TrafficExchange[] : [];
-  }
-  if (usage.status === 'fulfilled') {
-    const body = asRecord(usage.value);
-    catalog.usage = Array.isArray(body?.conversations) ? body.conversations as UsageConversation[] : [];
-  }
-  return catalog;
+  const failedSources: ProductionSource[] = [];
+  if (runs.status === 'rejected') failedSources.push('runs');
+  if (agents.status === 'rejected') failedSources.push('agents');
+  if (traffic.status === 'rejected') failedSources.push('traffic');
+  if (usage.status === 'rejected') failedSources.push('usage');
+  return {
+    runs: listFromBody<RunRow>(runs, 'runs'),
+    agents: listFromBody<MonitoredAgent>(agents, 'agents'),
+    traffic: listFromBody<TrafficExchange>(traffic, 'exchanges'),
+    usage: listFromBody<UsageConversation>(usage, 'conversations'),
+    failedSources,
+  };
 }
 
 function equalsAny(value: unknown, ids: string[]): boolean {

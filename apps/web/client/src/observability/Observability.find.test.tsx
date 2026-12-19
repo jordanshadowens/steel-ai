@@ -85,7 +85,7 @@ afterEach(() => {
 
 it('finds a known staging task_id and opens Eval monitor with that transaction selected', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue([stagingTransaction]);
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [], failedSources: [] });
   render(<Observability />);
 
   fireEvent.change(screen.getByLabelText('Find a run, execution, or task'), {
@@ -99,9 +99,28 @@ it('finds a known staging task_id and opens Eval monitor with that transaction s
   expect(window.location.search).toContain('task=run-977d7ffc-infra-inventory-01');
 });
 
+it('shows reverse eval links on workflow runs when a matching transaction exists', async () => {
+  vi.mocked(fetchEvaluationTransactions).mockResolvedValue([{ ...stagingTransaction, task_id: 'wf-cost-1' }]);
+  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs, agents: [], traffic: [], usage: [], failedSources: [] });
+  window.history.replaceState(null, '', '/observability?view=workflow-runs');
+  render(<Observability />);
+
+  const table = await screen.findByRole('table', { name: 'Workflow history' });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Open eval transaction' })).toBeTruthy());
+  const matched = [...table.querySelectorAll('tr')].find(row => row.textContent?.includes('wf-cost-1'));
+  const unmatched = [...table.querySelectorAll('tr')].find(row => row.textContent?.includes('wf-missing-metrics'));
+  expect(matched?.textContent).toContain('Open eval transaction');
+  expect(unmatched?.textContent).toContain('—');
+  expect(unmatched?.textContent).not.toContain('Open eval transaction');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open eval transaction' }));
+  expect(window.location.search).toContain('view=eval-monitor');
+  expect(window.location.search).toContain('task=wf-cost-1');
+});
+
 it('shows verification, cost, and latency on workflow run rows and leaves missing values blank', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue([]);
-  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs, agents: [], traffic: [], usage: [] });
+  vi.mocked(loadProductionCatalog).mockResolvedValue({ runs, agents: [], traffic: [], usage: [], failedSources: [] });
   window.history.replaceState(null, '', '/observability?view=workflow-runs');
   render(<Observability />);
 
