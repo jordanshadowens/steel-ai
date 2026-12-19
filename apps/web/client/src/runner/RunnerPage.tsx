@@ -2,6 +2,8 @@ import { navigate, routeHref, routeSearch } from '../app/router';
 import { useState } from 'react';
 import type { RunRow } from '../api/contracts';
 import { isLocalRun, isTerminalRun, runStatusLabel } from '../api/runStatus';
+import { describeRunStartFailure } from '../api/runSyncBoundary';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import {
   useCreateRunMutation,
   useGetRunQuery,
@@ -101,16 +103,7 @@ export function RunnerPage() {
       // The live-run query starts itself once runId is set; never refetch
       // here — the subscription does not exist yet (RTK error #38).
     } catch (err) {
-      const message =
-        err && typeof err === 'object' && 'data' in err
-          ? String(
-              (err as { data?: { error?: string } }).data?.error ??
-                'Run failed to start.',
-            )
-          : err instanceof Error
-            ? err.message
-            : 'Run failed to start.';
-      setRunError(message);
+      setRunError(describeRunStartFailure(err));
     }
   };
 
@@ -159,6 +152,12 @@ export function RunnerPage() {
     <div className="page-pad runner">
       <h1>Workflow Runner</h1>
       <p className="page-sub">Start a published workflow or review a previous run.</p>
+      {isLocalWalkthrough() && (
+        <p className="workspace-walkthrough-note" role="status">
+          Staging walkthrough: agent runs should seal locally within about 14 seconds.
+          A long wait on step “hub” means the runtime is stuck — stop and retry after the open-runtime fix is deployed.
+        </p>
+      )}
 
       <div className="runner-workspace">
       <div className="runner-workspace-main">

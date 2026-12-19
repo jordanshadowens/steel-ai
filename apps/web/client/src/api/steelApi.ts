@@ -5,6 +5,7 @@ import {
   sessionIsCurrent,
 } from '../auth/session';
 import { withRequestTracing } from './traceFetch';
+import { CLIENT_SYNC_BOUNDARY_MS } from './runSyncBoundary';
 import type {
   ApprovalRow,
   DependenciesResult,
@@ -244,7 +245,14 @@ export const steelApi = createApi({
         inputs?: Record<string, unknown>;
       }
     >({
-      query: (body) => ({ url: '/runs', method: 'POST', body }),
+      // Fail closed at the QA 14s sync seal boundary instead of hanging to
+      // browser TimeoutError (~15s) or upstream 504 (~30s) on hub waits.
+      query: (body) => ({
+        url: '/runs',
+        method: 'POST',
+        body,
+        timeout: CLIENT_SYNC_BOUNDARY_MS,
+      }),
       invalidatesTags: ['Run', 'Approval'],
     }),
     listApprovals: build.query<

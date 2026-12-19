@@ -2,21 +2,44 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AGENT_RUN_BUDGET_MS,
+  CLIENT_SYNC_BOUNDARY_MS,
+  CLIENT_TIMEOUT_MS,
   HUB_PROBE_BUDGET_MS,
+  SEAL_POLICY,
   completeStagingLocalAgentRun,
   missingRequiredInput,
   probeHubHealth,
   refuseHubDispatch,
+  withAgentRunBudget,
 } from './agentRunExecution.mjs';
 import { AGENT_WORKFLOW_DEFINITIONS } from './agentWorkflows.mjs';
 
 const productTester = AGENT_WORKFLOW_DEFINITIONS.find((row) => row.workflow_id === 'product-tester');
 const projectManager = AGENT_WORKFLOW_DEFINITIONS.find((row) => row.workflow_id === 'project-manager');
 
-test('AGENT_RUN_BUDGET_MS stays under client TimeoutError window', () => {
+test('AGENT_RUN_BUDGET_MS stays under QA 14s sync boundary and client timeout', () => {
   assert.ok(AGENT_RUN_BUDGET_MS <= 5_000);
+  assert.ok(AGENT_RUN_BUDGET_MS < CLIENT_SYNC_BOUNDARY_MS);
+  assert.ok(CLIENT_SYNC_BOUNDARY_MS < CLIENT_TIMEOUT_MS);
   assert.ok(HUB_PROBE_BUDGET_MS < AGENT_RUN_BUDGET_MS);
-  assert.ok(HUB_PROBE_BUDGET_MS < 15_000);
+  assert.equal(SEAL_POLICY, 'sync-staging-local');
+});
+
+test('withAgentRunBudget resolves sync work under budget', async () => {
+  const result = await withAgentRunBudget(() => ({ sealed: true }));
+  assert.equal(result.ok, true);
+  assert.equal(result.value.sealed, true);
+  assert.ok(result.elapsed_ms < AGENT_RUN_BUDGET_MS);
+});
+
+test('withAgentRunBudget fails closed when work exceeds budget', async () => {
+  const result = await withAgentRunBudget(
+    () => new Promise((resolve) => setTimeout(resolve, 80)),
+    20,
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.error, /seal budget/i);
+  assert.ok(result.elapsed_ms < 200);
 });
 
 test('missingRequiredInput detects product-tester scope', () => {
@@ -53,6 +76,9 @@ test('completeStagingLocalAgentRun seals product-tester without hub step', () =>
   assert.notEqual(result.run.current_step, 'hub');
   assert.notEqual(result.run.status, 'local_running');
   assert.equal(result.run.outputs.execution, 'staging-local');
+  assert.equal(result.body.execution, 'staging-local');
+  assert.equal(result.body.seal_policy, SEAL_POLICY);
+  assert.ok(Date.now() - started < CLIENT_SYNC_BOUNDARY_MS);
 });
 
 test('completeStagingLocalAgentRun seals project-manager control path', () => {
