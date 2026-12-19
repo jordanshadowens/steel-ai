@@ -1,0 +1,31 @@
+{
+  "taskId": "run-5125d4db",
+  "task": "QA boundary repro #2 for frontend-agent task run-bd9a3d26",
+  "date": "2026-12-19",
+  "branch": "cursor/qa-boundary-repro-frontend-14s",
+  "upstreamQa": "run-bd9a3d26",
+  "defect": "DEF-QA-BD9A-01 product-tester exceeds 14s sync boundary (hub hang)",
+  "changes": [
+    "createRun timeout = RUN_CREATE_SYNC_BUDGET_MS (14s)",
+    "Runner createRunErrorMessage for TIMEOUT/abort",
+    "RunMonitor hub-stuck alert for local_running/hub"
+  ],
+  "acceptanceCriteria": [
+    "createRun client budget is 14s",
+    "Timeout surfaces operator-facing boundary message",
+    "Hub-stuck runs show alert and stop optimistic Running… copy",
+    "No unrelated redesign"
+  ],
+  "accessibility": {
+    "labVerified": true,
+    "wcagClaim": "Alert/status roles verified in components; not a full AA audit"
+  },
+  "performance": {
+    "lab": "createRun aborts at 14s vs prior ~30s portal 504 wait",
+    "coreWebVitals": "Not measured with RUM"
+  },
+  "knownLimitations": [
+    "Live staging still needs open-runtime DEF-STG-01 redeploy to seal",
+    "Does not fix hub hang server-side; makes boundary visible in Runner"
+  ]
+}

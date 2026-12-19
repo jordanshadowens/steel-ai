@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useGetRunQuery } from '../api/steelApi';
 import { isTerminalRun, runStatusLabel } from '../api/runStatus';
 import { ApprovalsInbox } from './ApprovalsInbox';
+import {
+  HUB_STUCK_MESSAGE,
+  HUB_STUCK_POLL_THRESHOLD,
+  isHubStuckRun,
+} from './runSyncBoundary';
 
 const POLL_CAP = 120;
 
@@ -16,9 +21,10 @@ export function RunMonitor({
 }) {
   const [done, setDone] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  const [hubStuck, setHubStuck] = useState(false);
   const polls = useRef(0);
   const query = useGetRunQuery(runId, {
-    pollingInterval: done || timedOut ? 0 : 2000,
+    pollingInterval: done || timedOut || hubStuck ? 0 : 2000,
     skipPollingIfUnfocused: true,
   });
   const run = query.data?.run;
@@ -27,6 +33,11 @@ export function RunMonitor({
     polls.current += 1;
     if (polls.current > POLL_CAP) {
       setTimedOut(true);
+      return;
+    }
+    // QA boundary: local_running + hub is the product-tester hang signature.
+    if (isHubStuckRun(run) && polls.current >= HUB_STUCK_POLL_THRESHOLD) {
+      setHubStuck(true);
       return;
     }
     if (run && isTerminalRun(run.status) && !done) {
@@ -50,6 +61,24 @@ export function RunMonitor({
   }
   if (!run) {
     return null;
+  }
+  if (hubStuck) {
+    return (
+      <div>
+        <p className="status-line num" role="status">
+          {runStatusLabel(run.status)}
+          {run.current_step ? ' · ' + run.current_step : ''}
+        </p>
+        <p className="status-line status-warn" role="alert">
+          {HUB_STUCK_MESSAGE}
+        </p>
+        <p className="status-line">
+          <button type="button" className="btn" onClick={() => query.refetch()}>
+            Check again
+          </button>
+        </p>
+      </div>
+    );
   }
   if (timedOut) {
     return (
