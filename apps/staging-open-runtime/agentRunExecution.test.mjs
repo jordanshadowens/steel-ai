@@ -2,21 +2,46 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AGENT_RUN_BUDGET_MS,
+  CLIENT_SYNC_BOUNDARY_MS,
+  CLIENT_TIMEOUT_MS,
+  GATEWAY_UPSTREAM_MS,
   HUB_PROBE_BUDGET_MS,
   completeStagingLocalAgentRun,
   missingRequiredInput,
   probeHubHealth,
   refuseHubDispatch,
+  withAgentRunBudget,
 } from './agentRunExecution.mjs';
 import { AGENT_WORKFLOW_DEFINITIONS } from './agentWorkflows.mjs';
 
 const productTester = AGENT_WORKFLOW_DEFINITIONS.find((row) => row.workflow_id === 'product-tester');
 const projectManager = AGENT_WORKFLOW_DEFINITIONS.find((row) => row.workflow_id === 'project-manager');
 
-test('AGENT_RUN_BUDGET_MS stays under client TimeoutError window', () => {
+test('seal budgets stay under 14s sync, 15s client timeout, and 30s gateway companion', () => {
   assert.ok(AGENT_RUN_BUDGET_MS <= 5_000);
   assert.ok(HUB_PROBE_BUDGET_MS < AGENT_RUN_BUDGET_MS);
-  assert.ok(HUB_PROBE_BUDGET_MS < 15_000);
+  assert.ok(AGENT_RUN_BUDGET_MS < CLIENT_SYNC_BOUNDARY_MS);
+  assert.ok(CLIENT_SYNC_BOUNDARY_MS < CLIENT_TIMEOUT_MS);
+  assert.ok(CLIENT_TIMEOUT_MS < GATEWAY_UPSTREAM_MS);
+  assert.equal(GATEWAY_UPSTREAM_MS, 30_000);
+});
+
+test('withAgentRunBudget returns completed value under budget', async () => {
+  const result = await withAgentRunBudget(() => ({ sealed: true }));
+  assert.equal(result.ok, true);
+  assert.equal(result.value.sealed, true);
+  assert.ok(result.elapsed_ms < AGENT_RUN_BUDGET_MS);
+});
+
+test('withAgentRunBudget fails closed when work exceeds budget', async () => {
+  const result = await withAgentRunBudget(
+    () => new Promise((resolve) => setTimeout(resolve, 200)),
+    50,
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.error, /exceeded seal budget/i);
+  assert.ok(result.elapsed_ms >= 50);
+  assert.ok(result.elapsed_ms < CLIENT_SYNC_BOUNDARY_MS);
 });
 
 test('missingRequiredInput detects product-tester scope', () => {
