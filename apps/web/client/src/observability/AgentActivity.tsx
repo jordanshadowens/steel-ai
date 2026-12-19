@@ -3,7 +3,14 @@ import { routeHref } from '../app/router';
 import { checkpointEvent, duration, ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
 import { type AgentRun, type MonitoredAgent, useGetAgentStepsQuery, useListAgentRunsQuery } from './agentActivityApi';
 import { GoldenSignalsSummary } from './GoldenSignalsSummary';
+import {
+  findMatchingTransaction,
+  formatAbsent,
+  recordedCost,
+  recordedLatencyMs,
+} from './productionEvidence';
 import { useRuntimeTimeline } from './runtimeTimeline';
+import { useEvaluationTransactions } from './useEvaluationTransactions';
 
 export type AgentSelection = {agentId: string; runId?: string};
 
@@ -116,9 +123,20 @@ function AgentTimeline({agentId, runId, workflowRunId, live, openWorkflow}: {
   </>;
 }
 
-function AgentExecutions({agent, selected, select, openWorkflow}: {
+function formatUsd(value: number | null): string {
+  return formatAbsent(value, amount =>
+    '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 }));
+}
+
+function formatLatency(value: number | null): string {
+  return formatAbsent(value, amount => amount.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ms');
+}
+
+function AgentExecutions({agent, selected, select, openWorkflow, openEval}: {
   agent: MonitoredAgent; selected: AgentSelection; select: (value: AgentSelection) => void; openWorkflow: (id: string) => void;
+  openEval?: (taskId: string) => void;
 }) {
+  const transactions = useEvaluationTransactions();
   const [filter, setFilter] = useState('');
   const [status, setStatus] = useState('');
   const [pageToken, setPageToken] = useState<string>();
@@ -139,18 +157,30 @@ function AgentExecutions({agent, selected, select, openWorkflow}: {
     </div>
     <div className="run-table-viewport" role="region" aria-label="Execution history" tabIndex={0}>
       <table className="run-table" aria-label="Execution history">
-        <thead><tr>{['Execution ID', 'Trigger', 'Started', 'Finished', 'Duration', 'Status', 'Outcome', 'Summary', 'Version'].map(field =>
+        <thead><tr>{['Execution ID', 'Trigger', 'Started', 'Finished', 'Duration', 'Status', 'Outcome', 'Cost', 'Latency', 'Summary', 'Version', 'Eval'].map(field =>
           <th key={field} scope="col">{field}</th>)}</tr></thead>
-        <tbody>{runs.filter(item => item.id.toLowerCase().includes(filter.trim().toLowerCase()) && (!status || item.status === status)).map(item =>
-          <tr key={item.id} data-selected={item.id === runId}><th scope="row">
+        <tbody>{runs.filter(item => item.id.toLowerCase().includes(filter.trim().toLowerCase()) && (!status || item.status === status)).map(item => {
+          const linked = findMatchingTransaction(transactions, [item.id, item.workflowRunId]);
+          const cost = recordedCost(item as unknown as Record<string, unknown>) ?? linked?.cost_usd ?? null;
+          const latency = recordedLatencyMs(item as unknown as Record<string, unknown>) ?? linked?.first_answer_ms ?? linked?.time_ms ?? null;
+          return <tr key={item.id} data-selected={item.id === runId}><th scope="row">
             <button className="run-row-button" type="button" aria-pressed={item.id === runId}
               onClick={() => select({agentId:agent.id, runId:item.id})}>{item.id}</button></th>
             <td>{item.trigger ?? 'Not recorded'}</td><td><Timestamp value={item.started} /></td><td><Timestamp value={item.finished} /></td>
-            <td>{duration(item.duration)}</td><td>{statusLabel(item.status)}</td><td>{title(item.verification?.status)}</td>
-            <td>{item.summary ?? 'Not recorded'}</td><td>{item.version ?? 'Not recorded'}</td></tr>)}
-        {agent.sourceAvailable === false ? <tr><td colSpan={9}>Log source unavailable.</td></tr>
-          : !runs.length && <tr><td colSpan={9}>No recent executions.</td></tr>}
-        {pageToken && (page.isError || extra?.sourceAvailable === false) && <tr><td colSpan={9}>Could not read the next page.
+            <td>{duration(item.duration)}</td><td>{statusLabel(item.status)}</td>
+            <td>{item.verification?.status ? title(item.verification.status) : '—'}</td>
+            <td>{linked && openEval ? <button type="button" className="run-link" onClick={() => openEval(linked.task_id)}>{formatUsd(cost)}</button>
+              : formatUsd(cost)}</td>
+            <td>{linked && openEval ? <button type="button" className="run-link" onClick={() => openEval(linked.task_id)}>{formatLatency(latency)}</button>
+              : formatLatency(latency)}</td>
+            <td>{item.summary ?? 'Not recorded'}</td><td>{item.version ?? 'Not recorded'}</td>
+            <td>{linked && openEval
+              ? <button type="button" className="run-link" onClick={() => openEval(linked.task_id)}>Open eval transaction</button>
+              : '—'}</td></tr>;
+        })}
+        {agent.sourceAvailable === false ? <tr><td colSpan={12}>Log source unavailable.</td></tr>
+          : !runs.length && <tr><td colSpan={12}>No recent executions.</td></tr>}
+        {pageToken && (page.isError || extra?.sourceAvailable === false) && <tr><td colSpan={12}>Could not read the next page.
           <button className="run-link" type="button" onClick={() => void page.refetch()}>Retry history</button></td></tr>}</tbody>
       </table>
     </div>
@@ -160,12 +190,19 @@ function AgentExecutions({agent, selected, select, openWorkflow}: {
     }}>Load more executions</button>}
     {runId && <AgentTimeline key={runId} agentId={agent.id} runId={runId} workflowRunId={run?.workflowRunId}
       live={!run || ['started','waiting','retrying'].includes(run.status)} openWorkflow={openWorkflow} />}
+    {runId && (() => {
+      const linked = findMatchingTransaction(transactions, [runId, run?.workflowRunId]);
+      return linked && openEval
+        ? <button type="button" className="run-link" onClick={() => openEval(linked.task_id)}>Open eval transaction</button>
+        : null;
+    })()}
   </section>;
 }
 
-export function AgentActivity({selected, executions, select, openWorkflow}: {
+export function AgentActivity({selected, executions, select, openWorkflow, openEval}: {
   selected?: AgentSelection; executions?: boolean;
   select: (selection: AgentSelection) => void; openWorkflow: (id: string) => void;
+  openEval?: (taskId: string) => void;
 }) {
   const {currentData, isFetching, isError, refetch} = useListAgentRunsQuery(undefined, {pollingInterval: 30000});
   const agents = currentData?.agents ?? [];
@@ -179,7 +216,7 @@ export function AgentActivity({selected, executions, select, openWorkflow}: {
         const next = agents.find(item => item.id === event.target.value);
         if (next) select({agentId:next.id, runId:next.runs[0]?.id});
       }}>{agents.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
-      <AgentExecutions key={agent.id} agent={agent} selected={selection} select={select} openWorkflow={openWorkflow} />
+      <AgentExecutions key={agent.id} agent={agent} selected={selection} select={select} openWorkflow={openWorkflow} openEval={openEval} />
     </>
       : <>
         <h2>Agents</h2>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { routeSearch } from '../app/router';
 import { authenticatedFetch } from '../auth/session';
 import {
   DEMO_USAGE,
@@ -71,7 +72,10 @@ export function UsageMeter() {
     .filter(row => !model || row.model === model)
     .sort((a, b) => Date.parse(b.lastTime) - Date.parse(a.lastTime)), [rows, model]);
   const totals = usageTotals(visible);
-  const selected = visible.find(row => row.id === selectedId) ?? visible[0];
+  const requested = routeSearch().get('conversation');
+  const selected = rows.find(row => row.id === (selectedId ?? requested))
+    ?? visible.find(row => row.id === selectedId)
+    ?? visible[0];
   const models = [...new Set(rows.map(row => row.model))].sort();
   const windowCap = Math.max(totals.inputTokens + totals.outputTokens, 1);
   const fill = Math.min(100, Math.round(((totals.inputTokens + totals.outputTokens) / (windowCap * 1.15)) * 100));

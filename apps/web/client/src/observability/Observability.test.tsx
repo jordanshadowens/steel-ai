@@ -61,6 +61,7 @@ it('keeps production activity views available beside the eval monitor', () => {
   expect(screen.getByRole('button', { name: 'Evaluations' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Eval monitor' })).toBeTruthy();
 
+  expect(screen.getByRole('search', { name: 'Find production or evaluation activity' })).toBeTruthy();
   expect(screen.getByText('Audit trail panel')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: 'Eval monitor' }));
