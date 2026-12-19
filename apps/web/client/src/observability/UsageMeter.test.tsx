@@ -5,6 +5,8 @@ import { DEMO_USAGE } from './obsUsageDemo';
 import { UsageMeter } from './UsageMeter';
 
 beforeEach(() => {
+  // UsageMeter loads via authenticatedFetch; without a local session the stubbed
+  // fetch never runs and the list stays empty ("No usage recorded").
   configureRuntime({ mode: 'local' });
 });
 
