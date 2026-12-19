@@ -1,7 +1,13 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { completeStagingLocalAgentRun } from './agentRunExecution.mjs';
+import {
+  AGENT_RUN_BUDGET_MS,
+  CLIENT_SEAL_BOUNDARY_MS,
+  SEAL_POLICY,
+  completeStagingLocalAgentRun,
+  withAgentRunBudget,
+} from './agentRunExecution.mjs';
 import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
 
 const port = Number(process.env.PORT || 8080);
@@ -417,15 +423,30 @@ async function handleRuns(req, res, path) {
     const inputs = body.inputs && typeof body.inputs === 'object' && !Array.isArray(body.inputs)
       ? body.inputs
       : {};
-    // Seals staging-local immediately. Never awaits hub (product-tester hang DEF-STG-01).
-    const completed = completeStagingLocalAgentRun({
+    // Seals staging-local immediately under AGENT_RUN_BUDGET_MS.
+    // Never awaits hub (product-tester hang DEF-STG-01); budget race blocks regressions.
+    // Spot-check (run-c55fb6cd): sealed under CLIENT_SEAL_BOUNDARY_MS (14s).
+    const budgeted = await withAgentRunBudget(() => completeStagingLocalAgentRun({
       workflowId,
       version: row.version,
       definition: row.definition,
       inputs,
-    });
+    }));
+    if (!budgeted.ok) {
+      send(res, 504, {
+        error: budgeted.error,
+        elapsed_ms: budgeted.elapsed_ms,
+        execution: 'staging-local',
+        seal_policy: SEAL_POLICY,
+      });
+      return true;
+    }
+    const completed = budgeted.value;
     if (completed.run) runsById.set(completed.run.run_id, completed.run);
-    send(res, completed.httpStatus, completed.body);
+    const responseBody = completed.body && typeof completed.body === 'object'
+      ? { ...completed.body, seal_elapsed_ms: budgeted.elapsed_ms }
+      : completed.body;
+    send(res, completed.httpStatus, responseBody);
     return true;
   }
 
@@ -462,7 +483,16 @@ export function createOpenRuntimeServer() {
         });
       }
       if (req.method === 'GET' && (path === '/api/health' || path === '/health')) {
-        return send(res, 200, { ok: true, mode: 'local', service: 'steel-staging-open-runtime' });
+        // seal_policy + budgets let deploy spot-checks confirm sync seal (under 14s) is live.
+        return send(res, 200, {
+          ok: true,
+          mode: 'local',
+          service: 'steel-staging-open-runtime',
+          seal_policy: SEAL_POLICY,
+          client_seal_boundary_ms: CLIENT_SEAL_BOUNDARY_MS,
+          client_sync_boundary_ms: CLIENT_SEAL_BOUNDARY_MS,
+          agent_run_budget_ms: AGENT_RUN_BUDGET_MS,
+        });
       }
       if (req.method === 'GET' && path === '/api/skills') {
         return send(res, 200, { skills: [] });
@@ -474,9 +504,6 @@ export function createOpenRuntimeServer() {
       if (req.method === 'GET' && path === '/api/approvals') {
         return send(res, 200, { approvals: [] });
       }
-      // Demo rows for this open-runtime service only. Portal unprefixed
-      // GET /api/agent/v1/transactions is DEF-07 (steel-web + steel-ai-core) and
-      // must 401 without a workspace session — do not point the portal eval path here.
       if (req.method === 'GET' && path === '/api/agent/v1/transactions') {
         return send(res, 200, {
           transactions: [

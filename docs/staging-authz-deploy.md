@@ -155,3 +155,8 @@ Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** 
 **Residual portal gate:** steel-web may still 401 connections/billing/observability/keys before proxy. Creator client `mode=local` walkthrough stubs keep those surfaces usable until portal allows local through. When `/api/workflows` returns 401/404 under `mode=local`, the client injects the seven seeded library rows so Creator/Runner still list them; execution still requires open-runtime `POST /api/runs`. Production (`api.steelai.dev`) account login remains required.
 
 **Cloud Run agent hub (reference/health only, no secrets):** `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` — keep staging login off. Public surface is health JSON; staging-local workflows do not dispatch there.
+
+
+## QA boundary seal check (run-fd415b75)
+
+Lab acceptance: health `seal_policy=sync-staging-local`, workflow defs `execution=staging-local`, and all seven agents `status=sealed` + `execution=staging-local` under 14s. Use `apps/staging-open-runtime/qaBoundarySealCheck.mjs`. Live staging without the deploy marker (DEF-9C66-01) remains a release FAIL until Cloud Run is redeployed.
