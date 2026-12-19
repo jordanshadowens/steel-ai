@@ -1,0 +1,32 @@
+{
+  "taskId": "run-3c5257ba",
+  "task": "run-c2bef23c infra self-check seal timing",
+  "date": "2026-12-19",
+  "branch": "cursor/infra-selfcheck-seal-timing-frontend",
+  "upstream": "run-c2bef23c",
+  "boundaryMs": 14000,
+  "changes": [
+    "CLIENT_SYNC_BOUNDARY_MS = 14000 on createRun",
+    "describeRunStartFailure maps TIMEOUT/abort/504",
+    "RunMonitor hub-wait + past-14s warnings",
+    "Operator copy references infra seal-timing self-check"
+  ],
+  "acceptanceCriteria": [
+    "createRun client budget is 14s (infra seal-timing ceiling)",
+    "Timeout surfaces operator-facing message naming infra self-check",
+    "Hub-wait and past-boundary states are visible; Running… suppressed on hub wait",
+    "No unrelated redesign"
+  ],
+  "accessibility": {
+    "labVerified": true,
+    "wcagClaim": "Alert/status roles present; not a full AA audit"
+  },
+  "performance": {
+    "lab": "createRun aborts at 14s",
+    "coreWebVitals": "Not measured with RUM"
+  },
+  "knownLimitations": [
+    "Does not redeploy open-runtime; infra self-check must still pass on the server",
+    "Browser TimeoutError (~15s) may fire near the 14s abort; both map to the same message"
+  ]
+}
