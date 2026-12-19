@@ -11,14 +11,58 @@
 import { randomUUID } from 'node:crypto';
 import { AGENT_HUB_URL, stagingLocalRunSummary } from './agentWorkflows.mjs';
 
+/**
+ * QA boundary seal acceptance ceiling (ms). QA boundary seal check
+ * (run-fd415b75 / coding task run-ae6d0612) requires sealed staging-local under this.
+ */
+export const CLIENT_SYNC_BOUNDARY_MS = 14_000;
+
+/** Alias used by qaBoundarySealCheck health marker naming. */
+export const CLIENT_SEAL_BOUNDARY_MS = CLIENT_SYNC_BOUNDARY_MS;
+
+/** Observed browser TimeoutError window in live staging repros (ms). */
+export const CLIENT_TIMEOUT_MS = 15_000;
+
 /** Wall-clock budget for a single POST /api/runs completion (ms). */
 export const AGENT_RUN_BUDGET_MS = 5_000;
 
 /**
  * Optional hub HTTP budget if a future path probes health only.
- * Must stay far below typical client TimeoutError (~15s) and hang windows (~57–110s).
+ * Must stay far below CLIENT_SYNC_BOUNDARY_MS and CLIENT_TIMEOUT_MS.
  */
 export const HUB_PROBE_BUDGET_MS = 3_000;
+
+/** Deploy/health marker: sync seal, never local_running/hub. */
+export const SEAL_POLICY = 'sync-staging-local';
+
+/**
+ * Race completion against AGENT_RUN_BUDGET_MS so a future async hub wait
+ * cannot hang past the QA 14s boundary seal check.
+ *
+ * @template T
+ * @param {() => (T | Promise<T>)} work
+ * @param {number} [budgetMs]
+ */
+export async function withAgentRunBudget(work, budgetMs = AGENT_RUN_BUDGET_MS) {
+  const started = Date.now();
+  let timer;
+  try {
+    const value = await Promise.race([
+      Promise.resolve().then(work),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Agent run exceeded seal budget of ${budgetMs}ms`));
+        }, budgetMs);
+      }),
+    ]);
+    return { ok: true, value, elapsed_ms: Date.now() - started };
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : 'Agent run budget exceeded';
+    return { ok: false, elapsed_ms: Date.now() - started, error: message };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /**
  * @param {object | undefined} definition
@@ -178,6 +222,8 @@ export function completeStagingLocalAgentRun({
       outputs,
       error: null,
       visited: ['collect', 'plan', 'finish'],
+      execution: 'staging-local',
+      seal_policy: SEAL_POLICY,
       run,
     },
     run,
