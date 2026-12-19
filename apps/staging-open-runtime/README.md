@@ -15,6 +15,10 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 | Billing | `/api/billing/checkout|portal|onboarding` return a staging stub notice (no Stripe charge). Production still requires sign-in. |
 | Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` seals locally (`status=sealed`, `execution=staging-local`) under **14s** (spot-check acceptance; typically <2s). `GET /api/health` reports `seal_policy=sync-staging-local`. Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
 
+### QA boundary seal check (run-5955d9fb / run-efc07d24)
+
+Acceptance is `http200 + status=sealed + execution=staging-local + elapsed<14s` (not hub/local_running). Missing `execution` on a sealed body is a FAIL — matching live staging where project-manager sealed without staging-local markers. The seven-agent matrix helper `evaluateQaBoundarySealMatrix` / `QA_BOUNDARY_AGENT_INPUTS` covers all seeded roles.
+
 ### QA boundary seal check (run-5955d9fb)
 
 `qaBoundarySealCheck.mjs` encodes the QA acceptance matrix: health must advertise `seal_policy=sync-staging-local`, workflow defs must be `execution=staging-local` (no hub-routing copy), and `POST /api/runs` must return terminal `sealed` under 14s — elapsed alone is insufficient (staging previously returned `failed`/`hub` + `Rate exceeded` inside 14s). Run `npm test` or `npm run test:qa-boundary` in this package.

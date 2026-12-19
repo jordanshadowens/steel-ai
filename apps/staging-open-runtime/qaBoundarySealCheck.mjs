@@ -1,16 +1,19 @@
 /**
- * QA boundary seal check (run-5955d9fb / DEF-STG-01 follow-up).
+ * QA boundary seal check (run-5955d9fb / run-efc07d24 / DEF-STG-01 follow-up).
  *
  * Formalizes the boundary-value analysis QA runs against staging-open-runtime:
- * - Acceptance: sealed under CLIENT_SEAL_BOUNDARY_MS (14s)
+ * - Acceptance: http200 + status=sealed + execution=staging-local + elapsed<14s
+ *   + not hub/local_running (and seal_policy=sync-staging-local on deployed image)
  * - Adjacent-below: also under ADJACENT_BELOW_BOUNDARY_MS (13s) in lab
  * - Adjacent-above: CLIENT_TIMEOUT_ERROR_MS (~15s) must never be the success window
+ * - Observe window: CLIENT_OBSERVE_MS (16s) used by QA repros — still a FAIL if not sealed
  *
  * Live staging defects this check encodes:
  * - missing health seal_policy (undeployed revision)
  * - workflow defs still advertising hub routing
+ * - sealed project-manager without execution=staging-local (old response shape)
  * - product-tester returned failed/hub with "Rate exceeded" inside 14s (not sealed)
- * - 504 / hang past the boundary
+ * - 504 / hang past the boundary / observe window
  */
 
 import {
@@ -24,6 +27,12 @@ export const ADJACENT_BELOW_BOUNDARY_MS = 13_000;
 
 /** Typical client TimeoutError window (ms) — success must not rely on this. */
 export const CLIENT_TIMEOUT_ERROR_MS = 15_000;
+
+/**
+ * QA observe/abort window (ms) used in long-sync repros (e.g. 16s boundary).
+ * Completing inside this window without sealed+staging-local is still a FAIL.
+ */
+export const CLIENT_OBSERVE_MS = 16_000;
 
 /**
  * @typedef {{
@@ -154,14 +163,17 @@ export function evaluateRunSealBoundary({
   if (/Rate exceeded/i.test(errorText)) {
     reasons.push('hub rate-limit error (Rate exceeded)');
   }
-  if (payload && payload.seal_policy != null && payload.seal_policy !== SEAL_POLICY) {
-    reasons.push(`seal_policy=${payload.seal_policy}; expected ${SEAL_POLICY}`);
+  // QA acceptance requires explicit staging-local execution (missing counts as FAIL).
+  // Live staging previously returned sealed project-manager without execution.
+  const execution = payload?.execution ?? run?.outputs?.execution ?? null;
+  if (execution !== 'staging-local') {
+    reasons.push(`execution=${execution ?? 'null'}; expected staging-local`);
   }
-  if (payload && payload.execution != null && payload.execution !== 'staging-local') {
-    reasons.push(`execution=${payload.execution}; expected staging-local`);
-  }
-  if (run?.outputs?.execution != null && run.outputs.execution !== 'staging-local') {
-    reasons.push(`run.outputs.execution=${run.outputs.execution}`);
+
+  // Deployed sync-seal image must advertise seal_policy (missing = undeployed revision).
+  const sealPolicy = payload?.seal_policy ?? null;
+  if (status === 'sealed' && sealPolicy !== SEAL_POLICY) {
+    reasons.push(`seal_policy=${sealPolicy ?? 'null'}; expected ${SEAL_POLICY}`);
   }
 
   return {
@@ -202,6 +214,33 @@ export function summarizeQaBoundaryResults(results) {
     client_seal_boundary_ms: CLIENT_SEAL_BOUNDARY_MS,
     adjacent_below_boundary_ms: ADJACENT_BELOW_BOUNDARY_MS,
     client_timeout_error_ms: CLIENT_TIMEOUT_ERROR_MS,
+    client_observe_ms: CLIENT_OBSERVE_MS,
     seal_policy: SEAL_POLICY,
   };
+}
+
+/** Canonical inputs for the seven seeded agent workflows (QA matrix). */
+export const QA_BOUNDARY_AGENT_INPUTS = Object.freeze({
+  'project-manager': { goal: 'run-efc07d24 QA boundary seal check' },
+  'coding-agent': { task: 'run-efc07d24 QA boundary seal check' },
+  'frontend-agent': { task: 'run-efc07d24 QA boundary seal check' },
+  'marketing-agent': { brief: 'run-efc07d24 QA boundary seal check' },
+  'infra-agent': { task: 'run-efc07d24 QA boundary seal check', environment: 'staging' },
+  'product-tester': { scope: 'run-efc07d24 QA boundary seal check', build_ref: 'qa-boundary' },
+  'evaluator': { prUrl: 'https://github.com/jordanshadowens/steel-ai/pull/39', focus: 'QA boundary seal' },
+});
+
+/**
+ * Evaluate a full QA boundary matrix of timed run results.
+ * @param {Array<{ workflowId: string, httpStatus?: number, body?: object|string|null, elapsedMs: number }>} runs
+ * @returns {{ results: import('./qaBoundarySealCheck.mjs').QaCheckResult[], summary: ReturnType<typeof summarizeQaBoundaryResults> }}
+ */
+export function evaluateQaBoundarySealMatrix(runs) {
+  const results = runs.map((row) => evaluateRunSealBoundary({
+    workflowId: row.workflowId,
+    httpStatus: row.httpStatus,
+    body: row.body,
+    elapsedMs: row.elapsedMs,
+  }));
+  return { results, summary: summarizeQaBoundaryResults(results) };
 }

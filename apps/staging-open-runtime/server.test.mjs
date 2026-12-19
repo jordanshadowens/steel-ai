@@ -5,7 +5,9 @@ import {
   SEAL_POLICY,
 } from './agentRunExecution.mjs';
 import {
+  QA_BOUNDARY_AGENT_INPUTS,
   evaluateHealthSealMarkers,
+  evaluateQaBoundarySealMatrix,
   evaluateRunSealBoundary,
   evaluateWorkflowDefinition,
   summarizeQaBoundaryResults,
@@ -311,5 +313,40 @@ test('QA boundary seal check: health, defs, and product-tester (run-5955d9fb)', 
 
   const summary = summarizeQaBoundaryResults([healthCheck, defCheck, sealCheck]);
   assert.equal(summary.ok, true);
+  assert.equal(summary.failed, 0);
+});
+
+test('QA boundary seal check: all seven agents sealed under 14s (run-efc07d24)', async () => {
+  const health = await hit('GET', '/api/health');
+  assert.equal(evaluateHealthSealMarkers(health.json).ok, true);
+
+  const listed = await hit('GET', '/api/workflows?status=published');
+  assert.equal(listed.json.workflows.length, 7);
+
+  const timed = [];
+  for (const row of listed.json.workflows) {
+    const inputs = QA_BOUNDARY_AGENT_INPUTS[row.workflow_id];
+    assert.ok(inputs, `missing QA inputs for ${row.workflow_id}`);
+
+    const def = await hit('GET', `/api/workflows/${row.workflow_id}`);
+    const defCheck = evaluateWorkflowDefinition(def.json.versions[0].definition, row.workflow_id);
+    assert.equal(defCheck.ok, true, defCheck.reasons?.join('; '));
+
+    const started = Date.now();
+    const created = await hit('POST', '/api/runs', {
+      workflow_id: row.workflow_id,
+      inputs,
+    });
+    timed.push({
+      workflowId: row.workflow_id,
+      httpStatus: created.status,
+      body: created.json,
+      elapsedMs: Date.now() - started,
+    });
+  }
+
+  const { summary } = evaluateQaBoundarySealMatrix(timed);
+  assert.equal(summary.ok, true, `failed: ${summary.failedIds.join(', ')}`);
+  assert.equal(summary.passed, 7);
   assert.equal(summary.failed, 0);
 });

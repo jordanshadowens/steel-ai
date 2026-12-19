@@ -6,9 +6,12 @@ import {
 } from './agentRunExecution.mjs';
 import {
   ADJACENT_BELOW_BOUNDARY_MS,
+  CLIENT_OBSERVE_MS,
   CLIENT_TIMEOUT_ERROR_MS,
+  QA_BOUNDARY_AGENT_INPUTS,
   evaluateAdjacentBelowSeal,
   evaluateHealthSealMarkers,
+  evaluateQaBoundarySealMatrix,
   evaluateRunSealBoundary,
   evaluateWorkflowDefinition,
   summarizeQaBoundaryResults,
@@ -18,8 +21,11 @@ test('QA boundary constants sit below client TimeoutError', () => {
   assert.equal(CLIENT_SEAL_BOUNDARY_MS, 14_000);
   assert.equal(ADJACENT_BELOW_BOUNDARY_MS, 13_000);
   assert.equal(CLIENT_TIMEOUT_ERROR_MS, 15_000);
+  assert.equal(CLIENT_OBSERVE_MS, 16_000);
   assert.ok(ADJACENT_BELOW_BOUNDARY_MS < CLIENT_SEAL_BOUNDARY_MS);
   assert.ok(CLIENT_SEAL_BOUNDARY_MS < CLIENT_TIMEOUT_ERROR_MS);
+  assert.ok(CLIENT_TIMEOUT_ERROR_MS < CLIENT_OBSERVE_MS);
+  assert.equal(Object.keys(QA_BOUNDARY_AGENT_INPUTS).length, 7);
 });
 
 test('evaluateHealthSealMarkers passes deployed sync-seal health', () => {
@@ -82,6 +88,35 @@ test('evaluateRunSealBoundary passes sealed product-tester under 14s', () => {
     },
   });
   assert.equal(result.ok, true);
+});
+
+test('evaluateRunSealBoundary fails sealed run missing execution=staging-local', () => {
+  // Staging project-manager returned sealed without execution (DEF / run-f539cb44).
+  const result = evaluateRunSealBoundary({
+    workflowId: 'project-manager',
+    httpStatus: 200,
+    elapsedMs: 62,
+    body: {
+      run_id: 'run-26bbaf47',
+      status: 'sealed',
+      outputs: {
+        summary: 'Project manager accepted the task.',
+        agent_hub: 'https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app',
+        hub_agent: 'project_manager',
+      },
+      error: null,
+      run: {
+        status: 'sealed',
+        current_step: null,
+        outputs: {
+          summary: 'Project manager accepted the task.',
+          hub_agent: 'project_manager',
+        },
+      },
+    },
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.reasons.join(' '), /execution=null|staging-local|seal_policy/i);
 });
 
 test('evaluateRunSealBoundary fails hub Rate exceeded inside 14s (not sealed)', () => {
