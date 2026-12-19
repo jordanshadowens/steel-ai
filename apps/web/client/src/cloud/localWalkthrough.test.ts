@@ -6,6 +6,7 @@ import {
   localConnectionRequest,
   localEvaluationTransactions,
   localKeyRequest,
+  localObservabilityJson,
   resetLocalWalkthroughState,
 } from './localWalkthrough';
 
@@ -81,4 +82,23 @@ it('provides evaluation sample rows for the local walkthrough', () => {
   const rows = localEvaluationTransactions();
   expect(rows.length).toBeGreaterThan(0);
   expect(rows[0].provider).toBe('staging-local');
+});
+
+it('provides empty observability stubs matching portal residual-401 walkthrough paths', () => {
+  expect(localObservabilityJson('/api/observability/traffic')).toEqual({
+    source: 'staging-local',
+    exchanges: [],
+  });
+  expect(localObservabilityJson('/api/observability/usage')).toEqual({
+    source: 'staging-local',
+    conversations: [],
+  });
+  expect(localObservabilityJson('/api/observability/events')).toEqual({
+    source: 'staging-local',
+    events: [],
+  });
+  expect(localObservabilityJson('/api/observability/agent-runs')).toEqual({
+    agents: [],
+    source: 'staging-local',
+  });
 });

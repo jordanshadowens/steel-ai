@@ -146,6 +146,31 @@ it('clears an expired account and never persists its token', async () => {
   );
 });
 
+it('serves walkthrough observability JSON under mode=local when the portal returns 401', async () => {
+  configureRuntime({ mode: 'local' });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Sign in to the workspace.' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+  const traffic = await authenticatedFetch('/api/observability/traffic');
+  expect(traffic.status).toBe(200);
+  expect(await traffic.json()).toEqual({ source: 'staging-local', exchanges: [] });
+
+  const usage = await authenticatedFetch('/api/observability/usage');
+  expect(await usage.json()).toEqual({ source: 'staging-local', conversations: [] });
+
+  const events = await authenticatedFetch('/api/observability/events');
+  expect(await events.json()).toEqual({ source: 'staging-local', events: [] });
+
+  const agents = await authenticatedFetch('/api/observability/agent-runs');
+  expect(await agents.json()).toEqual({ agents: [], source: 'staging-local' });
+});
+
 it('injects seeded agent workflows under mode=local when the portal returns 401', async () => {
   configureRuntime({ mode: 'local' });
   vi.stubGlobal(

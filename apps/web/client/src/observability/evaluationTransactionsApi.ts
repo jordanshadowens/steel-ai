@@ -56,6 +56,12 @@ async function readTransactions(response: Response): Promise<EvaluationTransacti
 /**
  * Loads evaluation transactions from `/api/agent/v1/transactions` only.
  * Rejects HTML SPA fallbacks. Does not fall back to `/eval/api/transactions`.
+ *
+ * DEF-07 (portal unprefixed path) must stay 401 without a workspace session —
+ * that gate is steel-web + steel-ai-core, not this client. Under mode=local,
+ * HTTP 200 still returns server rows; walkthrough samples apply only when the
+ * response is not OK (portal residual 401/503). Never call `/cloud-runtime/...`
+ * for eval transactions (that path 404s on staging by design).
  */
 export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
   const session = getSession();
@@ -84,7 +90,7 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
   if (!sessionIsCurrent(session.epoch)) {
     throw new Error('The workspace session changed. The previous response was discarded.');
   }
-  // Staging login-off portal often 401/503s eval JSON; keep the monitor usable.
+  // mode=local: walkthrough samples only after non-OK — never replace HTTP 200 rows.
   if (!response.ok && isLocalWalkthrough()) {
     await response.body?.cancel().catch(() => {});
     return localEvaluationTransactions();

@@ -1,4 +1,5 @@
 import { publishedAgentWorkflowRows } from '../cloud/agentWorkflowLibrary';
+import { localObservabilityJson } from '../cloud/localObservabilityStub';
 
 /**
  * Map workspace API paths for cloud portal builds.
@@ -382,22 +383,16 @@ export async function authenticatedFetch(
   if (!sessionIsCurrent(snapshot.epoch)) {
     throw new SessionChangedError();
   }
-  // Staging login-off: portal authz still 401s observability while mode=local.
-  // Serve empty walkthrough JSON so Traffic/Usage/Fleet/Audit are not sign-in walls.
+  // Staging login-off: portal residual authz still 401s observability while mode=local.
+  // Serve walkthrough JSON so Traffic/Usage/Fleet/Audit are not sign-in walls.
+  // (Portal allowlist + open-runtime proxy remain infra; this only keeps the client usable.)
   if (
     snapshot.mode === 'local' &&
     !response.ok &&
     (url.pathname.startsWith('/api/observability/') || url.pathname === '/api/observability')
   ) {
     await response.body?.cancel().catch(() => {});
-    const path = url.pathname;
-    const stub =
-      path.includes('/traffic') ? { source: 'staging-local', exchanges: [] } :
-      path.includes('/usage') ? { source: 'staging-local', conversations: [] } :
-      path.includes('/events') ? { source: 'staging-local', events: [] } :
-      path.includes('/agent-runs') ? { agents: [], source: 'staging-local' } :
-      { ok: true, source: 'staging-local' };
-    return new Response(JSON.stringify(stub), {
+    return new Response(JSON.stringify(localObservabilityJson(url.pathname)), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });
