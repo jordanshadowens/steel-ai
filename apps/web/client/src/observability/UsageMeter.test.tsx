@@ -1,11 +1,19 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { configureRuntime } from '../auth/session';
 import { DEMO_USAGE } from './obsUsageDemo';
 import { UsageMeter } from './UsageMeter';
+
+beforeEach(() => {
+  // UsageMeter loads via authenticatedFetch; without a local session the stubbed
+  // fetch never runs and the list stays empty ("No usage recorded").
+  configureRuntime({ mode: 'local' });
+});
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
 });
 
 it('shows usage totals and conversation detail', async () => {
