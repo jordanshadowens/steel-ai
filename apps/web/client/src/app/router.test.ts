@@ -30,3 +30,22 @@ it('keeps billing aliases on Settings after #/billing normalizes to section=bill
   expect(parseRoute()).toBe('settings');
   expect(routeSearch().get('section')).toBe('billing');
 });
+
+it('maps launch signup/signin aliases onto Creator for AccountGate', () => {
+  window.history.replaceState(null, '', '/app/#/signup');
+  expect(parseRoute()).toBe('creator');
+  window.history.replaceState(null, '', '/app/#/signin');
+  expect(parseRoute()).toBe('creator');
+  window.history.replaceState(null, '', '/signup');
+  expect(parseRoute()).toBe('creator');
+  window.history.replaceState(null, '', '/signin');
+  expect(parseRoute()).toBe('creator');
+});
+
+it('maps Observability deep links for the merged eval and ops experience', () => {
+  window.history.replaceState(null, '', '/app/#/observability?view=eval-monitor');
+  expect(parseRoute()).toBe('observability');
+  expect(routeSearch().get('view')).toBe('eval-monitor');
+  window.history.replaceState(null, '', '/observability');
+  expect(parseRoute()).toBe('observability');
+});
