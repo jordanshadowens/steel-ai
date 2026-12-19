@@ -1,10 +1,18 @@
 import { getSession } from '../auth/session';
 import type { ConnectionStatus } from './connectionStatus';
 
+export { localObservabilityJson } from './localObservabilityStub';
+
 /**
  * Staging login-off walkthrough helpers.
  * Production account mode must keep requiring real credentials — these paths
  * only activate when runtime-config reports mode=local.
+ *
+ * Launch surfaces covered under mode=local when the portal residual-401s
+ * open-runtime: provider/database connections, API keys, Stripe billing notices,
+ * observability ops JSON (via authenticatedFetch), and eval monitor samples on
+ * non-OK `/api/agent/v1/transactions` only. Signup uses AccountGate copy.
+ * Designer types use open-runtime when proxied; client does not fake designer writes.
  */
 export function isLocalWalkthrough(): boolean {
   return getSession().mode === 'local';
@@ -184,22 +192,6 @@ export function localBillingResult(action: string): { url?: string; notice: stri
         ? 'Staging login-off checkout stub: no Stripe charge. Production billing still requires sign-in.'
         : 'Staging login-off billing stub. Production billing portal still requires sign-in.',
   };
-}
-
-export function localObservabilityJson(pathname: string): unknown {
-  if (pathname.endsWith('/traffic') || pathname.includes('/traffic?')) {
-    return { source: 'staging-local', exchanges: [] };
-  }
-  if (pathname.endsWith('/usage') || pathname.includes('/usage?')) {
-    return { source: 'staging-local', conversations: [] };
-  }
-  if (pathname.endsWith('/events') || pathname.includes('/events?')) {
-    return { source: 'staging-local', events: [] };
-  }
-  if (pathname.includes('/agent-runs')) {
-    return { agents: [], source: 'staging-local' };
-  }
-  return { ok: true, source: 'staging-local' };
 }
 
 export function localEvaluationTransactions() {
