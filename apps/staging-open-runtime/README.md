@@ -25,3 +25,17 @@ Do **not** re-enable staging login from this service. Production auth is unchang
 
 1. Build and push this image to `steelai-staging-2026`, then point the portal open-runtime Cloud Run service at the new revision.
 2. **Portal residual:** steel-web currently 401s `/cloud-runtime/api/connections`, `/cloud-runtime/api/billing/*`, `/cloud-runtime/api/observability/*`, and `/cloud-keys/*` before proxying. Until portal allows `mode=local` through, the Creator client walkthrough stubs cover those surfaces. Designer/approvals already proxy without session.
+
+### Infra self-check seal timing (run-c2bef23c / run-f97e177e)
+
+After deploying this image, infra should run:
+
+```text
+# Against local open-runtime
+OPEN_RUNTIME_ORIGIN=http://127.0.0.1:8080 npm run self-check:seal-timing
+
+# Against staging portal (cloud-runtime prefix)
+STAGING_PORTAL_ORIGIN=https://steel-portal-staging-yl3vqnwyta-uc.a.run.app npm run self-check:seal-timing
+```
+
+PASS requires `GET …/health` to expose `seal_policy=sync-staging-local` and `client_sync_boundary_ms=14000`, and `POST …/runs` for `infra-agent`, `product-tester`, and `project-manager` to return `status=sealed` with `execution=staging-local` under 14s.

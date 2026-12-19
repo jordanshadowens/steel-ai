@@ -70,6 +70,16 @@ test('keeps local runtime-config for login-off staging', async () => {
   assert.equal(result.json.mode, 'local');
 });
 
+test('health exposes seal_policy markers for infra self-check', async () => {
+  const result = await hit('GET', '/api/health');
+  assert.equal(result.status, 200);
+  assert.equal(result.json.ok, true);
+  assert.equal(result.json.seal_policy, 'sync-staging-local');
+  assert.equal(result.json.client_sync_boundary_ms, 14_000);
+  assert.equal(result.json.agent_run_budget_ms, 5_000);
+});
+
+
 test('seeds seven published staging-local agent workflows', async () => {
   const listed = await hit('GET', '/api/workflows?status=published');
   assert.equal(listed.status, 200);
@@ -106,6 +116,10 @@ test('starts a staging-local agent workflow run without calling the Cloud Run hu
   assert.equal(created.status, 200);
   assert.match(created.json.run_id, /^stg-run-/);
   assert.equal(created.json.status, 'sealed');
+  assert.equal(created.json.execution, 'staging-local');
+  assert.equal(created.json.seal_policy, 'sync-staging-local');
+  assert.ok(typeof created.json.seal_elapsed_ms === 'number');
+  assert.ok(created.json.seal_elapsed_ms < 14_000);
   assert.equal(created.json.error, null);
   assert.equal(created.json.outputs.execution, 'staging-local');
   assert.match(created.json.outputs.summary, /Hub .* was not called/i);
