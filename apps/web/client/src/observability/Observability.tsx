@@ -11,6 +11,7 @@ import { EvaluationMonitor } from './EvaluationMonitor';
 import { TrafficLog } from './TrafficLog';
 import { UsageMeter } from './UsageMeter';
 import { ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import { fetchEvaluationTransactions } from './evaluationTransactionsApi';
 import {
   findMatchingTransaction,
@@ -213,7 +214,19 @@ export function Observability() {
     { id: 'logs', label: 'Logs', query: new URLSearchParams({ view: 'logs' }) },
     { id: 'metrics', label: 'Metrics', query: new URLSearchParams({ view: 'metrics' }) },
   ];
+  const walkthrough = isLocalWalkthrough();
   return <section id="observability" className="operations" aria-label="Evaluation and Observability">
+    <header className="obs-intro">
+      <h1>Evaluation</h1>
+      <p className="obs-lede">
+        Prove runs here — evaluation transactions and production activity in one place. Find by run, execution, or task ID.
+      </p>
+      {walkthrough && (
+        <p className="obs-walkthrough-note" role="status">
+          Staging walkthrough: views may show sample or stub data. This is not live production telemetry.
+        </p>
+      )}
+    </header>
     <form className="obs-find" role="search" aria-label="Find production or evaluation activity" onSubmit={event => void findActivity(event)}>
       <label>Find a run, execution, or task
         <input

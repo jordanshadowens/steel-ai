@@ -120,7 +120,20 @@ function WorkspaceApp() {
                 Sign out
               </button>
             </>
-          ) : <span className="shell-account">Local workspace</span>}
+          ) : (
+            <span
+              className="shell-account"
+              title={
+                import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging'
+                  ? 'Shared staging walkthrough — login-off; not a private workspace'
+                  : 'Local development workspace'
+              }
+            >
+              {import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging'
+                ? 'Shared walkthrough'
+                : 'Local workspace'}
+            </span>
+          )}
         </div>
       </header>
       {health.isError && (

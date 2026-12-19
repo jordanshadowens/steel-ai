@@ -300,7 +300,8 @@ it('explains staging login-off signup instead of dead-ending create-workspace', 
     </AccountGate>,
   );
   expect(await screen.findByRole('heading', { name: 'Create your workspace' })).toBeTruthy();
-  expect(screen.getByText(/Staging login is disabled/i)).toBeTruthy();
+  expect(screen.getByText(/Signup is unavailable on this staging host/i)).toBeTruthy();
+  expect(screen.getByText(/shared walkthrough/i)).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Continue to shared workspace' }).getAttribute('href')).toBe(
     '/app/',
   );

@@ -11,6 +11,8 @@ it('ships the approved launch landing copy and anchors', () => {
   expect(html).toContain('hero-brand');
   expect(html).toContain('hero-plane');
   expect(html).toContain('AI workflows you can author, run, and prove.');
+  expect(html).toContain('evaluation transactions and production activity');
+  expect(html).toContain('not live production telemetry');
   expect(html).toContain('Create workspace');
   expect(html).toContain('See how it works');
   expect(html).toContain('id="how-it-works"');
