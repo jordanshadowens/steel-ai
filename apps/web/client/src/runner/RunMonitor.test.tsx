@@ -26,7 +26,8 @@ test('first-run approval is not described as running', () => {
 test('hub-stuck local_running shows boundary warning instead of Running…', () => {
   getRunState.data = { run: { status: 'local_running', current_step: 'hub' } };
   render(<RunMonitor runId="hub-stuck" onTerminal={() => {}} />);
-  expect(screen.getByText(/local_running/i).textContent || '').toMatch(/hub/i);
+  // runStatusLabel(local_running) => "Running"; current_step appends " · hub"
+  expect(screen.getByText(/Running\s*·\s*hub/i)).toBeTruthy();
   expect(screen.getByText(/waiting on step “hub”/i)).toBeTruthy();
   expect(screen.queryByText('Running…')).toBeNull();
 });
