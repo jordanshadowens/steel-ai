@@ -7,7 +7,7 @@
  * because it never entered that hub wait. This module never awaits hub dispatch:
  * every agent workflow seals (or fails validation) within a hard time budget.
  *
- * Seal timing spot-check (run-0aaf2b34 / run-ecd02a8b): QA validates POST /api/runs
+ * Seal timing spot-check (run-0aaf2b34 / run-c4e0be88): QA validates POST /api/runs
  * against CLIENT_SYNC_BOUNDARY_MS (14s). AGENT_RUN_BUDGET_MS must stay well under
  * that boundary and the client TimeoutError window (~15s) so product-tester cannot
  * regress into a hang that surfaces as TimeoutError / upstream 504.
