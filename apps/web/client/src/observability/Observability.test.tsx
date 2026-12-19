@@ -50,16 +50,20 @@ it('keeps production activity views available beside the eval monitor', () => {
 
   const nav = screen.getByRole('navigation', { name: 'Observability views' });
   expect(nav).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Audit trail' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Traffic' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Usage' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Fleet' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Executions' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Workflow Runs' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Logs' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Metrics' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Evaluations' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Eval monitor' })).toBeTruthy();
+  for (const label of [
+    'Audit trail',
+    'Traffic',
+    'Usage',
+    'Fleet',
+    'Executions',
+    'Workflow Runs',
+    'Logs',
+    'Metrics',
+    'Evaluations',
+    'Eval monitor',
+  ]) {
+    expect(screen.getByRole('button', { name: label })).toBeTruthy();
+  }
 
   expect(screen.getByRole('search', { name: 'Find production or evaluation activity' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Evaluation', level: 1 })).toBeTruthy();
@@ -73,7 +77,27 @@ it('keeps production activity views available beside the eval monitor', () => {
   expect(screen.getByText('Audit trail panel')).toBeTruthy();
   expect(screen.queryByText('Eval monitor panel')).toBeNull();
 
+  // Operators can move across production activity without leaving Observability.
   fireEvent.click(screen.getByRole('button', { name: 'Traffic' }));
   expect(screen.getByText('Traffic panel')).toBeTruthy();
   expect(screen.queryByText('Audit trail panel')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Usage' }));
+  expect(screen.getByText('Usage panel')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Evaluations' }));
+  expect(screen.getByText('Agent evaluations panel')).toBeTruthy();
+});
+
+it('opens the eval monitor from view=transactions and view=eval-monitor query aliases', () => {
+  window.history.replaceState(null, '', '/app/#/observability?view=transactions');
+  const { unmount } = render(<Observability />);
+  expect(screen.getByText('Eval monitor panel')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Eval monitor' }).getAttribute('aria-pressed')).toBe('true');
+  unmount();
+
+  window.history.replaceState(null, '', '/app/#/observability?view=eval-monitor');
+  render(<Observability />);
+  expect(screen.getByText('Eval monitor panel')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Audit trail' }).getAttribute('aria-pressed')).toBe('false');
 });
