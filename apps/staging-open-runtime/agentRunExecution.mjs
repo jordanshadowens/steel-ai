@@ -6,19 +6,67 @@
  * on the public surface (health JSON only). project-manager sealed quickly
  * because it never entered that hub wait. This module never awaits hub dispatch:
  * every agent workflow seals (or fails validation) within a hard time budget.
+ *
+ * QA 16s long-sync boundary (run-5facbb46 / run-5d873dca / DEF-QA-16S-01):
+ * portal product-tester must seal under CLIENT_LONG_SYNC_BOUNDARY_MS (16s).
+ * CLIENT_SYNC_BOUNDARY_MS (14s) remains the stricter sync ceiling; typical
+ * client TimeoutError is ~15s. AGENT_RUN_BUDGET_MS must stay well under all three.
  */
 
 import { randomUUID } from 'node:crypto';
 import { AGENT_HUB_URL, stagingLocalRunSummary } from './agentWorkflows.mjs';
+
+/** Stricter QA sync seal ceiling (ms) — earlier 14s gates. */
+export const CLIENT_SYNC_BOUNDARY_MS = 14_000;
+
+/** Typical browser/fetch TimeoutError window in live staging repros (ms). */
+export const CLIENT_TIMEOUT_MS = 15_000;
+
+/**
+ * QA long-sync seal boundary for 16s repro gates (ms).
+ * product-tester must seal (or fail validation) under this wall-clock limit.
+ */
+export const CLIENT_LONG_SYNC_BOUNDARY_MS = 16_000;
 
 /** Wall-clock budget for a single POST /api/runs completion (ms). */
 export const AGENT_RUN_BUDGET_MS = 5_000;
 
 /**
  * Optional hub HTTP budget if a future path probes health only.
- * Must stay far below typical client TimeoutError (~15s) and hang windows (~57–110s).
+ * Must stay far below CLIENT_SYNC_BOUNDARY_MS and CLIENT_LONG_SYNC_BOUNDARY_MS.
  */
 export const HUB_PROBE_BUDGET_MS = 3_000;
+
+/**
+ * Race a completion promise against AGENT_RUN_BUDGET_MS.
+ * Prevents a future async hub wait from hanging past the seal budget
+ * (live staging timed out at ~15–16s / 504 at ~30s — DEF-QA-16S-01).
+ *
+ * @template T
+ * @param {() => (T | Promise<T>)} work
+ * @param {number} [budgetMs]
+ * @returns {Promise<{ ok: true, value: T, elapsed_ms: number } | { ok: false, elapsed_ms: number, error: string }>}
+ */
+export async function withAgentRunBudget(work, budgetMs = AGENT_RUN_BUDGET_MS) {
+  const started = Date.now();
+  let timer;
+  try {
+    const value = await Promise.race([
+      Promise.resolve().then(work),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Agent run exceeded seal budget of ${budgetMs}ms`));
+        }, budgetMs);
+      }),
+    ]);
+    return { ok: true, value, elapsed_ms: Date.now() - started };
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : 'Agent run budget exceeded';
+    return { ok: false, elapsed_ms: Date.now() - started, error: message };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /**
  * @param {object | undefined} definition
