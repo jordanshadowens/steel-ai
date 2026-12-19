@@ -1,5 +1,5 @@
 /**
- * QA boundary seal check (run-5955d9fb / run-efc07d24 / DEF-STG-01 follow-up).
+ * QA boundary seal check (run-5955d9fb / run-efc07d24 / run-b9d94bdb / run-cf4e9461 / DEF-STG-01).
  *
  * Formalizes the boundary-value analysis QA runs against staging-open-runtime:
  * - Acceptance: http200 + status=sealed + execution=staging-local + elapsed<14s
@@ -201,6 +201,34 @@ export function evaluateAdjacentBelowSeal(args) {
 }
 
 /**
+ * QA 16s observe/abort window (run-b9d94bdb / run-f68cc9ca).
+ * Elapsed under CLIENT_OBSERVE_MS is still a FAIL unless sealed under the 14s
+ * acceptance boundary — the observe window is not a success ceiling.
+ * @param {Omit<Parameters<typeof evaluateRunSealBoundary>[0], 'boundaryMs'>} args
+ */
+export function evaluateObserveWindowFailure(args) {
+  const base = evaluateRunSealBoundary(args);
+  const elapsed = Number(args.elapsedMs);
+  const exceededObserve = !(elapsed < CLIENT_OBSERVE_MS);
+  if (exceededObserve) {
+    const reasons = [...(base.reasons ?? []), `elapsed_ms=${elapsed} exceeds observe window ${CLIENT_OBSERVE_MS}ms`];
+    return {
+      ...base,
+      ok: false,
+      id: `QA-OBSERVE ${args.workflowId ?? 'workflow'} under ${CLIENT_OBSERVE_MS}ms`,
+      reasons,
+      details: { ...base.details, observe_ms: CLIENT_OBSERVE_MS, exceeded_observe: true },
+    };
+  }
+  // Inside observe window but not sealed under 14s acceptance → still FAIL via base.
+  return {
+    ...base,
+    id: `QA-OBSERVE ${args.workflowId ?? 'workflow'} under ${CLIENT_OBSERVE_MS}ms`,
+    details: { ...base.details, observe_ms: CLIENT_OBSERVE_MS, exceeded_observe: false },
+  };
+}
+
+/**
  * Summarize a list of QA check results.
  * @param {QaCheckResult[]} results
  */
@@ -221,13 +249,13 @@ export function summarizeQaBoundaryResults(results) {
 
 /** Canonical inputs for the seven seeded agent workflows (QA matrix). */
 export const QA_BOUNDARY_AGENT_INPUTS = Object.freeze({
-  'project-manager': { goal: 'run-efc07d24 QA boundary seal check' },
-  'coding-agent': { task: 'run-efc07d24 QA boundary seal check' },
-  'frontend-agent': { task: 'run-efc07d24 QA boundary seal check' },
-  'marketing-agent': { brief: 'run-efc07d24 QA boundary seal check' },
-  'infra-agent': { task: 'run-efc07d24 QA boundary seal check', environment: 'staging' },
-  'product-tester': { scope: 'run-efc07d24 QA boundary seal check', build_ref: 'qa-boundary' },
-  'evaluator': { prUrl: 'https://github.com/jordanshadowens/steel-ai/pull/39', focus: 'QA boundary seal' },
+  'project-manager': { goal: 'run-b9d94bdb QA 16s boundary infra' },
+  'coding-agent': { task: 'run-b9d94bdb QA 16s boundary infra' },
+  'frontend-agent': { task: 'run-cf4e9461 QA 16s boundary infra' },
+  'marketing-agent': { brief: 'run-b9d94bdb QA 16s boundary infra' },
+  'infra-agent': { task: 'run-b9d94bdb QA 16s boundary infra', environment: 'staging' },
+  'product-tester': { scope: 'run-b9d94bdb QA 16s boundary infra', build_ref: 'qa-16s-boundary' },
+  'evaluator': { prUrl: 'https://github.com/jordanshadowens/steel-ai/pull/39', focus: 'QA 16s boundary' },
 });
 
 /**

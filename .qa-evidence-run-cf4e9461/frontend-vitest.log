@@ -1,0 +1,101 @@
+
+> @steel-ai/workflow-ui@0.1.0 test
+> vitest run client/src/api/runSyncBoundary.test.ts client/src/runner/RunMonitor.test.tsx client/src/runner/RunnerPage.test.tsx
+
+(node:11701) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v5.0.5 /workspace/steel-ai/apps/web/client
+
+stderr | src/runner/RunMonitor.test.tsx > first-run approval is not described as running
+`ReactDOMTestUtils.act` is deprecated in favor of `React.act`. Import `act` from `react` instead of `react-dom/test-utils`. See https://react.dev/warnings/react-dom-test-utils for more info.
+
+ ❯ src/runner/RunMonitor.test.tsx (2 tests | 2 failed) 20ms
+   × first-run approval is not described as running 14ms
+   × surfaces unexpected hub waits past the sync seal path 3ms
+stderr | src/runner/RunnerPage.test.tsx > opens a completed local run as a focused read-only detail
+`ReactDOMTestUtils.act` is deprecated in favor of `React.act`. Import `act` from `react` instead of `react-dom/test-utils`. See https://react.dev/warnings/react-dom-test-utils for more info.
+
+ ❯ src/runner/RunnerPage.test.tsx (2 tests | 2 failed) 17ms
+   × opens a completed local run as a focused read-only detail 12ms
+   × points an empty workspace to Creator instead of showing an empty workflow selector 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/runner/RunMonitor.test.tsx > first-run approval is not described as running
+TypeError: React.act is not a function
+ ❯ exports.act ../../../node_modules/react-dom/cjs/react-dom-test-utils.production.js:20:16
+ ❯ ../../../node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ ../../../node_modules/@testing-library/react/dist/pure.js:315:28
+ ❯ Proxy.cleanup ../../../node_modules/@testing-library/react/dist/pure.js:311:22
+ ❯ src/runner/RunMonitor.test.tsx:28:5
+     26|     expect(screen.queryByText('Running…')).toBeNull();
+     27|   } finally {
+     28|     cleanup();
+       |     ^
+     29|   }
+     30| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/runner/RunMonitor.test.tsx > surfaces unexpected hub waits past the sync seal path
+TypeError: React.act is not a function
+ ❯ exports.act ../../../node_modules/react-dom/cjs/react-dom-test-utils.production.js:20:16
+ ❯ ../../../node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ ../../../node_modules/@testing-library/react/dist/pure.js:315:28
+ ❯ Proxy.cleanup ../../../node_modules/@testing-library/react/dist/pure.js:311:22
+ ❯ src/runner/RunMonitor.test.tsx:42:5
+     40|     expect(screen.queryByText('Running…')).toBeNull();
+     41|   } finally {
+     42|     cleanup();
+       |     ^
+     43|   }
+     44| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/runner/RunnerPage.test.tsx > opens a completed local run as a focused read-only detail
+TypeError: React.act is not a function
+ ❯ exports.act ../../../node_modules/react-dom/cjs/react-dom-test-utils.production.js:20:16
+ ❯ ../../../node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ renderRoot ../../../node_modules/@testing-library/react/dist/pure.js:198:26
+ ❯ Proxy.render ../../../node_modules/@testing-library/react/dist/pure.js:300:10
+ ❯ src/runner/RunnerPage.test.tsx:28:3
+     26|
+     27| test('opens a completed local run as a focused read-only detail', () =…
+     28|   render(<RunnerPage />);
+       |   ^
+     29|   expect(screen.getByRole('heading', {name:'meta-briefing-agent'})).to…
+     30|   expect(screen.getByText('Completed')).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/runner/RunnerPage.test.tsx > points an empty workspace to Creator instead of showing an empty workflow selector
+TypeError: React.act is not a function
+ ❯ exports.act ../../../node_modules/react-dom/cjs/react-dom-test-utils.production.js:20:16
+ ❯ ../../../node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ renderRoot ../../../node_modules/@testing-library/react/dist/pure.js:198:26
+ ❯ Proxy.render ../../../node_modules/@testing-library/react/dist/pure.js:300:10
+ ❯ src/runner/RunnerPage.test.tsx:45:3
+     43|   } as ReturnType<typeof useListWorkflowsQuery>);
+     44|
+     45|   render(<RunnerPage />);
+       |   ^
+     46|   expect(screen.getByText('Publish a workflow in Creator to start a ru…
+     47|   expect(screen.queryByLabelText('Workflow')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  4 failed | 6 passed (10)
+   Start at  02:19:17
+   Duration  5.24s (environment 86%, import 8%, transform 5%)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /workspace/steel-ai/apps/web
+npm error workspace @steel-ai/workflow-ui@0.1.0
+npm error location /workspace/steel-ai/apps/web
+npm error command failed
+npm error command sh -c vitest run client/src/api/runSyncBoundary.test.ts client/src/runner/RunMonitor.test.tsx client/src/runner/RunnerPage.test.tsx

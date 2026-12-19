@@ -1,0 +1,278 @@
+
+> steel-staging-open-runtime@1.0.0 test
+> node --test server.test.mjs agentRunExecution.test.mjs qaBoundarySealCheck.test.mjs sealTimingSpotCheck.test.mjs
+
+TAP version 13
+# Subtest: AGENT_RUN_BUDGET_MS stays under 14s client seal boundary
+ok 1 - AGENT_RUN_BUDGET_MS stays under 14s client seal boundary
+  ---
+  duration_ms: 1.662518
+  type: 'test'
+  ...
+# Subtest: withAgentRunBudget resolves fast work under budget
+ok 2 - withAgentRunBudget resolves fast work under budget
+  ---
+  duration_ms: 1.601156
+  type: 'test'
+  ...
+# Subtest: withAgentRunBudget fails closed when work exceeds budget
+ok 3 - withAgentRunBudget fails closed when work exceeds budget
+  ---
+  duration_ms: 41.279959
+  type: 'test'
+  ...
+# Subtest: missingRequiredInput detects product-tester scope
+ok 4 - missingRequiredInput detects product-tester scope
+  ---
+  duration_ms: 0.461571
+  type: 'test'
+  ...
+# Subtest: refuseHubDispatch returns failed without hub_called
+ok 5 - refuseHubDispatch returns failed without hub_called
+  ---
+  duration_ms: 0.400408
+  type: 'test'
+  ...
+# Subtest: completeStagingLocalAgentRun seals product-tester without hub step
+ok 6 - completeStagingLocalAgentRun seals product-tester without hub step
+  ---
+  duration_ms: 1.079829
+  type: 'test'
+  ...
+# Subtest: completeStagingLocalAgentRun seals project-manager control path
+ok 7 - completeStagingLocalAgentRun seals project-manager control path
+  ---
+  duration_ms: 0.88003
+  type: 'test'
+  ...
+# Subtest: completeStagingLocalAgentRun fails fast on missing required input
+ok 8 - completeStagingLocalAgentRun fails fast on missing required input
+  ---
+  duration_ms: 0.297433
+  type: 'test'
+  ...
+# Subtest: completeStagingLocalAgentRun fails closed when execution is not staging-local
+ok 9 - completeStagingLocalAgentRun fails closed when execution is not staging-local
+  ---
+  duration_ms: 1.085049
+  type: 'test'
+  ...
+# Subtest: probeHubHealth respects AbortSignal timeout budget
+ok 10 - probeHubHealth respects AbortSignal timeout budget
+  ---
+  duration_ms: 70.89289
+  type: 'test'
+  ...
+# Subtest: QA boundary constants sit below client TimeoutError
+ok 11 - QA boundary constants sit below client TimeoutError
+  ---
+  duration_ms: 1.744171
+  type: 'test'
+  ...
+# Subtest: evaluateHealthSealMarkers passes deployed sync-seal health
+ok 12 - evaluateHealthSealMarkers passes deployed sync-seal health
+  ---
+  duration_ms: 0.415944
+  type: 'test'
+  ...
+# Subtest: evaluateHealthSealMarkers fails undeployed health without seal_policy (DEF-37BB-01)
+ok 13 - evaluateHealthSealMarkers fails undeployed health without seal_policy (DEF-37BB-01)
+  ---
+  duration_ms: 0.364672
+  type: 'test'
+  ...
+# Subtest: evaluateWorkflowDefinition requires staging-local execution
+ok 14 - evaluateWorkflowDefinition requires staging-local execution
+  ---
+  duration_ms: 0.668893
+  type: 'test'
+  ...
+# Subtest: evaluateRunSealBoundary passes sealed product-tester under 14s
+ok 15 - evaluateRunSealBoundary passes sealed product-tester under 14s
+  ---
+  duration_ms: 0.599731
+  type: 'test'
+  ...
+# Subtest: evaluateRunSealBoundary fails sealed run missing execution=staging-local
+ok 16 - evaluateRunSealBoundary fails sealed run missing execution=staging-local
+  ---
+  duration_ms: 2.500018
+  type: 'test'
+  ...
+# Subtest: evaluateRunSealBoundary fails hub Rate exceeded inside 14s (not sealed)
+ok 17 - evaluateRunSealBoundary fails hub Rate exceeded inside 14s (not sealed)
+  ---
+  duration_ms: 0.445866
+  type: 'test'
+  ...
+# Subtest: evaluateRunSealBoundary fails 504 hang past boundary
+ok 18 - evaluateRunSealBoundary fails 504 hang past boundary
+  ---
+  duration_ms: 0.241948
+  type: 'test'
+  ...
+# Subtest: evaluateAdjacentBelowSeal enforces 13s adjacent gate
+ok 19 - evaluateAdjacentBelowSeal enforces 13s adjacent gate
+  ---
+  duration_ms: 0.598841
+  type: 'test'
+  ...
+# Subtest: evaluateObserveWindowFailure fails 16s AbortError hang (run-f68cc9ca)
+ok 20 - evaluateObserveWindowFailure fails 16s AbortError hang (run-f68cc9ca)
+  ---
+  duration_ms: 0.748106
+  type: 'test'
+  ...
+# Subtest: evaluateObserveWindowFailure still fails sealed-missing hang inside 16s
+ok 21 - evaluateObserveWindowFailure still fails sealed-missing hang inside 16s
+  ---
+  duration_ms: 0.339812
+  type: 'test'
+  ...
+# Subtest: evaluateQaBoundarySealMatrix requires seven sealed agents
+ok 22 - evaluateQaBoundarySealMatrix requires seven sealed agents
+  ---
+  duration_ms: 0.490567
+  type: 'test'
+  ...
+# Subtest: summarizeQaBoundaryResults aggregates pass/fail ids
+ok 23 - summarizeQaBoundaryResults aggregates pass/fail ids
+  ---
+  duration_ms: 1.080698
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check budgets sit under TimeoutError window
+ok 24 - seal timing spot-check budgets sit under TimeoutError window
+  ---
+  duration_ms: 10.633352
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check (run-c55fb6cd): product-tester samples seal under 14s
+ok 25 - seal timing spot-check (run-c55fb6cd): product-tester samples seal under 14s
+  ---
+  duration_ms: 99.672382
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check: project-manager control seals under budget
+ok 26 - seal timing spot-check: project-manager control seals under budget
+  ---
+  duration_ms: 48.992208
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check: control-vs-peer parity under 14s (DEF-0646-01)
+ok 27 - seal timing spot-check: control-vs-peer parity under 14s (DEF-0646-01)
+  ---
+  duration_ms: 9.526292
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check: marketing-agent seals under 14s (GTM gate)
+ok 28 - seal timing spot-check: marketing-agent seals under 14s (GTM gate)
+  ---
+  duration_ms: 11.371365
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check: missing product-tester scope fails fast
+ok 29 - seal timing spot-check: missing product-tester scope fails fast
+  ---
+  duration_ms: 4.86445
+  type: 'test'
+  ...
+# Subtest: seal timing spot-check: health advertises sync boundary markers
+ok 30 - seal timing spot-check: health advertises sync boundary markers
+  ---
+  duration_ms: 2.846379
+  type: 'test'
+  ...
+# Subtest: lists empty designer types for staging walkthrough
+ok 31 - lists empty designer types for staging walkthrough
+  ---
+  duration_ms: 91.462831
+  type: 'test'
+  ...
+# Subtest: creates and fetches a designer type in memory
+ok 32 - creates and fetches a designer type in memory
+  ---
+  duration_ms: 22.725949
+  type: 'test'
+  ...
+# Subtest: returns an empty approvals inbox
+ok 33 - returns an empty approvals inbox
+  ---
+  duration_ms: 4.63635
+  type: 'test'
+  ...
+# Subtest: keeps local runtime-config for login-off staging
+ok 34 - keeps local runtime-config for login-off staging
+  ---
+  duration_ms: 5.679168
+  type: 'test'
+  ...
+# Subtest: seeds seven published staging-local agent workflows
+ok 35 - seeds seven published staging-local agent workflows
+  ---
+  duration_ms: 7.673247
+  type: 'test'
+  ...
+# Subtest: starts a staging-local agent workflow run without calling the Cloud Run hub
+ok 36 - starts a staging-local agent workflow run without calling the Cloud Run hub
+  ---
+  duration_ms: 35.265747
+  type: 'test'
+  ...
+# Subtest: product-tester seals quickly without local_running/hub hang (DEF-STG-01)
+ok 37 - product-tester seals quickly without local_running/hub hang (DEF-STG-01)
+  ---
+  duration_ms: 6.39535
+  type: 'test'
+  ...
+# Subtest: rejects missing required product-tester scope without hanging
+ok 38 - rejects missing required product-tester scope without hanging
+  ---
+  duration_ms: 5.279809
+  type: 'test'
+  ...
+# Subtest: serves connections, keys, billing, observability, and eval without auth
+ok 39 - serves connections, keys, billing, observability, and eval without auth
+  ---
+  duration_ms: 17.065333
+  type: 'test'
+  ...
+# Subtest: health exposes sync seal policy for deploy spot-checks
+ok 40 - health exposes sync seal policy for deploy spot-checks
+  ---
+  duration_ms: 2.230711
+  type: 'test'
+  ...
+# Subtest: spot-check: product-tester seals under 14s boundary (run-4308d972)
+ok 41 - spot-check: product-tester seals under 14s boundary (run-4308d972)
+  ---
+  duration_ms: 4.709003
+  type: 'test'
+  ...
+# Subtest: spot-check: all published agent workflows seal under 14s
+ok 42 - spot-check: all published agent workflows seal under 14s
+  ---
+  duration_ms: 18.638774
+  type: 'test'
+  ...
+# Subtest: QA boundary seal check: health, defs, and product-tester (run-5955d9fb)
+ok 43 - QA boundary seal check: health, defs, and product-tester (run-5955d9fb)
+  ---
+  duration_ms: 6.439261
+  type: 'test'
+  ...
+# Subtest: QA boundary seal check: all seven agents sealed under 14s (run-b9d94bdb / run-cf4e9461)
+ok 44 - QA boundary seal check: all seven agents sealed under 14s (run-b9d94bdb / run-cf4e9461)
+  ---
+  duration_ms: 69.735538
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 665.805017

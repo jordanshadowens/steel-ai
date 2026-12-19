@@ -316,7 +316,7 @@ test('QA boundary seal check: health, defs, and product-tester (run-5955d9fb)', 
   assert.equal(summary.failed, 0);
 });
 
-test('QA boundary seal check: all seven agents sealed under 14s (run-efc07d24)', async () => {
+test('QA boundary seal check: all seven agents sealed under 14s (run-b9d94bdb / run-cf4e9461)', async () => {
   const health = await hit('GET', '/api/health');
   assert.equal(evaluateHealthSealMarkers(health.json).ok, true);
 

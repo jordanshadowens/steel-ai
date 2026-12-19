@@ -10,6 +10,7 @@ import {
   CLIENT_TIMEOUT_ERROR_MS,
   QA_BOUNDARY_AGENT_INPUTS,
   evaluateAdjacentBelowSeal,
+  evaluateObserveWindowFailure,
   evaluateHealthSealMarkers,
   evaluateQaBoundarySealMatrix,
   evaluateRunSealBoundary,
@@ -181,6 +182,53 @@ test('evaluateAdjacentBelowSeal enforces 13s adjacent gate', () => {
   assert.match(fail.reasons.join(' '), /13500/);
 });
 
+
+test('evaluateObserveWindowFailure fails 16s AbortError hang (run-f68cc9ca)', () => {
+  // Staging product-tester aborted at ~18s observe window — never sealed.
+  const result = evaluateObserveWindowFailure({
+    workflowId: 'product-tester',
+    httpStatus: 0,
+    elapsedMs: 18_007,
+    body: '',
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.reasons.join(' '), /observe window|exceeds boundary|sealed/i);
+  assert.equal(result.details.exceeded_observe, true);
+});
+
+test('evaluateObserveWindowFailure still fails sealed-missing hang inside 16s', () => {
+  // Abort at exactly 16s observe — under observe? elapsed < 16000 is inside;
+  // 16000 is exceeded. At 15999 without sealed still fails acceptance.
+  const inside = evaluateObserveWindowFailure({
+    workflowId: 'product-tester',
+    httpStatus: 0,
+    elapsedMs: 15_999,
+    body: '',
+  });
+  assert.equal(inside.ok, false);
+  assert.equal(inside.details.exceeded_observe, false);
+  assert.match(inside.reasons.join(' '), /sealed|httpStatus/i);
+});
+
+test('evaluateQaBoundarySealMatrix requires seven sealed agents', () => {
+  const sealed = {
+    status: 'sealed',
+    execution: 'staging-local',
+    seal_policy: SEAL_POLICY,
+    run: { status: 'sealed', current_step: 'finish', outputs: { execution: 'staging-local' } },
+  };
+  const runs = Object.keys(QA_BOUNDARY_AGENT_INPUTS).map((workflowId) => ({
+    workflowId,
+    httpStatus: 200,
+    body: sealed,
+    elapsedMs: 12,
+  }));
+  const { summary } = evaluateQaBoundarySealMatrix(runs);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.passed, 7);
+  assert.equal(summary.client_observe_ms, CLIENT_OBSERVE_MS);
+});
+
 test('summarizeQaBoundaryResults aggregates pass/fail ids', () => {
   const summary = summarizeQaBoundaryResults([
     { ok: true, id: 'a' },
@@ -191,4 +239,5 @@ test('summarizeQaBoundaryResults aggregates pass/fail ids', () => {
   assert.equal(summary.failed, 1);
   assert.deepEqual(summary.failedIds, ['b']);
   assert.equal(summary.client_seal_boundary_ms, CLIENT_SEAL_BOUNDARY_MS);
+  assert.equal(summary.client_observe_ms, CLIENT_OBSERVE_MS);
 });

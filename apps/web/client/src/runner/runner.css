@@ -42,3 +42,17 @@
   .runner-logs .runner-detail-actions h2 { flex-basis: 100%; }
   .runner-detail-actions .btn { max-width: 100%; white-space: normal; }
 }
+
+.runner .workspace-walkthrough-note {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #9eb6d4;
+  border-radius: 10px;
+  background: #eef4fb;
+  color: #243447;
+  max-width: 52rem;
+  line-height: 1.45;
+}
+.runner .status-warn {
+  color: #6a4a12;
+}
