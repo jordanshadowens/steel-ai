@@ -116,7 +116,7 @@ Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** 
 | `POST /cloud-runtime/api/billing/checkout` | `200` staging stub (no Stripe charge) |
 | Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
 | `GET /cloud-runtime/api/workflows?status=published` | Includes seven staging-local agent walkthrough workflows (`project-manager` … `evaluator`) |
-| `POST /cloud-runtime/api/runs` | Starts a staging-local run for a published agent workflow (`execution=staging-local`; does not call the Cloud Run hub) |
+| `POST /cloud-runtime/api/runs` | Seals a staging-local run for a published agent workflow (`status=sealed`, `execution=staging-local`; does not call the Cloud Run hub). `product-tester` must not linger at `local_running`/`hub` (DEF-STG-01). |
 
 **Residual portal gate:** steel-web may still 401 connections/billing/observability/keys before proxy. Creator client `mode=local` walkthrough stubs keep those surfaces usable until portal allows local through. When `/api/workflows` returns 401/404 under `mode=local`, the client injects the seven seeded library rows so Creator/Runner still list them; execution still requires open-runtime `POST /api/runs`. Production (`api.steelai.dev`) account login remains required.
 

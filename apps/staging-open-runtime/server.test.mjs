@@ -105,7 +105,8 @@ test('starts a staging-local agent workflow run without calling the Cloud Run hu
   });
   assert.equal(created.status, 200);
   assert.match(created.json.run_id, /^stg-run-/);
-  assert.equal(created.json.status, 'succeeded');
+  assert.equal(created.json.status, 'sealed');
+  assert.equal(created.json.error, null);
   assert.equal(created.json.outputs.execution, 'staging-local');
   assert.match(created.json.outputs.summary, /Hub .* was not called/i);
   assert.deepEqual(created.json.visited, ['collect', 'plan', 'finish']);
@@ -114,11 +115,54 @@ test('starts a staging-local agent workflow run without calling the Cloud Run hu
   assert.equal(listed.status, 200);
   assert.equal(listed.json.runs.length, 1);
   assert.equal(listed.json.runs[0].run_id, created.json.run_id);
+  assert.equal(listed.json.runs[0].status, 'sealed');
 
   const detail = await hit('GET', `/api/runs/${created.json.run_id}`);
   assert.equal(detail.status, 200);
   assert.equal(detail.json.run.outputs.hub_agent, 'coding');
   assert.equal(detail.json.run.outputs.execution, 'staging-local');
+  assert.notEqual(detail.json.run.current_step, 'hub');
+  assert.notEqual(detail.json.run.status, 'local_running');
+});
+
+test('product-tester seals quickly without local_running/hub hang (DEF-STG-01)', async () => {
+  const started = Date.now();
+  const created = await hit('POST', '/api/runs', {
+    workflow_id: 'product-tester',
+    inputs: { scope: 'Validate hang fix for product-tester' },
+  });
+  const elapsed = Date.now() - started;
+  assert.equal(created.status, 200);
+  assert.ok(elapsed < 2_000, `product-tester took ${elapsed}ms; expected <2000ms seal`);
+  assert.equal(created.json.status, 'sealed');
+  assert.equal(created.json.error, null);
+  assert.equal(created.json.outputs.execution, 'staging-local');
+  assert.equal(created.json.outputs.hub_agent, 'tester');
+  assert.match(created.json.outputs.summary, /Hub .* was not called/i);
+  assert.equal(created.json.run.status, 'sealed');
+  assert.equal(created.json.run.current_step, 'finish');
+  assert.notEqual(created.json.run.current_step, 'hub');
+
+  const controlStarted = Date.now();
+  const control = await hit('POST', '/api/runs', {
+    workflow_id: 'project-manager',
+    inputs: { goal: 'Control seal timing' },
+  });
+  const controlElapsed = Date.now() - controlStarted;
+  assert.equal(control.status, 200);
+  assert.equal(control.json.status, 'sealed');
+  assert.ok(controlElapsed < 2_000, `project-manager took ${controlElapsed}ms`);
+});
+
+test('rejects missing required product-tester scope without hanging', async () => {
+  const started = Date.now();
+  const created = await hit('POST', '/api/runs', {
+    workflow_id: 'product-tester',
+    inputs: {},
+  });
+  assert.ok(Date.now() - started < 1_000);
+  assert.equal(created.status, 400);
+  assert.match(created.json.error, /Missing required input: scope/i);
 });
 
 test('serves connections, keys, billing, observability, and eval without auth', async () => {

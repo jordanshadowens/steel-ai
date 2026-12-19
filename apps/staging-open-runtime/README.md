@@ -13,9 +13,13 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 | API keys | `GET/POST /api/account/keys` succeed without auth. Client uses walkthrough tokens when `/cloud-keys` still requires Bearer. |
 | Observability + eval | `/api/observability/*` and `/api/agent/v1/transactions` return usable empty/demo JSON without auth. |
 | Billing | `/api/billing/checkout|portal|onboarding` return a staging stub notice (no Stripe charge). Production still requires sign-in. |
-| Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` completes locally (`execution=staging-local`). Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
+| Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` seals locally (`status=sealed`, `execution=staging-local`) within a few seconds. Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
 
-Do **not** re-enable staging login from this service. Production auth is unchanged.
+### product-tester hang (DEF-STG-01 / DEF-B647-01 / DEF-821D-01)
+
+Live staging previously left `product-tester` at `local_running` / `current_step=hub` while awaiting a hub dispatch that the public hub does not expose (health JSON only). `project-manager` sealed quickly because it never entered that wait. This service **never** awaits hub dispatch: required inputs fail fast with `400`; valid runs seal as `sealed` with `execution=staging-local`. Redeploy this image to clear the hang on Cloud Run.
+
+Do **not** re-enable staging login from this service. Production auth is unchanged. Do **not** treat this PR as a production release.
 
 ## Deploy note (infra)
 

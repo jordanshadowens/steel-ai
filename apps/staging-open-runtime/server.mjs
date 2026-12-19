@@ -1,11 +1,8 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import {
-  AGENT_HUB_URL,
-  seedPublishedAgentWorkflows,
-  stagingLocalRunSummary,
-} from './agentWorkflows.mjs';
+import { completeStagingLocalAgentRun } from './agentRunExecution.mjs';
+import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
 
 const port = Number(process.env.PORT || 8080);
 
@@ -420,35 +417,15 @@ async function handleRuns(req, res, path) {
     const inputs = body.inputs && typeof body.inputs === 'object' && !Array.isArray(body.inputs)
       ? body.inputs
       : {};
-    const now = new Date().toISOString();
-    const runId = 'stg-run-' + randomUUID().slice(0, 8);
-    const summary = stagingLocalRunSummary(row.definition, inputs);
-    const outputs = {
-      ...inputs,
-      agent_hub: AGENT_HUB_URL,
-      hub_agent: row.definition.hub_agent,
-      execution: 'staging-local',
-      summary,
-    };
-    const run = {
-      run_id: runId,
-      workflow_id: workflowId,
+    // Seals staging-local immediately. Never awaits hub (product-tester hang DEF-STG-01).
+    const completed = completeStagingLocalAgentRun({
+      workflowId,
       version: row.version,
-      status: 'succeeded',
-      current_step: 'finish',
+      definition: row.definition,
       inputs,
-      outputs,
-      created_at: now,
-      updated_at: now,
-    };
-    runsById.set(runId, run);
-    // Completes locally. Does not HTTP-call the Cloud Run hub.
-    send(res, 200, {
-      run_id: runId,
-      status: 'succeeded',
-      outputs,
-      visited: ['collect', 'plan', 'finish'],
     });
+    if (completed.run) runsById.set(completed.run.run_id, completed.run);
+    send(res, completed.httpStatus, completed.body);
     return true;
   }
 
