@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { completeStagingLocalAgentRun } from './agentRunExecution.mjs';
+import { completeStagingLocalAgentRun, withAgentRunBudget } from './agentRunExecution.mjs';
 import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
 
 const port = Number(process.env.PORT || 8080);
@@ -417,13 +417,24 @@ async function handleRuns(req, res, path) {
     const inputs = body.inputs && typeof body.inputs === 'object' && !Array.isArray(body.inputs)
       ? body.inputs
       : {};
-    // Seals staging-local immediately. Never awaits hub (product-tester hang DEF-STG-01).
-    const completed = completeStagingLocalAgentRun({
+    // Seals staging-local under AGENT_RUN_BUDGET_MS. Never awaits hub
+    // (DEF-STG-01 / pt-2 companion): budget keeps consecutive PT samples off the
+    // ~15s TimeoutError and ~30s gateway 504 windows.
+    const budgeted = await withAgentRunBudget(() => completeStagingLocalAgentRun({
       workflowId,
       version: row.version,
       definition: row.definition,
       inputs,
-    });
+    }));
+    if (!budgeted.ok) {
+      send(res, 504, {
+        error: budgeted.error,
+        elapsed_ms: budgeted.elapsed_ms,
+        execution: 'staging-local',
+      });
+      return true;
+    }
+    const completed = budgeted.value;
     if (completed.run) runsById.set(completed.run.run_id, completed.run);
     send(res, completed.httpStatus, completed.body);
     return true;

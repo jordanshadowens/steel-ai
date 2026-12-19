@@ -19,6 +19,10 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 
 Live staging previously left `product-tester` at `local_running` / `current_step=hub` while awaiting a hub dispatch that the public hub does not expose (health JSON only). `project-manager` sealed quickly because it never entered that wait. This service **never** awaits hub dispatch: required inputs fail fast with `400`; valid runs seal as `sealed` with `execution=staging-local`. Redeploy this image to clear the hang on Cloud Run.
 
+### pt-2 companion (run-692239ce)
+
+QA 14s boundary repro #2 timed out on consecutive `product-tester` samples labeled **pt-1** and **pt-2** (~15s `TimeoutError`). Waiting further hits `GATEWAY_UPSTREAM_MS` (~30s) as HTTP **504** — a failure mode, not an SLA. Open-runtime races `POST /api/runs` under `AGENT_RUN_BUDGET_MS` (5s) so both samples seal under `CLIENT_SYNC_BOUNDARY_MS` (14s). Lab spot-check: `pt2CompanionSpotCheck.test.mjs`.
+
 Do **not** re-enable staging login from this service. Production auth is unchanged. Do **not** treat this PR as a production release.
 
 ## Deploy note (infra)
