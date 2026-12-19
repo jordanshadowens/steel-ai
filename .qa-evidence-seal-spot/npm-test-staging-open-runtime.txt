@@ -1,0 +1,40 @@
+
+> test:staging-open-runtime
+> node --test apps/staging-open-runtime/*.test.mjs
+
+✔ AGENT_RUN_BUDGET_MS stays under client TimeoutError window (1.319425ms)
+✔ seal spot constants match 14s sync boundary contract (0.24007ms)
+✔ withAgentRunBudget resolves fast work under budget (1.500202ms)
+✔ withAgentRunBudget fails when work exceeds budget (21.433409ms)
+✔ missingRequiredInput detects product-tester scope (50.410571ms)
+✔ refuseHubDispatch returns failed without hub_called (0.691118ms)
+✔ completeStagingLocalAgentRun seals product-tester without hub step (1.586308ms)
+✔ completeStagingLocalAgentRun seals project-manager control path (1.157936ms)
+✔ completeStagingLocalAgentRun fails fast on missing required input (1.210273ms)
+✔ completeStagingLocalAgentRun fails closed when execution is not staging-local (0.562648ms)
+✔ probeHubHealth respects AbortSignal timeout budget (32.807307ms)
+✔ seal spot budgets sit under TimeoutError window (81.85596ms)
+✔ seal spot (run-803b8c62): product-tester samples seal under 14s (108.478244ms)
+✔ seal spot: project-manager control seals under budget (5.513413ms)
+✔ seal spot: control-vs-peer parity under 14s (DEF-0646-01) (6.17381ms)
+✔ seal spot: marketing-agent seals under 14s (GTM gate) (6.064148ms)
+✔ seal spot: missing product-tester scope fails fast (73.831237ms)
+✔ seal spot: health advertises sync boundary markers (7.08508ms)
+✔ lists empty designer types for staging walkthrough (89.706291ms)
+✔ creates and fetches a designer type in memory (21.375245ms)
+✔ returns an empty approvals inbox (4.921623ms)
+✔ keeps local runtime-config for login-off staging (4.829221ms)
+✔ health exposes seal_policy markers for seal spot (63.107242ms)
+✔ seeds seven published staging-local agent workflows (16.261303ms)
+✔ starts a staging-local agent workflow run without calling the Cloud Run hub (14.579044ms)
+✔ product-tester seals quickly without local_running/hub hang (DEF-STG-01) (7.72366ms)
+✔ rejects missing required product-tester scope without hanging (3.196971ms)
+✔ serves connections, keys, billing, observability, and eval without auth (82.991519ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 727.857116

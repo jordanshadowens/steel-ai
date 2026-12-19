@@ -1,0 +1,19 @@
+
+> test:seal-spot
+> node --test apps/staging-open-runtime/sealTimingSpotCheck.test.mjs
+
+✔ seal spot budgets sit under TimeoutError window (9.004091ms)
+✔ seal spot (run-803b8c62): product-tester samples seal under 14s (56.096ms)
+✔ seal spot: project-manager control seals under budget (7.53562ms)
+✔ seal spot: control-vs-peer parity under 14s (DEF-0646-01) (6.470735ms)
+✔ seal spot: marketing-agent seals under 14s (GTM gate) (2.873895ms)
+✔ seal spot: missing product-tester scope fails fast (3.037435ms)
+✔ seal spot: health advertises sync boundary markers (1.818302ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 288.074454

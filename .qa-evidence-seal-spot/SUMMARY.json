@@ -1,0 +1,17 @@
+{
+  "taskId": "run-2caf50de",
+  "task": "run-803b8c62 seal spot",
+  "date": "2026-12-19",
+  "branch": "cursor/seal-spot-2caf50de",
+  "upstream": "run-803b8c62",
+  "validation": {
+    "npm run test:seal-spot": "7/7 pass",
+    "npm run test:staging-open-runtime": "28/28 pass",
+    "npm run check": "pass"
+  },
+  "changes": [
+    "CLIENT_SYNC_BOUNDARY_MS / SEAL_POLICY / withAgentRunBudget on open-runtime",
+    "sealTimingSpotCheck.test.mjs (5× PT, PM control, parity, marketing, health)",
+    "npm run test:seal-spot"
+  ]
+}
