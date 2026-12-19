@@ -1,5 +1,5 @@
 /**
- * Seal timing spot-check (run-0aaf2b34 / run-ecd02a8b).
+ * Seal timing spot-check (run-0aaf2b34 / run-3357560a).
  *
  * Mirrors QA TC-14S-BOUNDARY-REPRO2 against the local open-runtime:
  * repeated product-tester seals, project-manager control, and missing-scope
