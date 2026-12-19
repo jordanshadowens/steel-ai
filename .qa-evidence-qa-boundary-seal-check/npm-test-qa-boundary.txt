@@ -1,0 +1,23 @@
+
+> test:qa-boundary-seal-check
+> node --test apps/staging-open-runtime/qaBoundarySealCheck.test.mjs apps/staging-open-runtime/qaBoundarySealCheck.integration.test.mjs
+
+✔ QA boundary seal check PASSes health + seven-agent matrix locally (93.41922ms)
+✔ QA boundary constants sit below client TimeoutError (1.2887ms)
+✔ evaluateHealthSealMarkers passes deployed sync-seal health (0.263516ms)
+✔ evaluateHealthSealMarkers fails undeployed health without seal_policy (DEF-37BB-01) (0.279021ms)
+✔ evaluateWorkflowDefinition requires staging-local execution (0.463821ms)
+✔ evaluateRunSealBoundary passes sealed product-tester under 14s (0.438693ms)
+✔ evaluateRunSealBoundary fails sealed run missing execution=staging-local (0.314632ms)
+✔ evaluateRunSealBoundary fails hub Rate exceeded inside 14s (not sealed) (1.84363ms)
+✔ evaluateRunSealBoundary fails 504 hang past boundary (0.33761ms)
+✔ evaluateAdjacentBelowSeal enforces 13s adjacent gate (29.422622ms)
+✔ summarizeQaBoundaryResults aggregates pass/fail ids (1.56701ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 301.053334

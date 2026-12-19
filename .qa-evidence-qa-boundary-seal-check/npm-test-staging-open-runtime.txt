@@ -1,0 +1,44 @@
+
+> test:staging-open-runtime
+> node --test apps/staging-open-runtime/*.test.mjs
+
+✔ AGENT_RUN_BUDGET_MS stays under client TimeoutError window (1.183484ms)
+✔ QA boundary seal check constants match 14s contract (run-fd415b75) (0.20781ms)
+✔ withAgentRunBudget resolves fast work under budget (0.44137ms)
+✔ withAgentRunBudget fails when work exceeds budget (20.357373ms)
+✔ missingRequiredInput detects product-tester scope (0.323374ms)
+✔ refuseHubDispatch returns failed without hub_called (0.267682ms)
+✔ completeStagingLocalAgentRun seals product-tester without hub step (43.957795ms)
+✔ completeStagingLocalAgentRun seals project-manager control path (0.946903ms)
+✔ completeStagingLocalAgentRun fails fast on missing required input (0.483802ms)
+✔ completeStagingLocalAgentRun fails closed when execution is not staging-local (0.405798ms)
+✔ probeHubHealth respects AbortSignal timeout budget (28.076647ms)
+✔ QA boundary seal check PASSes health + seven-agent matrix locally (199.807552ms)
+✔ QA boundary constants sit below client TimeoutError (1.342491ms)
+✔ evaluateHealthSealMarkers passes deployed sync-seal health (0.267772ms)
+✔ evaluateHealthSealMarkers fails undeployed health without seal_policy (DEF-37BB-01) (0.282123ms)
+✔ evaluateWorkflowDefinition requires staging-local execution (0.462051ms)
+✔ evaluateRunSealBoundary passes sealed product-tester under 14s (0.489683ms)
+✔ evaluateRunSealBoundary fails sealed run missing execution=staging-local (0.336515ms)
+✔ evaluateRunSealBoundary fails hub Rate exceeded inside 14s (not sealed) (1.858035ms)
+✔ evaluateRunSealBoundary fails 504 hang past boundary (0.248842ms)
+✔ evaluateAdjacentBelowSeal enforces 13s adjacent gate (0.584767ms)
+✔ summarizeQaBoundaryResults aggregates pass/fail ids (1.354162ms)
+✔ lists empty designer types for staging walkthrough (100.874855ms)
+✔ creates and fetches a designer type in memory (71.406634ms)
+✔ returns an empty approvals inbox (4.475965ms)
+✔ keeps local runtime-config for login-off staging (4.873593ms)
+✔ health exposes seal_policy markers for QA boundary seal check (6.413954ms)
+✔ seeds seven published staging-local agent workflows (77.174789ms)
+✔ starts a staging-local agent workflow run without calling the Cloud Run hub (8.431506ms)
+✔ product-tester seals quickly without local_running/hub hang (DEF-STG-01) (5.029711ms)
+✔ rejects missing required product-tester scope without hanging (2.137418ms)
+✔ serves connections, keys, billing, observability, and eval without auth (13.695738ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 825.728337
