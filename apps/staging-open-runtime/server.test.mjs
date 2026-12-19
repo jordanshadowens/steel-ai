@@ -4,6 +4,12 @@ import {
   CLIENT_SEAL_BOUNDARY_MS,
   SEAL_POLICY,
 } from './agentRunExecution.mjs';
+import {
+  evaluateHealthSealMarkers,
+  evaluateRunSealBoundary,
+  evaluateWorkflowDefinition,
+  summarizeQaBoundaryResults,
+} from './qaBoundarySealCheck.mjs';
 import { createOpenRuntimeServer, resetOpenRuntimeState } from './server.mjs';
 
 let server;
@@ -278,4 +284,31 @@ test('spot-check: all published agent workflows seal under 14s', async () => {
     assert.notEqual(created.json.run?.current_step, 'hub');
     assert.notEqual(created.json.run?.status, 'local_running');
   }
+});
+
+test('QA boundary seal check: health, defs, and product-tester (run-5955d9fb)', async () => {
+  const health = await hit('GET', '/api/health');
+  const healthCheck = evaluateHealthSealMarkers(health.json);
+  assert.equal(healthCheck.ok, true, healthCheck.reasons?.join('; '));
+
+  const detail = await hit('GET', '/api/workflows/product-tester');
+  const defCheck = evaluateWorkflowDefinition(detail.json.versions[0].definition, 'product-tester');
+  assert.equal(defCheck.ok, true, defCheck.reasons?.join('; '));
+
+  const started = Date.now();
+  const created = await hit('POST', '/api/runs', {
+    workflow_id: 'product-tester',
+    inputs: { scope: 'run-5955d9fb QA boundary seal check' },
+  });
+  const sealCheck = evaluateRunSealBoundary({
+    workflowId: 'product-tester',
+    httpStatus: created.status,
+    body: created.json,
+    elapsedMs: Date.now() - started,
+  });
+  assert.equal(sealCheck.ok, true, sealCheck.reasons?.join('; '));
+
+  const summary = summarizeQaBoundaryResults([healthCheck, defCheck, sealCheck]);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.failed, 0);
 });
