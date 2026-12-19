@@ -1,0 +1,26 @@
+{
+  "taskId": "run-4ba909c9",
+  "task": "run-fd415b75 QA boundary seal check",
+  "date": "2026-12-19",
+  "branch": "cursor/qa-boundary-seal-check-frontend-fd415",
+  "upstream": "run-fd415b75",
+  "bvaLadderMs": { "accept": 14000, "clientTimeout": 15000, "observe": 16000 },
+  "changes": [
+    "CLIENT_SYNC_BOUNDARY_MS=14000 on createRun",
+    "CLIENT_OBSERVE_MS=16000 documented + RunMonitor past-observe warning",
+    "Hub-wait and past-14s warnings; Running… suppressed on hub wait",
+    "Timeout copy names 14s/15s/16s ladder"
+  ],
+  "acceptanceCriteria": [
+    "createRun aborts at 14s QA seal acceptance ceiling",
+    "Timeout message references seal-locally and 16s observe window",
+    "RunMonitor surfaces hub wait, past-14s, and past-16s observe states",
+    "No unrelated redesign"
+  ],
+  "accessibility": { "labVerified": true, "wcagClaim": "Alert/status roles; not full AA audit" },
+  "performance": { "lab": "createRun aborts at 14s", "coreWebVitals": "Not measured with RUM" },
+  "knownLimitations": [
+    "Does not redeploy open-runtime; QA seal check must still pass on the server",
+    "16s is observe/abort window only — success remains sealed under 14s"
+  ]
+}
