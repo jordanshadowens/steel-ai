@@ -65,16 +65,20 @@ it('keeps production activity views available beside the eval monitor', () => {
     expect(screen.getByRole('button', { name: label })).toBeTruthy();
   }
 
-  expect(screen.getByText('Audit trail panel')).toBeTruthy();
-
-  fireEvent.click(screen.getByRole('button', { name: 'Eval monitor' }));
+  expect(screen.getByRole('search', { name: 'Find production or evaluation activity' })).toBeTruthy();
+  // Default view is eval monitor (#23 landing); find form remains from #24.
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
-  expect(screen.queryByText('Audit trail panel')).toBeNull();
+  expect(screen.getByRole('group', { name: 'Evaluation' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: 'Production activity' })).toBeTruthy();
 
-  // Operators can return to production activity without leaving Observability.
+  fireEvent.click(screen.getByRole('button', { name: 'Audit trail' }));
+  expect(screen.getByText('Audit trail panel')).toBeTruthy();
+  expect(screen.queryByText('Eval monitor panel')).toBeNull();
+
+  // Operators can move across production activity without leaving Observability.
   fireEvent.click(screen.getByRole('button', { name: 'Traffic' }));
   expect(screen.getByText('Traffic panel')).toBeTruthy();
-  expect(screen.queryByText('Eval monitor panel')).toBeNull();
+  expect(screen.queryByText('Audit trail panel')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Usage' }));
   expect(screen.getByText('Usage panel')).toBeTruthy();

@@ -1,4 +1,5 @@
 import { getSession, sessionIsCurrent } from '../auth/session';
+import { isLocalWalkthrough, localEvaluationTransactions } from '../cloud/localWalkthrough';
 
 /** Agent transaction with optional Artificial Analysis leaderboard matches. */
 export type EvaluationTransaction = {
@@ -18,6 +19,15 @@ export type EvaluationTransaction = {
   reference_cost_per_task: number | null;
   prompt: string | null;
   response: string | null;
+  /** Token fields already returned by staging `/api/agent/v1/transactions`. */
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_read_tokens?: number | null;
+  context_tokens?: number | null;
+  context_window?: number | null;
+  /** Optional join keys when the runtime records them. Never invented by the client. */
+  run_id?: string | null;
+  execution_id?: string | null;
 };
 
 /**
@@ -46,9 +56,17 @@ async function readTransactions(response: Response): Promise<EvaluationTransacti
 /**
  * Loads evaluation transactions from `/api/agent/v1/transactions` only.
  * Rejects HTML SPA fallbacks. Does not fall back to `/eval/api/transactions`.
+ *
+ * DEF-07 server ownership: steel-web returns 401 without a valid workspace cookie
+ * and performs cookie→Bearer when the cookie is valid; steel-ai-core returns 401
+ * when identity is absent. A CREATOR_REF redeploy does not close the portal leak.
+ *
+ * mode=local: HTTP 200 JSON uses the server `transactions` rows as-is. Walkthrough
+ * samples apply only when the response is not OK (401/503/…).
  */
 export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
   const session = getSession();
+  // Client gate only — does not replace gateway/runtime 401 for bare HTTP callers.
   if (
     session.mode !== 'local' &&
     !(session.mode === 'account' && (session.idToken || session.cookieAuthenticated))
@@ -74,5 +92,36 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
   if (!sessionIsCurrent(session.epoch)) {
     throw new Error('The workspace session changed. The previous response was discarded.');
   }
+  // mode=local walkthrough samples only after a non-OK response — never replace HTTP 200 rows.
+  if (!response.ok && isLocalWalkthrough()) {
+    await response.body?.cancel().catch(() => {});
+    return localEvaluationTransactions();
+  }
   return readTransactions(response);
+}
+
+export function transactionIsMatched(transaction: EvaluationTransaction): boolean {
+  return Boolean(transaction.matched_slug || transaction.matched_name);
+}
+
+export function transactionJoinIds(transaction: EvaluationTransaction): string[] {
+  return [...new Set(
+    [transaction.task_id, transaction.run_id, transaction.execution_id]
+      .map(value => (value ?? '').trim())
+      .filter(Boolean),
+  )];
+}
+
+export function findTransactionById(
+  transactions: EvaluationTransaction[],
+  query: string,
+): EvaluationTransaction | undefined {
+  const value = query.trim();
+  if (!value) return undefined;
+  return transactions.find(transaction =>
+    transaction.task_id === value
+    || String(transaction.id) === value
+    || transaction.run_id === value
+    || transaction.execution_id === value,
+  );
 }

@@ -1,0 +1,40 @@
+{
+  "taskId": "launch-landing-frontend-impl",
+  "date": "2026-12-18",
+  "status": "complete",
+  "branch": "cursor/launch-landing-frontend-impl",
+  "positioningHonored": "AI workflows you can author, run, and prove — Creator + Runner + Data Designer + Eval/Obs + keys/DB/provider/Stripe",
+  "voice": "Precise industrial steel/slate/signal cyan; no purple AI defaults; no fabricated social proof",
+  "changes": [
+    "New marketing landing at / (hosting-landing → public/)",
+    "Signup redirect framed for workspace creation → /app/#/signup",
+    "AccountGate signup intent copy and primary email-link path",
+    "Billing plan summary BASIC Free / Developer $29.99",
+    "Observability defaults to Eval monitor; groups Evaluation vs Production tabs",
+    "EvaluationMonitor alert + Retry",
+    "Connections auth aligned with Billing/ApiKeys; optional secrets when configured",
+    "ApiKeys empty Creator CTA, clipboard error, live docs link",
+    "Runner version loading/error; Designer empty library copy",
+    "Montserrat font token consistency"
+  ],
+  "tests": {
+    "vitestScoped": "landingContent, Billing, Observability, EvaluationMonitor, AccountGate — passed",
+    "typecheck": "apps/web check — passed",
+    "knownFlake": "UsageMeter.test.tsx fails when local obs middleware returns empty (pre-existing; unrelated)"
+  },
+  "accessibility": {
+    "landing": "Skip link, landmark structure, 44px targets, focus-visible, reduced-motion",
+    "labVerified": true,
+    "wcagClaim": "Targeted AA checks on landing structure/contrast intent; not a full audit pass"
+  },
+  "performance": {
+    "lab": "Static landing HTML/CSS/JS; no SPA boot on /",
+    "coreWebVitals": "Not measured with RUM; laboratory only — distinguish from field data",
+    "lcpTarget": "<=2.5s expected for static hero; not field-verified"
+  },
+  "blockersForTesterInfra": [
+    "Portal host must serve public/index.html at / alongside /app/",
+    "Staging login-off remains an infra concern for account-backed settings/Stripe",
+    "Do not treat as production release recommendation"
+  ]
+}

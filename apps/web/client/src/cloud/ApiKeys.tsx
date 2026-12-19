@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useListWorkflowsQuery } from '../api/steelApi';
 import { getSession, sessionIsCurrent } from '../auth/session';
 import { ModalDialog } from '../app/FocusTrap';
+import { isLocalWalkthrough, localKeyRequest } from './localWalkthrough';
 import './api-keys.css';
 
 type Key = { id: string; kind: string; personal?: boolean; name?: string; expiresAt: number; lastUsedAt?: number; revoked?: boolean; workflowIds?: string[] };
@@ -13,6 +14,10 @@ const workflowLabel = (id: string) => id.replace(/[-_]+/g, ' ').replace(/(^| )([
 
 async function keyRequest<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const session = getSession();
+  // Staging login-off: keys service requires Bearer; use in-tab walkthrough tokens instead.
+  if (isLocalWalkthrough()) {
+    return localKeyRequest<T>(path, method, body);
+  }
   if (!session.idToken && !session.cookieAuthenticated) throw new Error('Sign in to the cloud workspace before managing tokens.');
   const response = await fetch('/cloud-keys/api/account/keys' + path, {
     method, cache: 'no-store', credentials: session.cookieAuthenticated ? 'same-origin' : 'omit', redirect: 'error', signal,
@@ -42,6 +47,7 @@ async function keyRequest<T>(path = '', method = 'GET', body?: unknown, signal?:
 }
 
 export function ApiKeys() {
+  const walkthrough = isLocalWalkthrough();
   const [keys, setKeys] = useState<Key[]>();
   const loadOrder = useRef(0);
   const changing = useRef(false);
@@ -62,6 +68,7 @@ export function ApiKeys() {
   const filteredWorkflows = workflows.filter(([id,name]) => (id + ' ' + name).toLowerCase().includes(scopeSearch.trim().toLowerCase()));
   const visible = keys?.filter(key => (filter === 'all' || (filter === 'active' ? status(key) === 'Active' : status(key) !== 'Active')) &&
     [key.name, ...key.workflowIds ?? []].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const canCreate = Boolean(name.trim()) && (walkthrough || selected.length > 0);
 
   async function load(signal?: AbortSignal) {
     const request = ++loadOrder.current;
@@ -89,13 +96,25 @@ export function ApiKeys() {
       <div><h2 id="settings-tokens-title">Personal access tokens</h2><p>Connect a local agent or integration to published workflows in this workspace.</p></div>
       <button className="btn btn-primary" type="button" disabled={busy || !!issued} onClick={() => setCreating(!creating)}>{creating ? 'Close form' : 'Create token'}</button>
     </header>
+    {walkthrough && (
+      <p className="workspace-walkthrough-note" role="status">
+        Staging login-off walkthrough: tokens stay in this browser tab (`steel_stg_…`) and are not issued by the cloud keys service.
+      </p>
+    )}
     {error && <p className="workspace-keys-error" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {issued && <section className="workspace-keys-secret" aria-label="New personal access token">
       <h2>{label(issued)} is ready</h2>
       <p>Copy your token now. This is the only time it will be shown.</p>
       <code>{issued.key}</code>
-      <div><button type="button" className="btn btn-primary" onClick={() => void perform(async () => { await navigator.clipboard.writeText(issued.key); setNotice('Token copied.'); })}>Copy token</button>
+      <div><button type="button" className="btn btn-primary" onClick={() => void perform(async () => {
+        try {
+          await navigator.clipboard.writeText(issued.key);
+          setNotice('Token copied.');
+        } catch {
+          throw new Error('Could not copy automatically. Select the token and copy it manually.');
+        }
+      })}>Copy token</button>
       <button type="button" className="btn" onClick={() => setIssued(undefined)}>Done</button></div>
     </section>}
     {creating && <form className="workspace-token-form" onSubmit={event => {
@@ -120,7 +139,16 @@ export function ApiKeys() {
         <p>Allow this token to read and run the selected workflows and send local run telemetry.</p>
         {versions.isLoading && <p role="status">Loading published workflows…</p>}
         {versions.isError && <button type="button" className="btn" onClick={() => void versions.refetch()}>Retry loading workflows</button>}
-        {versions.isSuccess && workflows.length === 0 && <p>Publish a workflow in Creator to make it available here.</p>}
+        {versions.isSuccess && workflows.length === 0 && (
+          <div className="workspace-token-empty">
+            <p>
+              {walkthrough
+                ? 'No published workflows in this temporary workspace. You can still create a walkthrough token with empty scope.'
+                : 'Publish a workflow in Creator to make it available here.'}
+            </p>
+            {!walkthrough && <a className="btn" href="/app/#/">Open Creator</a>}
+          </div>
+        )}
         {workflows.length > 8 && <label className="workspace-scope-search">Find published workflows
           <input type="search" value={scopeSearch} onChange={event => setScopeSearch(event.target.value)} placeholder="Workflow name or ID" />
           <small>{selected.length} selected</small>
@@ -132,10 +160,10 @@ export function ApiKeys() {
           <span><strong>{name}</strong>{name !== id && <small>{id}</small>}</span>
         </label>)}</div>
       </fieldset>
-      <button className="btn btn-primary" disabled={busy || !!issued || !name.trim() || !selected.length}>Create personal access token</button>
+      <button className="btn btn-primary" disabled={busy || !!issued || !canCreate}>Create personal access token</button>
     </form>}
     <section className="workspace-key-list" aria-label="Workspace tokens">
-      <div className="workspace-token-toolbar"><h2>Workspace tokens</h2><a href="/docs#workflow-execution">Developer API guide</a></div>
+      <div className="workspace-token-toolbar"><h2>Workspace tokens</h2><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/authentication.md">Developer API guide</a></div>
       <div className="workspace-token-tools">
         <label>Find tokens<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or workflow" /></label>
         <label>Status<select value={filter} onChange={event => setFilter(event.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All tokens</option></select></label>

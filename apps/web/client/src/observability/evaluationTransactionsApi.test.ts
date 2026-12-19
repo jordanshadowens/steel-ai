@@ -19,6 +19,11 @@ const sample = {
       reference_cost_per_task: null,
       prompt: 'p',
       response: 'r',
+      input_tokens: 12,
+      output_tokens: 4,
+      cache_read_tokens: 2,
+      context_tokens: 16,
+      context_window: null,
     },
   ],
 };
@@ -112,6 +117,75 @@ it('rejects non-JSON responses without falling back to /eval/api/transactions', 
   await expect(fetchEvaluationTransactions()).rejects.toThrow(/non-JSON/i);
   expect(calls).toBe(1);
   expect(seenUrl).toBe('/api/agent/v1/transactions');
+});
+
+it('mode=local returns server transaction rows on HTTP 200 without walkthrough substitution', async () => {
+  const serverRows = [
+    {
+      ...sample.transactions[0],
+      id: 'server-local-200',
+      task_id: 'from-server',
+      provider: 'server-provider',
+      prompt: 'server prompt',
+      response: 'server response',
+    },
+  ];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      new Response(JSON.stringify({ transactions: serverRows }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({ mode: 'local', epoch: 1 }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  const rows = await fetchEvaluationTransactions();
+  expect(rows).toEqual(serverRows);
+  expect(rows[0].provider).toBe('server-provider');
+  expect(rows[0].provider).not.toBe('staging-local');
+});
+
+it('mode=local uses walkthrough samples only when the response is not OK', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      new Response(JSON.stringify({ error: 'Workspace session is unavailable.' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({ mode: 'local', epoch: 1 }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  const rows = await fetchEvaluationTransactions();
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows[0].provider).toBe('staging-local');
+  expect(rows[0].task_id).toBe('staging-walkthrough');
+});
+
+it('refuses unsigned account sessions before calling the portal transactions path', async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({
+      mode: 'account',
+      epoch: 1,
+      idToken: undefined,
+      cookieAuthenticated: false,
+    }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  await expect(fetchEvaluationTransactions()).rejects.toThrow(/Sign in before accessing your workspace/);
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it('uses JSON 401 from /api/agent/v1/transactions without falling back to /eval', async () => {

@@ -15,11 +15,13 @@
     "types": [
       "vite/client"
     ],
+    "resolveJsonModule": true,
     "rewriteRelativeImportExtensions": true
   },
   "include": [
     "client/src/**/*.ts",
     "client/src/**/*.tsx",
-    "vite.config.ts"
+    "vite.config.ts",
+    "../staging-open-runtime/agentWorkflowSpecs.json"
   ]
 }

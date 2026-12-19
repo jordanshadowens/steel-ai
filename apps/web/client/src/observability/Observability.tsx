@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useState, type FormEvent } from 'react';
 import { useListRunsQuery, useListWorkflowsQuery } from '../api/steelApi';
 import { runStatusLabel } from '../api/runStatus';
 import { navigate, routeHref, routeSearch } from '../app/router';
@@ -11,11 +11,37 @@ import { EvaluationMonitor } from './EvaluationMonitor';
 import { TrafficLog } from './TrafficLog';
 import { UsageMeter } from './UsageMeter';
 import { ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
+import { fetchEvaluationTransactions } from './evaluationTransactionsApi';
+import {
+  findMatchingTransaction,
+  formatAbsent,
+  findObservabilityTarget,
+  loadProductionCatalog,
+  recordedCost,
+  recordedLatencyMs,
+  recordedVerification,
+} from './productionEvidence';
 import { useRuntimeTimeline } from './runtimeTimeline';
+import { useEvaluationTransactions } from './useEvaluationTransactions';
 import './cloud.css';
+
+function formatUsd(value: number | null): string {
+  return formatAbsent(value, amount =>
+    '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 }));
+}
+
+function formatLatency(value: number | null): string {
+  return formatAbsent(value, amount => amount.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ms');
+}
+
+function openEvalMonitor(taskId: string) {
+  navigate('observability', new URLSearchParams({ view: 'eval-monitor', task: taskId }));
+}
 
 function WorkflowDetail({id, event}: {id: string; event?: string}) {
   const run = useRuntimeTimeline(id);
+  const transactions = useEvaluationTransactions();
+  const linked = findMatchingTransaction(transactions, [id]);
   const verification = run.events.filter(entry => entry.verification).sort((left, right) =>
     (right.time ?? '').localeCompare(left.time ?? '')).at(0)?.verification;
   return <div className="obs-execution">
@@ -23,7 +49,11 @@ function WorkflowDetail({id, event}: {id: string; event?: string}) {
       <div className="obs-toolbar"><h3>{run.run.workflow_id}</h3>
         <a className="run-link" href={routeHref('runner', new URLSearchParams({run:id}))}>Open in Runner</a>
         <a className="run-link" href={routeHref('creator', new URLSearchParams({workflow:run.run.workflow_id,
-          version:String(run.run.version)}))}>Inspect version in Creator</a></div>
+          version:String(run.run.version)}))}>Inspect version in Creator</a>
+        {linked && <button type="button" className="run-link" onClick={() => openEvalMonitor(linked.task_id)}>
+          Open eval transaction
+        </button>}
+      </div>
       <div className="run-table-viewport">
         <table className="run-table" aria-label="Workflow run summary">
           <thead><tr>{['Run ID', 'Version', 'Started', 'Status', 'Outcome', 'Current step','Reported tokens in loaded events'].map(field => <th key={field} scope="col">{field}</th>)}</tr></thead>
@@ -42,6 +72,7 @@ function WorkflowDetail({id, event}: {id: string; event?: string}) {
 function WorkflowRuns({selected, event, select}: {selected?: string; event?: string; select: (id: string) => void}) {
   const runQuery = useListRunsQuery(undefined, {pollingInterval:10000});
   const workflowQuery = useListWorkflowsQuery();
+  const transactions = useEvaluationTransactions();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const names = new Map(workflowQuery.data?.workflows.map(workflow => [workflow.workflow_id, workflow.name || workflow.workflow_id]));
@@ -58,15 +89,31 @@ function WorkflowRuns({selected, event, select}: {selected?: string; event?: str
     </div>
     <div className="run-table-viewport" role="region" aria-label="Workflow history" tabIndex={0}>
       <table className="run-table" aria-label="Workflow history">
-        <thead><tr>{['Workflow', 'Run ID', 'Version', 'Started', 'Status'].map(field => <th key={field} scope="col">{field}</th>)}</tr></thead>
-        <tbody>{visible.map(run => <tr key={run.run_id} data-selected={selected === run.run_id}>
+        <thead><tr>{['Workflow', 'Run ID', 'Version', 'Started', 'Status', 'Verification', 'Cost', 'Latency', 'Eval'].map(field =>
+          <th key={field} scope="col">{field}</th>)}</tr></thead>
+        <tbody>{visible.map(run => {
+          const linked = findMatchingTransaction(transactions, [run.run_id]);
+          const verification = recordedVerification(run);
+          const cost = recordedCost(run) ?? linked?.cost_usd ?? null;
+          const latency = recordedLatencyMs(run) ?? linked?.first_answer_ms ?? linked?.time_ms ?? null;
+          return <tr key={run.run_id} data-selected={selected === run.run_id}>
           <th scope="row"><button type="button" className="run-row-button" aria-pressed={selected === run.run_id}
             onClick={() => select(run.run_id)}>{names.get(run.workflow_id) ?? run.workflow_id}</button></th>
           <td><code>{run.run_id}</code></td><td>{run.version}</td>
-          <td><Timestamp value={run.created_at} /></td><td>{runStatusLabel(run.status)}</td></tr>)}
-        {runQuery.isError ? <tr><td colSpan={5} role="alert">Could not load workflow runs. <button type="button" className="run-link"
+          <td><Timestamp value={run.created_at} /></td><td>{runStatusLabel(run.status)}</td>
+          <td>{verification ? title(verification) : '—'}</td>
+          <td>{linked ? <button type="button" className="run-link" onClick={() => openEvalMonitor(linked.task_id)}>{formatUsd(cost)}</button>
+            : formatUsd(cost)}</td>
+          <td>{linked ? <button type="button" className="run-link" onClick={() => openEvalMonitor(linked.task_id)}>{formatLatency(latency)}</button>
+            : formatLatency(latency)}</td>
+          <td>{linked
+            ? <button type="button" className="run-link" onClick={() => openEvalMonitor(linked.task_id)}>Open eval transaction</button>
+            : '—'}</td>
+        </tr>;
+        })}
+        {runQuery.isError ? <tr><td colSpan={9} role="alert">Could not load workflow runs. <button type="button" className="run-link"
           onClick={() => void runQuery.refetch()}>Retry</button></td></tr>
-          : !visible.length && <tr><td colSpan={5}>{runQuery.isLoading ? 'Loading workflow runs…'
+          : !visible.length && <tr><td colSpan={9}>{runQuery.isLoading ? 'Loading workflow runs…'
             : runs.length ? 'No matching workflow runs.' : 'No workspace runs yet.'}</td></tr>}</tbody>
       </table>
     </div>
@@ -95,13 +142,19 @@ function currentView(search: URLSearchParams): ObsView {
   if (search.get('view') === 'logs') return 'logs';
   if (search.get('view') === 'metrics') return 'metrics';
   if (search.get('view') === 'evaluations') return 'evaluations';
-  // Eval monitor is distinct from agent verification (evaluations).
-  if (search.get('view') === 'eval-monitor' || search.get('view') === 'transactions') return 'eval-monitor';
-  return 'trail';
+  if (search.get('view') === 'trail' || search.get('view') === 'audit') return 'trail';
+  // Default to eval monitor so Evaluation nav opens production-adjacent eval first.
+  if (search.get('view') === 'eval-monitor' || search.get('view') === 'transactions' || !search.get('view')) {
+    return 'eval-monitor';
+  }
+  return 'eval-monitor';
 }
 
 export function Observability() {
   const [search, setSearch] = useState(routeSearch);
+  const [findQuery, setFindQuery] = useState('');
+  const [findStatus, setFindStatus] = useState('');
+  const [finding, setFinding] = useState(false);
   useEffect(() => {
     const update = () => setSearch(routeSearch());
     window.addEventListener('popstate', update);
@@ -118,27 +171,80 @@ export function Observability() {
     if (value.runId) query.set('execution', value.runId);
     navigate('observability', query);
   }
-  const tabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
-    { id: 'trail', label: 'Audit trail' },
+  async function findActivity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = findQuery.trim();
+    if (!query) {
+      setFindStatus('Enter a run ID, execution ID, or task ID.');
+      return;
+    }
+    setFinding(true);
+    setFindStatus('Searching…');
+    try {
+      const [transactions, catalog] = await Promise.all([
+        fetchEvaluationTransactions().catch(() => []),
+        loadProductionCatalog(),
+      ]);
+      const hit = findObservabilityTarget(query, transactions, catalog);
+      if (!hit) {
+        setFindStatus('No matching run, execution, or task.');
+        return;
+      }
+      setFindStatus(hit.label);
+      navigate('observability', hit.query);
+    } catch {
+      setFindStatus('Could not search observability records.');
+    } finally {
+      setFinding(false);
+    }
+  }
+  // Grouped tabs from #23 landing UX; find form above keeps #24 production-evidence search.
+  const evaluationTabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
+    { id: 'eval-monitor', label: 'Eval monitor', query: new URLSearchParams({ view: 'eval-monitor' }) },
+    { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
+    { id: 'workflow-runs', label: 'Workflow Runs', query: new URLSearchParams({ view: 'workflow-runs' }) },
+    { id: 'executions', label: 'Executions', query: new URLSearchParams({ view: 'executions' }) },
+  ];
+  const productionTabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
+    { id: 'trail', label: 'Audit trail', query: new URLSearchParams({ view: 'trail' }) },
     { id: 'traffic', label: 'Traffic', query: new URLSearchParams({ view: 'traffic' }) },
     { id: 'usage', label: 'Usage', query: new URLSearchParams({ view: 'usage' }) },
     { id: 'fleet', label: 'Fleet', query: new URLSearchParams({ view: 'fleet' }) },
-    { id: 'executions', label: 'Executions', query: new URLSearchParams({ view: 'executions' }) },
-    { id: 'workflow-runs', label: 'Workflow Runs', query: new URLSearchParams({ view: 'workflow-runs' }) },
     { id: 'logs', label: 'Logs', query: new URLSearchParams({ view: 'logs' }) },
     { id: 'metrics', label: 'Metrics', query: new URLSearchParams({ view: 'metrics' }) },
-    { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
-    { id: 'eval-monitor', label: 'Eval monitor', query: new URLSearchParams({ view: 'eval-monitor' }) },
   ];
   return <section id="observability" className="operations" aria-label="Evaluation and Observability">
+    <form className="obs-find" role="search" aria-label="Find production or evaluation activity" onSubmit={event => void findActivity(event)}>
+      <label>Find a run, execution, or task
+        <input
+          value={findQuery}
+          onChange={event => setFindQuery(event.target.value)}
+          placeholder="run ID, execution ID, or task_id"
+          autoComplete="off"
+        />
+      </label>
+      <button type="submit" className="run-link" disabled={finding}>{finding ? 'Finding…' : 'Find'}</button>
+      {findStatus && <p role="status">{findStatus}</p>}
+    </form>
     <nav className="obs-toolbar obs-nav" aria-label="Observability views">
-      {tabs.map(tab => <button
-        key={tab.id}
-        type="button"
-        className="run-link"
-        aria-pressed={view === tab.id}
-        onClick={() => navigate('observability', tab.query)}
-      >{tab.label}</button>)}
+      <div className="obs-nav-group" role="group" aria-label="Evaluation">
+        {evaluationTabs.map(tab => <button
+          key={tab.id}
+          type="button"
+          className="run-link"
+          aria-pressed={view === tab.id}
+          onClick={() => navigate('observability', tab.query)}
+        >{tab.label}</button>)}
+      </div>
+      <div className="obs-nav-group" role="group" aria-label="Production activity">
+        {productionTabs.map(tab => <button
+          key={tab.id}
+          type="button"
+          className="run-link"
+          aria-pressed={view === tab.id}
+          onClick={() => navigate('observability', tab.query)}
+        >{tab.label}</button>)}
+      </div>
     </nav>
     {view === 'eval-monitor' ? <EvaluationMonitor />
       : view === 'evaluations' ? <AgentEvaluations openExecution={(agentId, runId) => openAgent({agentId, runId})} />
@@ -150,12 +256,14 @@ export function Observability() {
         executions={view === 'executions'}
         select={openAgent}
         openWorkflow={openWorkflow}
+        openEval={openEvalMonitor}
       />
       : view === 'traffic' ? <TrafficLog />
       : view === 'usage' ? <UsageMeter />
       : <AuditTrail
         openAgent={(agentId, runId) => openAgent({ agentId, runId })}
         openWorkflow={openWorkflow}
+        openEval={openEvalMonitor}
       />}
   </section>;
 }

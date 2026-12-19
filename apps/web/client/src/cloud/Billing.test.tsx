@@ -33,7 +33,11 @@ it('posts to cloud-runtime Stripe billing checkout with workspace credentials', 
   );
 
   render(<Billing />);
-  fireEvent.click(screen.getByRole('button', { name: 'Start checkout' }));
+  expect(screen.getByRole('heading', { name: 'BASIC' })).toBeTruthy();
+  expect(screen.getByText('Free')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Developer' })).toBeTruthy();
+  expect(screen.getByText(/\$29\.99/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Start Developer checkout' }));
   await waitFor(() => expect(assign).toHaveBeenCalledWith('https://billing.example/checkout'));
   expect(fetch).toHaveBeenCalledWith(
     '/cloud-runtime/api/billing/checkout',

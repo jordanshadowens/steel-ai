@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { connectionRequest, useConnectionStatus, type ConnectionStatus } from './connectionStatus';
+import { isLocalWalkthrough } from './localWalkthrough';
 import './api-keys.css';
 
 type Kind = 'ai' | 'database';
 export function Connections({section}: {section: Kind}) {
+  const walkthrough = isLocalWalkthrough();
   const {status, setStatus, error: loadError} = useConnectionStatus(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -14,7 +16,14 @@ export function Connections({section}: {section: Kind}) {
     setBusy(true);
     setError('');
     setNotice('');
-    const body = form ? Object.fromEntries(new FormData(form)) : undefined;
+    // Blank secrets mean "keep current"; omit them so the API does not clear stored credentials.
+    const body = form ? Object.fromEntries(new FormData(form)) as Record<string, FormDataEntryValue> : undefined;
+    if (body) {
+      for (const secretField of ['apiKey', 'password'] as const) {
+        const value = body[secretField];
+        if (typeof value === 'string' && !value.trim()) delete body[secretField];
+      }
+    }
     try {
       await connectionRequest('/' + kind, form ? (test ? 'POST' : 'PUT') : 'DELETE', body);
       if (test) { setNotice('Connection test passed.'); return; }
@@ -37,6 +46,11 @@ export function Connections({section}: {section: Kind}) {
   const ai = status?.ai;
   const database = status?.database;
   return <>
+    {walkthrough && (
+      <p className="workspace-walkthrough-note" role="status">
+        Staging login-off walkthrough: provider and database settings are saved in this browser tab only. Production still requires sign-in.
+      </p>
+    )}
     {(error || loadError) && <p role="alert" className="workspace-keys-error">{error || loadError}</p>}
     {notice && <p role="status">{notice}</p>}
     {!status && !error && !loadError && <p role="status">Loading connections…</p>}
@@ -52,7 +66,8 @@ export function Connections({section}: {section: Kind}) {
         <label>Provider URL <input name="baseUrl" type="url" defaultValue={ai?.baseUrl} placeholder="https://provider.example/v1" required maxLength={2048} disabled={busy} /></label>
         <small>Use a public HTTPS base URL or an OpenAI-compatible Chat Completions endpoint.</small>
         <label>Model ID <input name="model" defaultValue={ai?.model} required maxLength={256} disabled={busy} /></label>
-        <label>API key <input name="apiKey" type="password" autoComplete="new-password" required maxLength={2048} disabled={busy} /></label>
+        <label>API key <input name="apiKey" type="password" autoComplete="new-password" required={!ai} maxLength={2048} disabled={busy} placeholder={ai ? 'Leave blank to keep current' : undefined} /></label>
+        {ai && <small>Leave the API key blank to keep the current secret.</small>}
         <div className="workspace-setting-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>Test and save</button>
           <button type="submit" className="btn" value="test" disabled={busy}>Test connection</button>
@@ -75,7 +90,8 @@ export function Connections({section}: {section: Kind}) {
         </div>
         <label>Database name <input name="database" defaultValue={database?.database} required maxLength={63} disabled={busy} /></label>
         <label>Username <input name="user" defaultValue={database?.user} required maxLength={128} disabled={busy} /></label>
-        <label>Password <input name="password" type="password" autoComplete="new-password" required maxLength={2048} disabled={busy} /></label>
+        <label>Password <input name="password" type="password" autoComplete="new-password" required={!database} maxLength={2048} disabled={busy} placeholder={database ? 'Leave blank to keep current' : undefined} /></label>
+        {database && <small>Leave the password blank to keep the current secret.</small>}
         <p>TLS mode <strong>Verify server certificate and hostname</strong></p>
         <label>CA certificate (optional PEM)
           <textarea name="ca" rows={4} maxLength={12000} disabled={busy} placeholder="-----BEGIN CERTIFICATE-----" />

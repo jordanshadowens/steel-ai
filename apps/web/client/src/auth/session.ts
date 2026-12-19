@@ -1,3 +1,5 @@
+import { publishedAgentWorkflowRows } from '../cloud/agentWorkflowLibrary';
+
 /**
  * Map workspace API paths for cloud portal builds.
  * Most `/api/...` routes go under `/cloud-runtime` when `VITE_STEEL_CLOUD=1`.
@@ -379,6 +381,103 @@ export async function authenticatedFetch(
   });
   if (!sessionIsCurrent(snapshot.epoch)) {
     throw new SessionChangedError();
+  }
+  // Staging login-off: portal authz still 401s observability while mode=local.
+  // Serve empty walkthrough JSON so Traffic/Usage/Fleet/Audit are not sign-in walls.
+  if (
+    snapshot.mode === 'local' &&
+    !response.ok &&
+    (url.pathname.startsWith('/api/observability/') || url.pathname === '/api/observability')
+  ) {
+    await response.body?.cancel().catch(() => {});
+    const path = url.pathname;
+    const stub =
+      path.includes('/traffic') ? { source: 'staging-local', exchanges: [] } :
+      path.includes('/usage') ? { source: 'staging-local', conversations: [] } :
+      path.includes('/events') ? { source: 'staging-local', events: [] } :
+      path.includes('/agent-runs') ? { agents: [], source: 'staging-local' } :
+      { ok: true, source: 'staging-local' };
+    return new Response(JSON.stringify(stub), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  // Staging login-off: surface the seven agent workflows for Creator/Runner.
+  // Merge into successful GET library/detail lists. On GET library or GET
+  // /api/workflows/:id only, rewrite 401/404 into seeded rows so the walkthrough
+  // still lists them when the portal has not proxied open-runtime. Never rewrite
+  // POST save, DELETE, GET dependencies, publish, or versions failures as 200 —
+  // those must stay non-OK so UI actions do not treat a versions stub as success.
+  if (
+    snapshot.mode === 'local' &&
+    (url.pathname === '/api/workflows' || url.pathname.startsWith('/api/workflows/'))
+  ) {
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : 'GET')
+    ).toUpperCase();
+    const isGet = method === 'GET' || method === 'HEAD';
+    // Exact detail path only: /api/workflows/:id (not .../dependencies, /versions, /publish).
+    const detailMatch = /^\/api\/workflows\/([^/]+)$/.exec(url.pathname);
+    const detailId = detailMatch ? decodeURIComponent(detailMatch[1]) : '';
+    const seeded = publishedAgentWorkflowRows();
+    const statusFilter = url.searchParams.get('status');
+    const seededLibrary = seeded
+      .map(({ definition: _definition, ...row }) => row)
+      .filter((row) => !statusFilter || row.status === statusFilter);
+
+    if (!response.ok) {
+      const injectableStatus = response.status === 401 || response.status === 404;
+      if (isGet && injectableStatus && url.pathname === '/api/workflows') {
+        await response.body?.cancel().catch(() => {});
+        return new Response(JSON.stringify({ workflows: seededLibrary }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (isGet && injectableStatus && detailId) {
+        const match = seeded.filter((row) => row.workflow_id === detailId);
+        if (match.length) {
+          await response.body?.cancel().catch(() => {});
+          return new Response(JSON.stringify({ versions: match }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      }
+      return response;
+    }
+
+    if (isGet && url.pathname === '/api/workflows') {
+      const payload = await response.clone().json().catch(() => ({ workflows: [] })) as {
+        workflows?: Array<{ workflow_id: string; status?: string }>;
+      };
+      const existing = Array.isArray(payload.workflows) ? payload.workflows : [];
+      const have = new Set(existing.map((row) => row.workflow_id));
+      const missing = seeded.filter((row) => !have.has(row.workflow_id));
+      const merged = [
+        ...existing,
+        ...missing.map(({ definition: _definition, ...row }) => row),
+      ].filter((row) => !statusFilter || row.status === statusFilter);
+      if (missing.length) {
+        return new Response(JSON.stringify({ workflows: merged }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    } else if (isGet && detailId) {
+      const payload = await response.clone().json().catch(() => ({ versions: [] })) as {
+        versions?: unknown[];
+      };
+      if ((!payload.versions || payload.versions.length === 0)) {
+        const match = seeded.filter((row) => row.workflow_id === detailId);
+        if (match.length) {
+          return new Response(JSON.stringify({ versions: match }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      }
+    }
   }
   if (snapshot.mode === 'account' && response.status === 401) {
     // A workspace endpoint can reject a request while the website login is valid.
