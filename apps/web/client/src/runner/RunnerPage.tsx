@@ -16,6 +16,7 @@ import { ResultsView, fmtValue } from './ResultsView';
 import { DocumentsPanel } from './DocumentsPanel';
 import { ApprovalsInbox } from './ApprovalsInbox';
 import { HistoryPanel } from './HistoryPanel';
+import { describeRunStartFailure } from '../api/runSyncBoundary';
 import './runner.css';
 
 // Guided sequence: select → inputs → review → execution → results →
@@ -101,16 +102,7 @@ export function RunnerPage() {
       // The live-run query starts itself once runId is set; never refetch
       // here — the subscription does not exist yet (RTK error #38).
     } catch (err) {
-      const message =
-        err && typeof err === 'object' && 'data' in err
-          ? String(
-              (err as { data?: { error?: string } }).data?.error ??
-                'Run failed to start.',
-            )
-          : err instanceof Error
-            ? err.message
-            : 'Run failed to start.';
-      setRunError(message);
+      setRunError(describeRunStartFailure(err));
     }
   };
 

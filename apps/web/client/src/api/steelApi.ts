@@ -5,6 +5,7 @@ import {
   sessionIsCurrent,
 } from '../auth/session';
 import { withRequestTracing } from './traceFetch';
+import { CLIENT_SYNC_BOUNDARY_MS } from './runSyncBoundary';
 import type {
   ApprovalRow,
   DependenciesResult,
@@ -244,7 +245,13 @@ export const steelApi = createApi({
         inputs?: Record<string, unknown>;
       }
     >({
-      query: (body) => ({ url: '/runs', method: 'POST', body }),
+      query: (body) => ({
+        url: '/runs',
+        method: 'POST',
+        body,
+        timeout: CLIENT_SYNC_BOUNDARY_MS,
+      }),
+      // QA 16s sync boundary (run-b6c56ea9): fail before portal ~30s hub 504.
       invalidatesTags: ['Run', 'Approval'],
     }),
     listApprovals: build.query<
