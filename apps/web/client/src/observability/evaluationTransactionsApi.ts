@@ -56,9 +56,17 @@ async function readTransactions(response: Response): Promise<EvaluationTransacti
 /**
  * Loads evaluation transactions from `/api/agent/v1/transactions` only.
  * Rejects HTML SPA fallbacks. Does not fall back to `/eval/api/transactions`.
+ *
+ * DEF-07 server ownership: steel-web returns 401 without a valid workspace cookie
+ * and performs cookie→Bearer when the cookie is valid; steel-ai-core returns 401
+ * when identity is absent. A CREATOR_REF redeploy does not close the portal leak.
+ *
+ * mode=local: HTTP 200 JSON uses the server `transactions` rows as-is. Walkthrough
+ * samples apply only when the response is not OK (401/503/…).
  */
 export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise<EvaluationTransaction[]> {
   const session = getSession();
+  // Client gate only — does not replace gateway/runtime 401 for bare HTTP callers.
   if (
     session.mode !== 'local' &&
     !(session.mode === 'account' && (session.idToken || session.cookieAuthenticated))
@@ -84,7 +92,7 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
   if (!sessionIsCurrent(session.epoch)) {
     throw new Error('The workspace session changed. The previous response was discarded.');
   }
-  // Staging login-off portal often 401/503s eval JSON; keep the monitor usable.
+  // mode=local walkthrough samples only after a non-OK response — never replace HTTP 200 rows.
   if (!response.ok && isLocalWalkthrough()) {
     await response.body?.cancel().catch(() => {});
     return localEvaluationTransactions();

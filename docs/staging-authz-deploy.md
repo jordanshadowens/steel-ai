@@ -4,7 +4,40 @@ Portal: `https://steel-portal-staging-yl3vqnwyta-uc.a.run.app`
 
 These server changes must be **merged and deployed** with the Creator client. Client-only merges do not clear DEF-06/07/08/10.
 
-**Service ownership:** DEF-06 → **steel-api** (keys). DEF-07 → **steel-ai-core** (runtime `verifyIdentity`) + **steel-web** (cookie→Bearer). DEF-08 → **steel-web** (`ops-observability.mjs`). steel-api does **not** register `/api/agent/v1/transactions` or `/cloud-runtime/api/observability/*`.
+**Service ownership:** DEF-06 → **steel-api** (keys). DEF-07 → **steel-web** (401 without a valid workspace cookie; cookie→Bearer when the cookie is valid) + **steel-ai-core** (401 when identity is absent). DEF-08 → **steel-web** (`ops-observability.mjs`). steel-api does **not** register `/api/agent/v1/transactions` or `/cloud-runtime/api/observability/*`. A `CREATOR_REF` redeploy does **not** close the portal transactions leak.
+
+## CRITICAL — unauthenticated eval transactions (DEF-07 regression)
+
+**Blocking release.** Unauthenticated `GET /api/agent/v1/transactions` on the staging portal must return **401 JSON**, never 200 with prompt/response bodies.
+
+### Reproduction evidence (captured 2026-12-19, no cookies / no `Authorization`)
+
+| Path | Observed | Required |
+| --- | --- | --- |
+| `GET /api/agent/v1/transactions` | **200** `application/json` with `transactions[]` including `prompt` / `response` (e.g. `task_id` `run-b6479c86`) | **401** JSON (`"Sign in to your workspace."` from gateway, or runtime 401 equivalent) |
+| `GET /cloud-runtime/api/observability/traffic` | 401 `{"error":"Sign in to the workspace."}` | 401 JSON (OK) |
+| `GET /cloud-runtime/api/observability/usage` | 401 JSON | 401 JSON (OK) |
+| `GET /cloud-runtime/api/observability/events` | 401 JSON | 401 JSON (OK) |
+| `GET /cloud-keys/api/account/keys` | 401 JSON | 401 JSON (OK) |
+
+This is **not** the login-off open-runtime stub (`apps/staging-open-runtime/`), which returns demo rows such as `task_id: staging-walkthrough`. The portal leak is the real eval store.
+
+Smoke gate (strict): each unauth path must be **401**, `Content-Type` `application/json`, `JSON.parse` success, an error object (`{ "error": "…" }`), and **no** `transactions` array. Unit coverage: `node --test scripts/staging-authz-gate.test.mjs`.
+
+Re-run against staging (no credentials):
+
+```bash
+node scripts/staging-authz-smoke.mjs
+```
+
+### Sibling-repo fix requirements (steel-ai cannot close the gate alone)
+
+| Repo | Required change | Acceptance |
+| --- | --- | --- |
+| **steel-web** (portal gateway) | Return **401** JSON without a valid `__Host-steel_workspace` cookie (prefer `{"error":"Sign in to your workspace."}`). When the cookie is valid, perform cookie→Bearer before proxying to the account runtime. Known pin: PR [#10](https://github.com/jordanshadowens/steel-web/pull/10) / [#9](https://github.com/jordanshadowens/steel-web/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`, base `staging/steel-pro`) @ `efee8e9`. | Unauth → 401 JSON error object with **no** `transactions` array; valid cookie → Bearer bridge |
+| **steel-ai-core** (account runtime) | Return **401** when identity is absent on `GET /api/agent/v1/transactions` (`verifyIdentity` / portal-identity path). Authenticated Firebase Bearer from the gateway bridge must still return 200 `{ "transactions": [...] }`. Known pin: PR [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) `portalEvalTransactions` / `623c8de` (+ successor `cursor/fix-api-pr6-coding-01`). | Unauth direct-to-runtime → 401; cookie-bridged session → 200 |
+
+**steel-ai (this repo)** owns Creator client paths, session cookie preference (no Bearer override when cookie present), Observability UI (legacy ops + eval monitor), staging open-runtime walkthrough stubs, and this checklist. After merge, infra may set portal `CREATOR_REF` to the merge SHA (tip before this work: `3062dc8…`) to clear Creator pin drift — that redeploy does **not** close the portal leak. DEF-07 still requires steel-web + steel-ai-core deploy.
 
 ## Required PRs (merge + deploy)
 
@@ -13,7 +46,7 @@ These server changes must be **merged and deployed** with the Creator client. Cl
 | 1 | [steel-api](https://github.com/jordanshadowens/steel-api) | [#6](https://github.com/jordanshadowens/steel-api/pull/6) / [#9](https://github.com/jordanshadowens/steel-api/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`) | `0d05fef`+ | DEF-06 keys identity |
 | 2 | [steel-ai-core](https://github.com/jordanshadowens/steel-ai-core) | [#58](https://github.com/jordanshadowens/steel-ai-core/pull/58) (+ successor `cursor/fix-api-pr6-coding-01`) | `portalEvalTransactions` / `623c8de` | DEF-07 eval session |
 | 3 | [steel-web](https://github.com/jordanshadowens/steel-web) | **[#10](https://github.com/jordanshadowens/steel-web/pull/10)** / [#9](https://github.com/jordanshadowens/steel-web/pull/9) (+ successor `cursor/fix-api-pr6-coding-01`, base `staging/steel-pro`) | **`efee8e9`** / ops + session bridge | DEF-07/08 + **DEF-10** agent-runs empty 200 |
-| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) / [#17](https://github.com/jordanshadowens/steel-ai/pull/17) (+ successor `cursor/fix-api-pr6-coding-01`) | pin Creator as gateway `CREATOR_REF` | client paths + deploy notes |
+| 4 | [steel-ai](https://github.com/jordanshadowens/steel-ai) | [#16](https://github.com/jordanshadowens/steel-ai/pull/16) / [#17](https://github.com/jordanshadowens/steel-ai/pull/17) (+ successor `cursor/tpm-5d5e0efb-coding-01` / `cursor/fix-api-pr6-coding-01`) | pin Creator as gateway `CREATOR_REF` (≥ `3062dc8` tip + merge) | client paths + DEF-07 checklist / smoke |
 
 **DEF-10 gateway pin:** Deploy portal gateway from **steel-web@`efee8e9`** ([PR #10](https://github.com/jordanshadowens/steel-web/pull/10)). That revision returns **200** `{ "agents": [], "source": "unavailable" }` for authorized observability when `STEEL_OBSERVABILITY_WORKSPACE_HASH` or `STEEL_OBSERVABILITY_LOG_VIEWS` is unset. **Do not deploy steel-web [PR #9](https://github.com/jordanshadowens/steel-web/pull/9) alone for DEF-10** — PR #9 only covers ops JSON + eval cookie bridge; it still 503s agent-runs without Logging env.
 
@@ -112,7 +145,8 @@ Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** 
 | `GET /cloud-runtime/api/approvals` | `200` `{ "approvals": [] }` |
 | `GET/PUT /cloud-runtime/api/connections*` | `200` without sign-in (open-runtime stub) |
 | `GET/POST` account keys (open-runtime `/api/account/keys`) | `200` walkthrough tokens |
-| `GET /cloud-runtime/api/observability/*` | `200` empty/demo JSON |
+| `GET /cloud-runtime/api/observability/*` | `200` empty/demo JSON when open-runtime is reached; portal may still 401 until local mode is allowed through |
+| `GET /api/agent/v1/transactions` (portal, unprefixed) | **Not** open-runtime. Must remain DEF-07 auth-gated (401 unauthenticated). Creator `mode=local` returns server rows on HTTP 200; in-tab walkthrough samples apply only when the response is not OK. |
 | `POST /cloud-runtime/api/billing/checkout` | `200` staging stub (no Stripe charge) |
 | Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
 | `GET /cloud-runtime/api/workflows?status=published` | Includes seven staging-local agent walkthrough workflows (`project-manager` … `evaluator`) |
