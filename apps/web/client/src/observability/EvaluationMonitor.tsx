@@ -303,8 +303,9 @@ export function EvaluationMonitor() {
                     <button type="button" className="telemetry-agent-button" aria-expanded={expanded}
                       aria-label={(expanded ? 'Close run ' : 'Open run ') + (item.task_id || id)}
                       onClick={event => { event.stopPropagation(); toggleRun(id); }}>{agentName(run.agent)}</button>
-                    <span className="telemetry-secondary telemetry-model" title={item.provider + ' / ' + item.model}>{item.model || '—'}</span>
-                    {item.task_id && <span className="telemetry-secondary telemetry-task" title={item.task_id}>{item.task_id}</span>}
+                    <span className="telemetry-secondary telemetry-model" title={item.provider + ' / ' + item.model + ' · ' + item.task_id}>
+                      {item.model || '—'}{item.task_id && ' · ' + item.task_id}
+                    </span>
                   </td>
                   <td><span className="telemetry-preview">{previewText(item.prompt)}</span></td>
                   <td><span className="telemetry-preview">{previewText(item.response)}</span></td>
