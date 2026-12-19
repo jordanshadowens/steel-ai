@@ -1,9 +1,13 @@
 /**
  * QA 16s long-sync boundary spot-check (run-5facbb46 / run-5d873dca / DEF-QA-16S-01).
  *
+ * Infra follow-up: run-b9d94bdb / run-fd6cbfb1 — also seal infra-agent under the
+ * same long-sync gate and keep post-deploy smoke docs in
+ * docs/staging-qa16s-boundary-deploy.md + scripts/staging-qa16s-boundary-smoke.mjs.
+ *
  * Mirrors portal TC-16S-BOUNDARY-REPRO1 against local open-runtime:
- * product-tester samples, project-manager control, and missing-scope fail-fast
- * must complete under CLIENT_LONG_SYNC_BOUNDARY_MS (16s) — and under the
+ * product-tester samples, infra-agent, project-manager control, and missing-scope
+ * fail-fast must complete under CLIENT_LONG_SYNC_BOUNDARY_MS (16s) — and under the
  * tighter seal budget so 15s TimeoutError / 30s upstream 504 cannot recur.
  */
 
@@ -121,6 +125,33 @@ test('QA 16s boundary: project-manager control seals under budget', async () => 
   assert.equal(control.json.status, 'sealed');
   assert.ok(control.elapsed < CLIENT_LONG_SYNC_BOUNDARY_MS);
   assert.ok(control.elapsed < AGENT_RUN_BUDGET_MS);
+});
+
+test('QA 16s boundary: infra-agent seals under long-sync gate', async () => {
+  // Infra smoke path (run-fd6cbfb1): same 16s gate as product-tester; must never hub-wait.
+  const sample = await timedRun('infra-agent', {
+    task: 'Confirm staging open-runtime 16s seal path without login',
+    environment: 'staging',
+  });
+  assert.equal(sample.timedOut, false, `infra-agent timed out after ${sample.elapsed}ms`);
+  assert.equal(sample.status, 200);
+  assert.equal(sample.json.status, 'sealed');
+  assert.equal(sample.json.run.status, 'sealed');
+  assert.notEqual(sample.json.run.current_step, 'hub');
+  assert.notEqual(sample.json.run.status, 'local_running');
+  assert.equal(sample.json.outputs.execution, 'staging-local');
+  assert.ok(sample.elapsed < CLIENT_LONG_SYNC_BOUNDARY_MS);
+  assert.ok(sample.elapsed < CLIENT_SYNC_BOUNDARY_MS);
+  assert.ok(sample.elapsed < AGENT_RUN_BUDGET_MS);
+});
+
+test('QA 16s boundary: missing infra-agent task fails fast', async () => {
+  const missing = await timedRun('infra-agent', {});
+  assert.equal(missing.timedOut, false);
+  assert.equal(missing.status, 400);
+  assert.match(missing.json.error, /Missing required input: task/i);
+  assert.ok(missing.elapsed < CLIENT_LONG_SYNC_BOUNDARY_MS);
+  assert.ok(missing.elapsed < 1_000, `missing-task took ${missing.elapsed}ms`);
 });
 
 test('QA 16s boundary: missing product-tester scope fails fast', async () => {

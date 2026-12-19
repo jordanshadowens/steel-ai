@@ -21,11 +21,12 @@ Live staging previously left `product-tester` at `local_running` / `current_step
 
 ### QA 16s long-sync boundary (run-5facbb46 / run-5d873dca / DEF-QA-16S-01)
 
-QA long-sync gate uses `CLIENT_LONG_SYNC_BOUNDARY_MS` (16s), with a stricter `CLIENT_SYNC_BOUNDARY_MS` (14s) and observed client TimeoutError (~15s). Open-runtime enforces `AGENT_RUN_BUDGET_MS` (5s) via `withAgentRunBudget` so product-tester cannot hang into those windows. Lab spot-check: `qa16sBoundarySpotCheck.test.mjs`.
+QA long-sync gate uses `CLIENT_LONG_SYNC_BOUNDARY_MS` (16s), with a stricter `CLIENT_SYNC_BOUNDARY_MS` (14s) and observed client TimeoutError (~15s). Open-runtime enforces `AGENT_RUN_BUDGET_MS` (5s) via `withAgentRunBudget` so product-tester (and infra-agent) cannot hang into those windows. Lab spot-check: `qa16sBoundarySpotCheck.test.mjs`. Infra deploy checklist + post-deploy smoke: `docs/staging-qa16s-boundary-deploy.md`, `scripts/staging-qa16s-boundary-smoke.mjs` (task `run-b9d94bdb` / `run-fd6cbfb1`).
 
 Do **not** re-enable staging login from this service. Production auth is unchanged. Do **not** treat this PR as a production release.
 
 ## Deploy note (infra)
 
-1. Build and push this image to `steelai-staging-2026`, then point the portal open-runtime Cloud Run service at the new revision.
-2. **Portal residual:** steel-web currently 401s `/cloud-runtime/api/connections`, `/cloud-runtime/api/billing/*`, `/cloud-runtime/api/observability/*`, and `/cloud-keys/*` before proxying. Until portal allows `mode=local` through, the Creator client walkthrough stubs cover those surfaces. Designer/approvals already proxy without session.
+1. Build and push this image to `steelai-staging-2026`, then point the portal open-runtime Cloud Run service at the new revision. Follow `docs/staging-qa16s-boundary-deploy.md` for DEF-QA-16S-01 preflight, deploy, 16s smoke, and rollback. Do **not** set `DATABASE_URL`; keep `mode=local`.
+2. After deploy, run `npm run smoke:staging-qa16s` (direct open-runtime) and optionally the portal `/cloud-runtime/api/runs` variant. Gate must PASS under 16s with `execution=staging-local` — never `local_running`/`hub`.
+3. **Portal residual:** steel-web currently 401s `/cloud-runtime/api/connections`, `/cloud-runtime/api/billing/*`, `/cloud-runtime/api/observability/*`, and `/cloud-keys/*` before proxying. Until portal allows `mode=local` through, the Creator client walkthrough stubs cover those surfaces. Designer/approvals already proxy without session.
