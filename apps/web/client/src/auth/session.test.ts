@@ -146,6 +146,44 @@ it('clears an expired account and never persists its token', async () => {
   );
 });
 
+it('injects seeded agent workflows under mode=local when the portal returns 401', async () => {
+  configureRuntime({ mode: 'local' });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response('{"error":"unauthorized"}', { status: 401 })),
+  );
+  const response = await authenticatedFetch('/api/workflows?status=published');
+  expect(response.ok).toBe(true);
+  const body = await response.json() as { workflows: Array<{ workflow_id: string; status: string }> };
+  expect(body.workflows.map((row) => row.workflow_id).sort()).toEqual([
+    'coding-agent',
+    'evaluator',
+    'frontend-agent',
+    'infra-agent',
+    'marketing-agent',
+    'product-tester',
+    'project-manager',
+  ]);
+  expect(body.workflows.every((row) => row.status === 'published')).toBe(true);
+});
+
+it('injects a seeded workflow detail under mode=local when the portal returns 404', async () => {
+  configureRuntime({ mode: 'local' });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response('{"error":"missing"}', { status: 404 })),
+  );
+  const response = await authenticatedFetch('/api/workflows/evaluator');
+  expect(response.ok).toBe(true);
+  const body = await response.json() as {
+    versions: Array<{ workflow_id: string; definition: { execution?: string; description?: string } }>;
+  };
+  expect(body.versions).toHaveLength(1);
+  expect(body.versions[0].workflow_id).toBe('evaluator');
+  expect(body.versions[0].definition.execution).toBe('staging-local');
+  expect(body.versions[0].definition.description).toMatch(/Does not dispatch to Cloud Run/i);
+});
+
 it('cookie mode sends no bearer credential and adds CSRF only for mutations', async () => {
   configureRuntime({ ...config, authMethod: 'session-cookie' });
   acceptCookieAccount({

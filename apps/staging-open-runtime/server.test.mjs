@@ -70,7 +70,7 @@ test('keeps local runtime-config for login-off staging', async () => {
   assert.equal(result.json.mode, 'local');
 });
 
-test('seeds seven published Cloud Run agent workflows', async () => {
+test('seeds seven published staging-local agent workflows', async () => {
   const listed = await hit('GET', '/api/workflows?status=published');
   assert.equal(listed.status, 200);
   const ids = listed.json.workflows.map((row) => row.workflow_id).sort();
@@ -86,10 +86,39 @@ test('seeds seven published Cloud Run agent workflows', async () => {
   const detail = await hit('GET', '/api/workflows/evaluator');
   assert.equal(detail.status, 200);
   assert.equal(detail.json.versions[0].status, 'published');
+  assert.equal(detail.json.versions[0].definition.execution, 'staging-local');
+  assert.match(detail.json.versions[0].definition.description, /Does not dispatch to Cloud Run/i);
+  assert.doesNotMatch(
+    detail.json.versions[0].definition.description,
+    /Routes through Cloud Run agent hub/i,
+  );
   assert.ok(
     detail.json.versions[0].definition.inputs.some((input) => input.name === 'prUrl' && input.required),
   );
   assert.match(detail.json.versions[0].definition.agent_hub_url, /steel-cursor-agents/);
+});
+
+test('starts a staging-local agent workflow run without calling the Cloud Run hub', async () => {
+  const created = await hit('POST', '/api/runs', {
+    workflow_id: 'coding-agent',
+    inputs: { task: 'Document staging-local execution' },
+  });
+  assert.equal(created.status, 200);
+  assert.match(created.json.run_id, /^stg-run-/);
+  assert.equal(created.json.status, 'succeeded');
+  assert.equal(created.json.outputs.execution, 'staging-local');
+  assert.match(created.json.outputs.summary, /Hub .* was not called/i);
+  assert.deepEqual(created.json.visited, ['collect', 'plan', 'finish']);
+
+  const listed = await hit('GET', '/api/runs');
+  assert.equal(listed.status, 200);
+  assert.equal(listed.json.runs.length, 1);
+  assert.equal(listed.json.runs[0].run_id, created.json.run_id);
+
+  const detail = await hit('GET', `/api/runs/${created.json.run_id}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.json.run.outputs.hub_agent, 'coding');
+  assert.equal(detail.json.run.outputs.execution, 'staging-local');
 });
 
 test('serves connections, keys, billing, observability, and eval without auth', async () => {

@@ -1,6 +1,6 @@
 FROM node:20-alpine
 WORKDIR /app
-COPY server.mjs package.json agentWorkflows.mjs ./
+COPY server.mjs package.json agentWorkflows.mjs agentWorkflowSpecs.json ./
 ENV PORT=8080
 EXPOSE 8080
 USER node

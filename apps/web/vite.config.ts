@@ -109,6 +109,13 @@ export default defineConfig(() => {
     ],
     server: {
       port: 5173,
+      fs: {
+        // Client library reuses the open-runtime single-source agent workflow module.
+        allow: [
+          fileURLToPath(new URL('./client', import.meta.url)),
+          fileURLToPath(new URL('../staging-open-runtime', import.meta.url)),
+        ],
+      },
       proxy: {
         // Eval monitor calls /api/agent/v1/transactions (unprefixed). Proxy /api to the runtime.
         '/api': runtime,
@@ -122,6 +129,12 @@ export default defineConfig(() => {
     test: {
       environment: 'jsdom',
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      server: {
+        deps: {
+          // Allow vitest to load the shared open-runtime workflow module.
+          inline: [/staging-open-runtime/],
+        },
+      },
     },
   };
 });

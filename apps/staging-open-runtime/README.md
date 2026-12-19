@@ -13,7 +13,7 @@ Minimal Cloud Run stub behind staging portal `/cloud-runtime/*` while auth stays
 | API keys | `GET/POST /api/account/keys` succeed without auth. Client uses walkthrough tokens when `/cloud-keys` still requires Bearer. |
 | Observability + eval | `/api/observability/*` and `/api/agent/v1/transactions` return usable empty/demo JSON without auth. |
 | Billing | `/api/billing/checkout|portal|onboarding` return a staging stub notice (no Stripe charge). Production still requires sign-in. |
-| Agent workflows | Seven published workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. Hub: `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app`. |
+| Agent workflows | Seven published staging-local walkthrough workflows (`project-manager`, `coding-agent`, `frontend-agent`, `marketing-agent`, `infra-agent`, `product-tester`, `evaluator`) seeded for Runner/Creator. `POST /api/runs` completes locally (`execution=staging-local`). Hub URL `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` is reference/health only — open-runtime does not dispatch to it. |
 
 Do **not** re-enable staging login from this service. Production auth is unchanged.
 

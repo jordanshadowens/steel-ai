@@ -1,10 +1,19 @@
-/** Published Cloud Run agent workflows for staging login-off (mode=local). */
-export const AGENT_HUB_URL = 'https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app';
+/**
+ * Staging-open-runtime builder for the seven agent workflows.
+ * Specs live in agentWorkflowSpecs.json (single source shared with the Creator client).
+ *
+ * Honest contract: staging-local walkthrough workflows. The Cloud Run hub URL is
+ * reference metadata only. Public hub health does not offer unauthenticated dispatch,
+ * so open-runtime never POSTs to that host.
+ */
 
-const hub = AGENT_HUB_URL;
+import specsDocument from './agentWorkflowSpecs.json' with { type: 'json' };
+
+/** Reference Cloud Run agent hub (health only; not a dispatch target from staging). */
+export const AGENT_HUB_URL = specsDocument.AGENT_HUB_URL;
 
 /**
- * @param {{
+ * @typedef {{
  *   workflow_id: string,
  *   name: string,
  *   hubAgent: string,
@@ -12,28 +21,40 @@ const hub = AGENT_HUB_URL;
  *   assignment: string,
  *   inputs: Array<{ name: string, type: string, required?: boolean }>,
  *   goal: string,
- * }} spec
+ * }} AgentSpec
  */
-function buildAgentWorkflow(spec) {
+
+/**
+ * @param {AgentSpec} spec
+ */
+export function buildAgentWorkflow(spec) {
+  const hub = AGENT_HUB_URL;
   const fieldNames = spec.inputs.map((input) => input.name);
   const mapping = Object.fromEntries(
     spec.inputs.map((input) => [input.name, { from: `inputs.${input.name}` }]),
   );
+  // Reference fields only — Runner/open-runtime do not call the hub host.
   mapping.agent_hub = { from: `'${hub}'` };
   mapping.hub_agent = { from: `'${spec.hubAgent}'` };
+  mapping.execution = { from: `'staging-local'` };
   return {
     workflow_id: spec.workflow_id,
     name: spec.name,
-    description: `${spec.role} Routes through Cloud Run agent hub ${hub} (agent=${spec.hubAgent}).`,
+    description:
+      `${spec.role} Staging-local walkthrough workflow (mode=local). `
+      + `Does not dispatch to Cloud Run; hub ${hub} is a reference for role `
+      + `${spec.hubAgent} (health only).`,
     objective: spec.assignment,
     agent_hub_url: hub,
     hub_agent: spec.hubAgent,
+    execution: 'staging-local',
     policy: { execution_approval: 'none' },
     inputs: spec.inputs,
     outputs: Object.fromEntries([
       ...spec.inputs.map((input) => [input.name, input.type]),
       ['agent_hub', 'string'],
       ['hub_agent', 'string'],
+      ['execution', 'string'],
       ['summary', 'string'],
     ]),
     steps: [
@@ -50,7 +71,7 @@ function buildAgentWorkflow(spec) {
       {
         step_id: 'plan',
         type: 'model_reasoning',
-        name: 'Apply agent role',
+        name: 'Apply agent role locally',
         on_success: 'finish',
         config: {
           goal: spec.goal,
@@ -61,7 +82,7 @@ function buildAgentWorkflow(spec) {
       {
         step_id: 'finish',
         type: 'output_composition',
-        name: 'Publish agent result',
+        name: 'Publish staging-local result',
         on_success: 'end',
         config: {
           mapping: {
@@ -74,99 +95,12 @@ function buildAgentWorkflow(spec) {
   };
 }
 
-export const AGENT_WORKFLOW_DEFINITIONS = [
-  buildAgentWorkflow({
-    workflow_id: 'project-manager',
-    name: 'Project Manager',
-    hubAgent: 'project_manager',
-    role: 'Coordinates Steel AI agents; assigns work; does not implement product code.',
-    assignment:
-      'Breaks goals into assignments for coding, frontend, marketing, infra, product-tester, and evaluator agents via the Cloud Run agent hub.',
-    inputs: [
-      { name: 'goal', type: 'string', required: true },
-      { name: 'context', type: 'string', required: false },
-    ],
-    goal: `You are the project manager. Coordinate agents only — do not write application code. Assign clear work packages and route them through ${hub} (hub agent project_manager).`,
-  }),
-  buildAgentWorkflow({
-    workflow_id: 'coding-agent',
-    name: 'Coding Agent',
-    hubAgent: 'coding',
-    role: 'Implements product changes in the Steel AI repository and opens pull requests.',
-    assignment:
-      'Receives implementation tasks from the project manager; delivers code via PR. Hub agent: coding.',
-    inputs: [
-      { name: 'task', type: 'string', required: true },
-      { name: 'acceptance', type: 'string', required: false },
-    ],
-    goal: `You are the coding agent. Implement the assigned product work and open a PR. Do not change staging login policy. Hub: ${hub} agent coding.`,
-  }),
-  buildAgentWorkflow({
-    workflow_id: 'frontend-agent',
-    name: 'Frontend Agent',
-    hubAgent: 'frontend',
-    role: 'Owns UI and landing surfaces; opens pull requests for frontend changes.',
-    assignment:
-      'Receives UI/landing tasks from the project manager; ships UI via PR. Hub agent: frontend.',
-    inputs: [
-      { name: 'task', type: 'string', required: true },
-      { name: 'surface', type: 'string', required: false },
-    ],
-    goal: `You are the frontend agent. Deliver UI/landing changes and open a PR. Hub: ${hub} agent frontend.`,
-  }),
-  buildAgentWorkflow({
-    workflow_id: 'marketing-agent',
-    name: 'Marketing Agent',
-    hubAgent: 'marketing',
-    role: 'Researches positioning and landing strategy; does not publish externally unless asked.',
-    assignment:
-      'Receives research/positioning briefs from the project manager. Hub agent: marketing.',
-    inputs: [
-      { name: 'brief', type: 'string', required: true },
-      { name: 'audience', type: 'string', required: false },
-    ],
-    goal: `You are the marketing agent. Produce research and positioning guidance. Do not publish externally unless the brief explicitly asks. Hub: ${hub} agent marketing.`,
-  }),
-  buildAgentWorkflow({
-    workflow_id: 'infra-agent',
-    name: 'Infra Agent',
-    hubAgent: 'infra',
-    role: 'Operates GitHub, GCP, Cloud Run, and Actions for staging/production delivery.',
-    assignment:
-      'Receives deploy/infra tasks from the project manager. Hub agent: infra.',
-    inputs: [
-      { name: 'task', type: 'string', required: true },
-      { name: 'environment', type: 'string', required: false },
-    ],
-    goal: `You are the infra agent. Handle GitHub/GCP/Cloud Run/Actions work for the assignment. Keep staging login off. Hub: ${hub} agent infra.`,
-  }),
-  buildAgentWorkflow({
-    workflow_id: 'product-tester',
-    name: 'Product Tester',
-    hubAgent: 'tester',
-    role: 'Independently tests launch surfaces and issues a release recommendation.',
-    assignment:
-      'Receives test plans from the project manager; returns pass/fail evidence and GO/NO-GO. Hub agent: tester.',
-    inputs: [
-      { name: 'scope', type: 'string', required: true },
-      { name: 'build_ref', type: 'string', required: false },
-    ],
-    goal: `You are the product tester. Independently validate the assigned scope and recommend release GO or NO-GO with evidence. Hub: ${hub} agent tester.`,
-  }),
-  buildAgentWorkflow({
-    workflow_id: 'evaluator',
-    name: 'Evaluator',
-    hubAgent: 'evaluator',
-    role: 'Reviews pull requests for correctness, risk, and launch fit. Requires prUrl.',
-    assignment:
-      'Receives PR review requests from the project manager. Hub agent: evaluator.',
-    inputs: [
-      { name: 'prUrl', type: 'string', required: true },
-      { name: 'focus', type: 'string', required: false },
-    ],
-    goal: `You are the evaluator. Review the pull request at prUrl for correctness, security, and launch fit. Hub: ${hub} agent evaluator.`,
-  }),
-];
+/** @type {AgentSpec[]} */
+export const AGENT_WORKFLOW_SPECS = specsDocument.specs;
+
+export const AGENT_WORKFLOW_DEFINITIONS = AGENT_WORKFLOW_SPECS.map(buildAgentWorkflow);
+
+export const PUBLISHED_AGENT_WORKFLOW_IDS = AGENT_WORKFLOW_SPECS.map((spec) => spec.workflow_id);
 
 export function seedPublishedAgentWorkflows(now = new Date().toISOString()) {
   return AGENT_WORKFLOW_DEFINITIONS.map((definition) => ({
@@ -177,4 +111,19 @@ export function seedPublishedAgentWorkflows(now = new Date().toISOString()) {
     created_at: now,
     definition: { ...definition, version: 1, status: 'published' },
   }));
+}
+
+/** Build a staging-local run summary without contacting the Cloud Run hub. */
+export function stagingLocalRunSummary(definition, inputs = {}) {
+  const hubAgent = definition?.hub_agent || 'unknown';
+  const inputPreview = Object.entries(inputs)
+    .filter(([, value]) => value != null && String(value).trim())
+    .map(([key, value]) => `${key}=${String(value).slice(0, 80)}`)
+    .join('; ');
+  return (
+    `Staging-local walkthrough for ${definition?.workflow_id || 'workflow'} `
+    + `(role ${hubAgent}). execution=staging-local. `
+    + `Hub ${AGENT_HUB_URL} was not called. `
+    + (inputPreview ? `Inputs: ${inputPreview}` : 'No inputs recorded.')
+  );
 }

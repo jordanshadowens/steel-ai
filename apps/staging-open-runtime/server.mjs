@@ -1,7 +1,11 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { seedPublishedAgentWorkflows } from './agentWorkflows.mjs';
+import {
+  AGENT_HUB_URL,
+  seedPublishedAgentWorkflows,
+  stagingLocalRunSummary,
+} from './agentWorkflows.mjs';
 
 const port = Number(process.env.PORT || 8080);
 
@@ -16,6 +20,10 @@ let accountKeys = [];
 
 /** @type {object[]} */
 let workflowRows = seedPublishedAgentWorkflows();
+
+/** In-memory staging-local runs. Never dispatched to the Cloud Run hub. */
+/** @type {Map<string, object>} */
+const runsById = new Map();
 
 function send(res, status, body) {
   const payload = JSON.stringify(body);
@@ -373,6 +381,91 @@ async function handleWorkflows(req, res, path, url) {
   return false;
 }
 
+function libraryRunRow(run) {
+  return {
+    run_id: run.run_id,
+    workflow_id: run.workflow_id,
+    version: run.version,
+    status: run.status,
+    current_step: run.current_step,
+    created_at: run.created_at,
+    updated_at: run.updated_at,
+  };
+}
+
+async function handleRuns(req, res, path) {
+  if (path === '/api/runs' && req.method === 'GET') {
+    send(res, 200, { runs: [...runsById.values()].map(libraryRunRow) });
+    return true;
+  }
+
+  if (path === '/api/runs' && req.method === 'POST') {
+    const body = await readJson(req);
+    const workflowId = typeof body.workflow_id === 'string' ? body.workflow_id.trim() : '';
+    if (!workflowId) {
+      send(res, 400, { error: 'workflow_id is required.' });
+      return true;
+    }
+    const version = body.version == null ? null : Number(body.version);
+    const candidates = workflowRows.filter(
+      (row) => row.workflow_id === workflowId && row.status === 'published' && !row.deleted_at,
+    );
+    const row = version == null
+      ? candidates.sort((left, right) => right.version - left.version)[0]
+      : candidates.find((item) => item.version === version);
+    if (!row) {
+      send(res, 404, { error: 'Published workflow not found on staging open runtime.' });
+      return true;
+    }
+    const inputs = body.inputs && typeof body.inputs === 'object' && !Array.isArray(body.inputs)
+      ? body.inputs
+      : {};
+    const now = new Date().toISOString();
+    const runId = 'stg-run-' + randomUUID().slice(0, 8);
+    const summary = stagingLocalRunSummary(row.definition, inputs);
+    const outputs = {
+      ...inputs,
+      agent_hub: AGENT_HUB_URL,
+      hub_agent: row.definition.hub_agent,
+      execution: 'staging-local',
+      summary,
+    };
+    const run = {
+      run_id: runId,
+      workflow_id: workflowId,
+      version: row.version,
+      status: 'succeeded',
+      current_step: 'finish',
+      inputs,
+      outputs,
+      created_at: now,
+      updated_at: now,
+    };
+    runsById.set(runId, run);
+    // Completes locally. Does not HTTP-call the Cloud Run hub.
+    send(res, 200, {
+      run_id: runId,
+      status: 'succeeded',
+      outputs,
+      visited: ['collect', 'plan', 'finish'],
+    });
+    return true;
+  }
+
+  const oneMatch = /^\/api\/runs\/([^/]+)$/.exec(path);
+  if (oneMatch && req.method === 'GET') {
+    const run = runsById.get(decodeURIComponent(oneMatch[1]));
+    if (!run) {
+      send(res, 404, { error: 'Run not found.' });
+      return true;
+    }
+    send(res, 200, { run });
+    return true;
+  }
+
+  return false;
+}
+
 export function createOpenRuntimeServer() {
   return createServer((req, res) => {
     void (async () => {
@@ -399,9 +492,6 @@ export function createOpenRuntimeServer() {
       }
       if (req.method === 'GET' && path === '/api/templates') {
         return send(res, 200, { templates: [] });
-      }
-      if (req.method === 'GET' && path === '/api/runs') {
-        return send(res, 200, { runs: [] });
       }
       // Empty approvals inbox keeps Runner usable under login-off walkthrough.
       if (req.method === 'GET' && path === '/api/approvals') {
@@ -433,6 +523,7 @@ export function createOpenRuntimeServer() {
       }
 
       try {
+        if (await handleRuns(req, res, path)) return;
         if (await handleWorkflows(req, res, path, url)) return;
         if (await handleDesigner(req, res, path)) return;
         if (await handleConnections(req, res, path)) return;
@@ -453,6 +544,7 @@ export function resetOpenRuntimeState() {
   connections = { ai: null, database: null };
   accountKeys = [];
   workflowRows = seedPublishedAgentWorkflows();
+  runsById.clear();
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

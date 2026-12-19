@@ -402,19 +402,45 @@ export async function authenticatedFetch(
       headers: { 'Content-Type': 'application/json' },
     });
   }
-  // Staging login-off: ensure the seven Cloud Run agent workflows are published
-  // in the library even when open-runtime has not been redeployed yet.
+  // Staging login-off: surface the seven agent workflows for Creator/Runner.
+  // Merge into successful lists. On 401/404 (portal not yet proxying open-runtime)
+  // return the seeded library so the walkthrough path still lists them. Execution
+  // remains staging-local on open-runtime POST /api/runs — not a Cloud Run hub call.
   if (
     snapshot.mode === 'local' &&
-    response.ok &&
     (url.pathname === '/api/workflows' || url.pathname.startsWith('/api/workflows/'))
   ) {
     const seeded = publishedAgentWorkflowRows();
+    const statusFilter = url.searchParams.get('status');
+    const seededLibrary = seeded
+      .map(({ definition: _definition, ...row }) => row)
+      .filter((row) => !statusFilter || row.status === statusFilter);
+
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      if (url.pathname === '/api/workflows') {
+        return new Response(JSON.stringify({ workflows: seededLibrary }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (!url.pathname.includes('/publish') && !url.pathname.endsWith('/versions')) {
+        const id = decodeURIComponent(url.pathname.slice('/api/workflows/'.length).split('/')[0] ?? '');
+        const match = seeded.filter((row) => row.workflow_id === id);
+        if (match.length) {
+          return new Response(JSON.stringify({ versions: match }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      }
+      return response;
+    }
+
     if (url.pathname === '/api/workflows') {
       const payload = await response.clone().json().catch(() => ({ workflows: [] })) as {
         workflows?: Array<{ workflow_id: string; status?: string }>;
       };
-      const statusFilter = url.searchParams.get('status');
       const existing = Array.isArray(payload.workflows) ? payload.workflows : [];
       const have = new Set(existing.map((row) => row.workflow_id));
       const missing = seeded.filter((row) => !have.has(row.workflow_id));
