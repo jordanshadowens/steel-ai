@@ -142,9 +142,12 @@ function currentView(search: URLSearchParams): ObsView {
   if (search.get('view') === 'logs') return 'logs';
   if (search.get('view') === 'metrics') return 'metrics';
   if (search.get('view') === 'evaluations') return 'evaluations';
-  // Eval monitor is distinct from agent verification (evaluations).
-  if (search.get('view') === 'eval-monitor' || search.get('view') === 'transactions') return 'eval-monitor';
-  return 'trail';
+  if (search.get('view') === 'trail' || search.get('view') === 'audit') return 'trail';
+  // Default to eval monitor so Evaluation nav opens production-adjacent eval first.
+  if (search.get('view') === 'eval-monitor' || search.get('view') === 'transactions' || !search.get('view')) {
+    return 'eval-monitor';
+  }
+  return 'eval-monitor';
 }
 
 export function Observability() {
@@ -195,17 +198,20 @@ export function Observability() {
       setFinding(false);
     }
   }
-  const tabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
-    { id: 'trail', label: 'Audit trail' },
+  // Grouped tabs from #23 landing UX; find form above keeps #24 production-evidence search.
+  const evaluationTabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
+    { id: 'eval-monitor', label: 'Eval monitor', query: new URLSearchParams({ view: 'eval-monitor' }) },
+    { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
+    { id: 'workflow-runs', label: 'Workflow Runs', query: new URLSearchParams({ view: 'workflow-runs' }) },
+    { id: 'executions', label: 'Executions', query: new URLSearchParams({ view: 'executions' }) },
+  ];
+  const productionTabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
+    { id: 'trail', label: 'Audit trail', query: new URLSearchParams({ view: 'trail' }) },
     { id: 'traffic', label: 'Traffic', query: new URLSearchParams({ view: 'traffic' }) },
     { id: 'usage', label: 'Usage', query: new URLSearchParams({ view: 'usage' }) },
     { id: 'fleet', label: 'Fleet', query: new URLSearchParams({ view: 'fleet' }) },
-    { id: 'executions', label: 'Executions', query: new URLSearchParams({ view: 'executions' }) },
-    { id: 'workflow-runs', label: 'Workflow Runs', query: new URLSearchParams({ view: 'workflow-runs' }) },
     { id: 'logs', label: 'Logs', query: new URLSearchParams({ view: 'logs' }) },
     { id: 'metrics', label: 'Metrics', query: new URLSearchParams({ view: 'metrics' }) },
-    { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
-    { id: 'eval-monitor', label: 'Eval monitor', query: new URLSearchParams({ view: 'eval-monitor' }) },
   ];
   return <section id="observability" className="operations" aria-label="Evaluation and Observability">
     <form className="obs-find" role="search" aria-label="Find production or evaluation activity" onSubmit={event => void findActivity(event)}>
@@ -221,13 +227,24 @@ export function Observability() {
       {findStatus && <p role="status">{findStatus}</p>}
     </form>
     <nav className="obs-toolbar obs-nav" aria-label="Observability views">
-      {tabs.map(tab => <button
-        key={tab.id}
-        type="button"
-        className="run-link"
-        aria-pressed={view === tab.id}
-        onClick={() => navigate('observability', tab.query)}
-      >{tab.label}</button>)}
+      <div className="obs-nav-group" role="group" aria-label="Evaluation">
+        {evaluationTabs.map(tab => <button
+          key={tab.id}
+          type="button"
+          className="run-link"
+          aria-pressed={view === tab.id}
+          onClick={() => navigate('observability', tab.query)}
+        >{tab.label}</button>)}
+      </div>
+      <div className="obs-nav-group" role="group" aria-label="Production activity">
+        {productionTabs.map(tab => <button
+          key={tab.id}
+          type="button"
+          className="run-link"
+          aria-pressed={view === tab.id}
+          onClick={() => navigate('observability', tab.query)}
+        >{tab.label}</button>)}
+      </div>
     </nav>
     {view === 'eval-monitor' ? <EvaluationMonitor />
       : view === 'evaluations' ? <AgentEvaluations openExecution={(agentId, runId) => openAgent({agentId, runId})} />

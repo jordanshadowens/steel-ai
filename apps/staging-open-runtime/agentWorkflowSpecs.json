@@ -1,0 +1,89 @@
+{
+  "AGENT_HUB_URL": "https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app",
+  "specs": [
+    {
+      "workflow_id": "project-manager",
+      "name": "Project Manager",
+      "hubAgent": "project_manager",
+      "role": "Coordinates Steel AI agents; assigns work; does not implement product code.",
+      "assignment": "Breaks goals into assignments for coding, frontend, marketing, infra, product-tester, and evaluator agents. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "goal", "type": "string", "required": true },
+        { "name": "context", "type": "string", "required": false }
+      ],
+      "goal": "You are the project manager in a staging-local walkthrough. Coordinate agents only — do not write application code. Do not claim a Cloud Run hub dispatch occurred."
+    },
+    {
+      "workflow_id": "coding-agent",
+      "name": "Coding Agent",
+      "hubAgent": "coding",
+      "role": "Implements product changes in the Steel AI repository and opens pull requests.",
+      "assignment": "Receives implementation tasks from the project manager; delivers code via PR. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "task", "type": "string", "required": true },
+        { "name": "acceptance", "type": "string", "required": false }
+      ],
+      "goal": "You are the coding agent in a staging-local walkthrough. Outline the assigned product work. Do not change staging login policy. Do not claim a Cloud Run hub dispatch occurred."
+    },
+    {
+      "workflow_id": "frontend-agent",
+      "name": "Frontend Agent",
+      "hubAgent": "frontend",
+      "role": "Owns UI and landing surfaces; opens pull requests for frontend changes.",
+      "assignment": "Receives UI/landing tasks from the project manager; ships UI via PR. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "task", "type": "string", "required": true },
+        { "name": "surface", "type": "string", "required": false }
+      ],
+      "goal": "You are the frontend agent in a staging-local walkthrough. Outline UI/landing changes. Do not claim a Cloud Run hub dispatch occurred."
+    },
+    {
+      "workflow_id": "marketing-agent",
+      "name": "Marketing Agent",
+      "hubAgent": "marketing",
+      "role": "Researches positioning and landing strategy; does not publish externally unless asked.",
+      "assignment": "Receives research/positioning briefs from the project manager. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "brief", "type": "string", "required": true },
+        { "name": "audience", "type": "string", "required": false }
+      ],
+      "goal": "You are the marketing agent in a staging-local walkthrough. Produce research and positioning guidance. Do not publish externally unless the brief explicitly asks. Do not claim a Cloud Run hub dispatch occurred."
+    },
+    {
+      "workflow_id": "infra-agent",
+      "name": "Infra Agent",
+      "hubAgent": "infra",
+      "role": "Operates GitHub, GCP, Cloud Run, and Actions for staging/production delivery.",
+      "assignment": "Receives deploy/infra tasks from the project manager. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "task", "type": "string", "required": true },
+        { "name": "environment", "type": "string", "required": false }
+      ],
+      "goal": "You are the infra agent in a staging-local walkthrough. Outline GitHub/GCP/Cloud Run/Actions work. Keep staging login off. Do not claim a Cloud Run hub dispatch occurred."
+    },
+    {
+      "workflow_id": "product-tester",
+      "name": "Product Tester",
+      "hubAgent": "tester",
+      "role": "Independently tests launch surfaces and issues a release recommendation.",
+      "assignment": "Receives test plans from the project manager; returns pass/fail evidence and GO/NO-GO. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "scope", "type": "string", "required": true },
+        { "name": "build_ref", "type": "string", "required": false }
+      ],
+      "goal": "You are the product tester in a staging-local walkthrough. Outline validation for the assigned scope and a provisional GO or NO-GO. Do not claim a Cloud Run hub dispatch occurred."
+    },
+    {
+      "workflow_id": "evaluator",
+      "name": "Evaluator",
+      "hubAgent": "evaluator",
+      "role": "Reviews pull requests for correctness, risk, and launch fit. Requires prUrl.",
+      "assignment": "Receives PR review requests from the project manager. Staging-local walkthrough only.",
+      "inputs": [
+        { "name": "prUrl", "type": "string", "required": true },
+        { "name": "focus", "type": "string", "required": false }
+      ],
+      "goal": "You are the evaluator in a staging-local walkthrough. Outline a review of the pull request at prUrl. Do not claim a Cloud Run hub dispatch occurred."
+    }
+  ]
+}

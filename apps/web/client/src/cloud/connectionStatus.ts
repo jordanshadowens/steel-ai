@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSession, sessionIsCurrent } from '../auth/session';
+import { isLocalWalkthrough, localConnectionRequest } from './localWalkthrough';
 
 export type ConnectionStatus = {
   ai: {baseUrl: string; model: string} | null;
@@ -8,12 +9,23 @@ export type ConnectionStatus = {
 
 export async function connectionRequest<T>(path = '', method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const session = getSession();
-  if (!session.cookieAuthenticated) throw new Error('Sign in to manage workspace connections.');
+  // Staging login-off: portal still 401s connections; keep walkthrough usable in-tab.
+  if (isLocalWalkthrough()) {
+    return localConnectionRequest<T>(path, method, body);
+  }
+  if (!session.idToken && !session.cookieAuthenticated) {
+    throw new Error('Sign in to manage workspace connections.');
+  }
   const response = await fetch('/cloud-runtime/api/connections' + path, {
-    method, cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+    method,
+    cache: 'no-store',
+    credentials: session.cookieAuthenticated ? 'same-origin' : 'omit',
+    redirect: 'error',
+    signal,
     headers: {
-      ...(method !== 'GET' ? {'X-Steel-CSRF': '1'} : {}),
-      ...(body ? {'Content-Type': 'application/json'} : {}),
+      ...(session.idToken ? { Authorization: 'Bearer ' + session.idToken } : {}),
+      ...(method !== 'GET' && session.cookieAuthenticated ? { 'X-Steel-CSRF': '1' } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });

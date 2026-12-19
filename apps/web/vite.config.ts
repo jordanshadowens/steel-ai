@@ -10,12 +10,17 @@ import { localAccountSession } from './local-session.mts';
 import { workflowAssist } from './workflow-assist.mts';
 import { localObsDemo } from './local-obs-demo.mts';
 
-/** Publish /signup and /billing redirect HTML beside /app on the portal host. */
+/** Publish marketing landing + /signup and /billing HTML beside /app on the portal host. */
 function publishHostingRedirects(): Plugin {
   const redirectsRoot = fileURLToPath(new URL('./hosting-redirects', import.meta.url));
+  const landingRoot = fileURLToPath(new URL('./hosting-landing', import.meta.url));
   const publicRoot = fileURLToPath(new URL('./public', import.meta.url));
   const pages = ['signup', 'billing'] as const;
   function publish() {
+    mkdirSync(publicRoot, { recursive: true });
+    copyFileSync(join(landingRoot, 'index.html'), join(publicRoot, 'index.html'));
+    copyFileSync(join(landingRoot, 'landing.css'), join(publicRoot, 'landing.css'));
+    copyFileSync(join(landingRoot, 'landing.js'), join(publicRoot, 'landing.js'));
     for (const page of pages) {
       const destDir = join(publicRoot, page);
       mkdirSync(destDir, { recursive: true });
@@ -29,6 +34,21 @@ function publishHostingRedirects(): Plugin {
       publish();
       server.middlewares.use((req, res, next) => {
         const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+        if (path === '/' || path === '/index.html') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.end(readFileSync(join(landingRoot, 'index.html')));
+          return;
+        }
+        if (path === '/landing.css' || path === '/landing.js') {
+          res.statusCode = 200;
+          res.setHeader(
+            'Content-Type',
+            path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+          );
+          res.end(readFileSync(join(landingRoot, path.slice(1))));
+          return;
+        }
         for (const page of pages) {
           if (path === `/${page}` || path === `/${page}/`) {
             res.statusCode = 200;
@@ -89,6 +109,13 @@ export default defineConfig(() => {
     ],
     server: {
       port: 5173,
+      fs: {
+        // Client library reuses the open-runtime single-source agent workflow module.
+        allow: [
+          fileURLToPath(new URL('./client', import.meta.url)),
+          fileURLToPath(new URL('../staging-open-runtime', import.meta.url)),
+        ],
+      },
       proxy: {
         // Eval monitor calls /api/agent/v1/transactions (unprefixed). Proxy /api to the runtime.
         '/api': runtime,
@@ -102,6 +129,12 @@ export default defineConfig(() => {
     test: {
       environment: 'jsdom',
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      server: {
+        deps: {
+          // Allow vitest to load the shared open-runtime workflow module.
+          inline: [/staging-open-runtime/],
+        },
+      },
     },
   };
 });

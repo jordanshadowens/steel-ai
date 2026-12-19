@@ -101,3 +101,23 @@ Authenticated smoke:
 ```text
 GET /cloud-runtime/api/observability/agent-runs → 200 JSON { "agents": [...] }  (empty list OK; 503 is a regression)
 ```
+
+## Staging open runtime (login-off walkthrough)
+
+Source: `apps/staging-open-runtime/`. Keep portal auth `mode=local` (do **not** restore staging account login). Redeploy this stub when walkthrough APIs 404 with `Not found on staging open runtime.`
+
+| Path | Expected |
+| --- | --- |
+| `GET /cloud-runtime/api/designer/types` | `200` `{ "types": [...] }` (empty list OK) |
+| `GET /cloud-runtime/api/approvals` | `200` `{ "approvals": [] }` |
+| `GET/PUT /cloud-runtime/api/connections*` | `200` without sign-in (open-runtime stub) |
+| `GET/POST` account keys (open-runtime `/api/account/keys`) | `200` walkthrough tokens |
+| `GET /cloud-runtime/api/observability/*` | `200` empty/demo JSON |
+| `POST /cloud-runtime/api/billing/checkout` | `200` staging stub (no Stripe charge) |
+| Landing Create workspace → `/signup` → `/app/#/signup` | Staging explains login-off; continue into shared workspace. Do not require email signup. |
+| `GET /cloud-runtime/api/workflows?status=published` | Includes seven staging-local agent walkthrough workflows (`project-manager` … `evaluator`) |
+| `POST /cloud-runtime/api/runs` | Starts a staging-local run for a published agent workflow (`execution=staging-local`; does not call the Cloud Run hub) |
+
+**Residual portal gate:** steel-web may still 401 connections/billing/observability/keys before proxy. Creator client `mode=local` walkthrough stubs keep those surfaces usable until portal allows local through. When `/api/workflows` returns 401/404 under `mode=local`, the client injects the seven seeded library rows so Creator/Runner still list them; execution still requires open-runtime `POST /api/runs`. Production (`api.steelai.dev`) account login remains required.
+
+**Cloud Run agent hub (reference/health only, no secrets):** `https://steel-cursor-agents-yl3vqnwyta-uc.a.run.app` — keep staging login off. Public surface is health JSON; staging-local workflows do not dispatch there.

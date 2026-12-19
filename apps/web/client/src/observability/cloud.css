@@ -232,7 +232,9 @@
 
 .obs-toolbar { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-block: 12px; }
 .obs-toolbar > :is(h2,h3) { margin-inline-end: auto; }
-.obs-nav { align-items: center; border-block-end: 1px solid #334763; padding-block-end: 12px; }
+.obs-nav { align-items: center; border-block-end: 1px solid #334763; padding-block-end: 12px; gap: 16px; }
+.obs-nav-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.obs-nav-group + .obs-nav-group { padding-inline-start: 12px; border-inline-start: 1px solid #334763; }
 .obs-nav .run-link[aria-pressed=true] { background: #314d6f; color: white; }
 .obs-execution { display: grid; gap: 12px; min-width: 0; }
 .obs-note { color: #b5c3d7; font-size: .85rem; }

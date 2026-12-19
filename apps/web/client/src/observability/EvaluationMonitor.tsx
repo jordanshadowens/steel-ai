@@ -168,6 +168,8 @@ export function EvaluationMonitor() {
   const [evidenceLoading, setEvidenceLoading] = useState(true);
   const [catalogUnavailable, setCatalogUnavailable] = useState(false);
   const [catalogReload, setCatalogReload] = useState(0);
+  // Transaction poll retry (main #23); catalog uses catalogReload separately.
+  const [retryToken, setRetryToken] = useState(0);
   const [search, setSearch] = useState(routeSearch);
 
   useEffect(() => {
@@ -206,7 +208,7 @@ export function EvaluationMonitor() {
       request.abort();
       clearTimeout(timer);
     };
-  }, []);
+  }, [retryToken]);
 
   useEffect(() => {
     let cancelled = false;
@@ -264,8 +266,13 @@ export function EvaluationMonitor() {
     <section className="eval-layout obs-execution" aria-label="Evaluation transactions">
       <div className="obs-toolbar">
         <h2>Evaluation transactions</h2>
+        {error && (
+          <button type="button" className="run-link" onClick={() => { setLoaded(false); setRetryToken((value) => value + 1); }}>
+            Retry
+          </button>
+        )}
       </div>
-      {error && <p role="status">{error}</p>}
+      {error && <p role="alert">{error}</p>}
       {!loaded && !error && <p role="status">Loading transactions…</p>}
       {loaded && !transactions.length && !error && <p>No evaluation transactions yet.</p>}
       {loaded && !!transactions.length && (
