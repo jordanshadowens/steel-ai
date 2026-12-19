@@ -25,3 +25,13 @@ Do **not** re-enable staging login from this service. Production auth is unchang
 
 1. Build and push this image to `steelai-staging-2026`, then point the portal open-runtime Cloud Run service at the new revision.
 2. **Portal residual:** steel-web currently 401s `/cloud-runtime/api/connections`, `/cloud-runtime/api/billing/*`, `/cloud-runtime/api/observability/*`, and `/cloud-keys/*` before proxying. Until portal allows `mode=local` through, the Creator client walkthrough stubs cover those surfaces. Designer/approvals already proxy without session.
+
+### Seal timing spot-check (run-803b8c62)
+
+```text
+npm run test:seal-spot
+# or
+cd apps/staging-open-runtime && npm test
+```
+
+PASS requires health `seal_policy=sync-staging-local` / `client_sync_boundary_ms=14000`, and sealed `product-tester` (5×), `project-manager`, and `marketing-agent` under 14s with `execution=staging-local` (never `local_running`/`hub`).
