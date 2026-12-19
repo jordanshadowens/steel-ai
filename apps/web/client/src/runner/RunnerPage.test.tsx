@@ -17,6 +17,9 @@ vi.mock('../api/steelApi', () => ({
     currentData:{run:{run_id:'local-fixture',workflow_id:'meta-briefing-agent',version:1,status:'local_completed'}},
   }),
 }));
+vi.mock('../cloud/localWalkthrough', () => ({
+  isLocalWalkthrough: () => false,
+}));
 vi.mock('./HistoryPanel', () => ({ HistoryPanel: () => <p>History sidebar</p> }));
 vi.mock('./ApprovalsInbox', () => ({ ApprovalsInbox: () => <p>Approvals inbox</p> }));
 vi.mock('./DocumentsPanel', () => ({ DocumentsPanel: () => <p>Documents panel</p> }));
