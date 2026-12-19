@@ -1,0 +1,16 @@
+{
+  "taskId": "run-a486dd84",
+  "task": "pt-1 companion",
+  "date": "2026-12-19",
+  "branch": "cursor/pt-1-companion-a486dd84",
+  "upstreamQa": {
+    "taskId": "run-2fc3bd95",
+    "scope": "run-3917233a long sync 14s boundary repro #2 pt-1",
+    "defects": ["DEF-QA-2FC3-01", "DEF-QA-2FC3-02"]
+  },
+  "validation": {
+    "npm run test:pt-1-companion": "6/6 pass",
+    "npm run test:staging-open-runtime": "28/28 pass",
+    "npm run check": "pass"
+  }
+}

@@ -1,0 +1,18 @@
+
+> test:pt-1-companion
+> node --test apps/staging-open-runtime/pt1Companion.test.mjs
+
+✔ pt-1 companion budgets sit under TimeoutError window (9.30396ms)
+✔ pt-1 companion (DEF-QA-2FC3-01): product-tester seals 3× under 14s (47.097233ms)
+✔ pt-1 companion: project-manager / coding-agent / evaluator seal under 14s (11.1861ms)
+✔ pt-1 companion (DEF-QA-2FC3-02): whitespace-only scope fails fast (2.90701ms)
+✔ pt-1 companion: empty scope fails fast (2.439619ms)
+✔ pt-1 companion: health advertises seal markers for redeploy gate (2.341859ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 263.824939

@@ -1,0 +1,40 @@
+
+> test:staging-open-runtime
+> node --test apps/staging-open-runtime/*.test.mjs
+
+✔ AGENT_RUN_BUDGET_MS stays under client TimeoutError window (1.197387ms)
+✔ pt-1 companion constants match 14s sync boundary (DEF-QA-2FC3-01) (0.194031ms)
+✔ withAgentRunBudget resolves fast work under budget (0.461669ms)
+✔ withAgentRunBudget fails when work exceeds budget (61.714959ms)
+✔ missingRequiredInput detects product-tester scope (0.307903ms)
+✔ refuseHubDispatch returns failed without hub_called (0.307443ms)
+✔ completeStagingLocalAgentRun seals product-tester without hub step (0.870833ms)
+✔ completeStagingLocalAgentRun seals project-manager control path (0.504413ms)
+✔ completeStagingLocalAgentRun fails fast on missing required input (0.271399ms)
+✔ completeStagingLocalAgentRun fails closed when execution is not staging-local (0.3784ms)
+✔ probeHubHealth respects AbortSignal timeout budget (93.423796ms)
+✔ pt-1 companion budgets sit under TimeoutError window (11.027179ms)
+✔ pt-1 companion (DEF-QA-2FC3-01): product-tester seals 3× under 14s (93.632416ms)
+✔ pt-1 companion: project-manager / coding-agent / evaluator seal under 14s (13.425723ms)
+✔ pt-1 companion (DEF-QA-2FC3-02): whitespace-only scope fails fast (2.870142ms)
+✔ pt-1 companion: empty scope fails fast (2.482759ms)
+✔ pt-1 companion: health advertises seal markers for redeploy gate (2.2476ms)
+✔ lists empty designer types for staging walkthrough (91.000533ms)
+✔ creates and fetches a designer type in memory (15.823716ms)
+✔ returns an empty approvals inbox (3.383759ms)
+✔ keeps local runtime-config for login-off staging (2.398453ms)
+✔ health exposes seal_policy markers for pt-1 companion (4.687821ms)
+✔ seeds seven published staging-local agent workflows (4.906101ms)
+✔ starts a staging-local agent workflow run without calling the Cloud Run hub (71.790707ms)
+✔ product-tester seals quickly without local_running/hub hang (DEF-STG-01) (3.856578ms)
+✔ rejects missing required product-tester scope without hanging (2.202692ms)
+✔ rejects whitespace-only product-tester scope without hanging (DEF-QA-2FC3-02) (2.262309ms)
+✔ serves connections, keys, billing, observability, and eval without auth (15.613725ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 569.776819

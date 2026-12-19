@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AGENT_RUN_BUDGET_MS,
+  CLIENT_SYNC_BOUNDARY_MS,
+  CLIENT_TIMEOUT_MS,
   HUB_PROBE_BUDGET_MS,
+  SEAL_POLICY,
   completeStagingLocalAgentRun,
+  withAgentRunBudget,
   missingRequiredInput,
   probeHubHealth,
   refuseHubDispatch,
@@ -17,6 +21,27 @@ test('AGENT_RUN_BUDGET_MS stays under client TimeoutError window', () => {
   assert.ok(AGENT_RUN_BUDGET_MS <= 5_000);
   assert.ok(HUB_PROBE_BUDGET_MS < AGENT_RUN_BUDGET_MS);
   assert.ok(HUB_PROBE_BUDGET_MS < 15_000);
+});
+
+test('pt-1 companion constants match 14s sync boundary (DEF-QA-2FC3-01)', () => {
+  assert.equal(CLIENT_SYNC_BOUNDARY_MS, 14_000);
+  assert.equal(CLIENT_TIMEOUT_MS, 15_000);
+  assert.equal(SEAL_POLICY, 'sync-staging-local');
+  assert.ok(AGENT_RUN_BUDGET_MS < CLIENT_SYNC_BOUNDARY_MS);
+});
+
+test('withAgentRunBudget resolves fast work under budget', async () => {
+  const result = await withAgentRunBudget(() => ({ ok: true }), 100);
+  assert.equal(result.ok, true);
+});
+
+test('withAgentRunBudget fails when work exceeds budget', async () => {
+  const result = await withAgentRunBudget(
+    () => new Promise((resolve) => setTimeout(() => resolve('late'), 80)),
+    20,
+  );
+  assert.equal(result.ok, false);
+  assert.match(result.error, /exceeded seal budget/i);
 });
 
 test('missingRequiredInput detects product-tester scope', () => {
@@ -53,6 +78,8 @@ test('completeStagingLocalAgentRun seals product-tester without hub step', () =>
   assert.notEqual(result.run.current_step, 'hub');
   assert.notEqual(result.run.status, 'local_running');
   assert.equal(result.run.outputs.execution, 'staging-local');
+  assert.equal(result.body.execution, 'staging-local');
+  assert.equal(result.body.seal_policy, 'sync-staging-local');
 });
 
 test('completeStagingLocalAgentRun seals project-manager control path', () => {
