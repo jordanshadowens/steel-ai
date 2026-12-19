@@ -1,0 +1,30 @@
+{
+  "taskId": "run-de07052a",
+  "task": "control coding",
+  "date": "2026-12-19",
+  "branch": "cursor/control-coding-de07052a",
+  "userProblem": "Create workspace continuity: after the light landing-v2 /signup bridge, AccountGate must not feel like a navy/dark hop or undersized CTA.",
+  "proposedSolution": "Control coding: scope AccountGate plate/accent/CTA to landing-v2 control tokens (#e6edf5 / #1f6fbf) and keep BASIC signup framing + staging walkthrough continue path.",
+  "designDecisions": [
+    "Scoped .account-gate CSS only — Creator/Runner shell unchanged",
+    "Match control bridge tokens without loading extra fonts in the SPA",
+    "Primary AccountGate CTAs min-height 44px with focus-visible",
+    "Preserve existing signup redirect targets and staging login-off behavior"
+  ],
+  "components": [
+    "apps/web/client/src/app/App.css",
+    "apps/web/client/src/auth/AccountGate.control.test.tsx"
+  ],
+  "acceptanceCriteria": [
+    "AccountGate uses light color-scheme and landing-v2 control plate/accent",
+    "Signup framing keeps Create your workspace + BASIC free copy",
+    "Primary CTAs are at least 44px on AccountGate",
+    "Staging login-off signup still continues into shared workspace",
+    "No unrelated Creator/Runner/Observability redesign"
+  ],
+  "knownLimitations": [
+    "Static /signup and /billing bridges are owned by control frontend (PR #32 / run-e6e19f51)",
+    "Portal must publish Creator bundle for AccountGate CSS to land",
+    "Not a full WCAG audit; not a production release recommendation"
+  ]
+}
