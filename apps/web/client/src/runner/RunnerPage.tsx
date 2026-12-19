@@ -197,6 +197,13 @@ export function RunnerPage() {
             </select>
           </div>
         )}
+        {workflowId && versions.isLoading && <p role="status">Loading published versions…</p>}
+        {workflowId && versions.isError && (
+          <p role="alert">
+            Could not load published versions.{' '}
+            <button type="button" className="btn" onClick={() => void versions.refetch()}>Retry</button>
+          </p>
+        )}
         {version !== null && versions.isSuccess && !def && (
           <div className="status-line" role="alert">
             Version {version} is not available to run.

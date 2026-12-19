@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { routeHref } from '../app/router';
 import { authenticatedFetch } from '../auth/session';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import {
   useGetAgentStepsQuery,
   useListAgentRunsQuery,
@@ -29,8 +30,9 @@ export type AuditEvent = TimelineEvent & {
 
 type TimeRange = '1h' | '24h' | '7d' | 'all';
 
-/** Demo fixtures are opt-in for local/dev only; re-check on each render for query toggles. */
+/** Demo fixtures for local/dev and staging login-off walkthrough. */
 function isDemoFallbackAllowed() {
+  if (isLocalWalkthrough()) return true;
   return (
     import.meta.env.DEV &&
     (import.meta.env.VITE_OBS_DEMO === '1' ||

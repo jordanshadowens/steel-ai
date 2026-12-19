@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { routeHref } from '../app/router';
 import { checkpointEvent, duration, ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
+import { DEMO_AGENTS } from './auditTrailDemo';
 import { type AgentRun, type MonitoredAgent, useGetAgentStepsQuery, useListAgentRunsQuery } from './agentActivityApi';
 import { GoldenSignalsSummary } from './GoldenSignalsSummary';
 import { useRuntimeTimeline } from './runtimeTimeline';
@@ -168,7 +170,13 @@ export function AgentActivity({selected, executions, select, openWorkflow}: {
   select: (selection: AgentSelection) => void; openWorkflow: (id: string) => void;
 }) {
   const {currentData, isFetching, isError, refetch} = useListAgentRunsQuery(undefined, {pollingInterval: 30000});
-  const agents = currentData?.agents ?? [];
+  const liveAgents = currentData?.agents ?? [];
+  // Staging login-off often returns empty agent-runs JSON; keep Fleet/Executions browsable.
+  const agents =
+    isLocalWalkthrough() && !isFetching && (isError || liveAgents.length === 0)
+      ? DEMO_AGENTS
+      : liveAgents;
+  const walkthroughDemo = agents === DEMO_AGENTS;
   const latest = executions && !selected ? [...agents].sort((left, right) =>
     (right.runs[0]?.timestamp ?? '').localeCompare(left.runs[0]?.timestamp ?? ''))[0] : undefined;
   const agent = selected ? agents.find(item => item.id === selected.agentId) : latest;
@@ -183,8 +191,11 @@ export function AgentActivity({selected, executions, select, openWorkflow}: {
     </>
       : <>
         <h2>Agents</h2>
-        <p className="obs-note">Rates use up to 10 recent executions per agent within seven days.</p>
-        <AgentOverview agents={agents} loading={isFetching} failed={isError} retry={refetch} select={select} />
+        <p className="obs-note">
+          Rates use up to 10 recent executions per agent within seven days.
+          {walkthroughDemo ? ' · staging walkthrough sample' : ''}
+        </p>
+        <AgentOverview agents={agents} loading={isFetching} failed={!walkthroughDemo && isError} retry={refetch} select={select} />
       </>}
   </section>;
 }

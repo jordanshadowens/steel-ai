@@ -61,13 +61,15 @@ it('keeps production activity views available beside the eval monitor', () => {
   expect(screen.getByRole('button', { name: 'Evaluations' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Eval monitor' })).toBeTruthy();
 
-  expect(screen.getByText('Audit trail panel')).toBeTruthy();
-
-  fireEvent.click(screen.getByRole('button', { name: 'Eval monitor' }));
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
-  expect(screen.queryByText('Audit trail panel')).toBeNull();
+  expect(screen.getByRole('group', { name: 'Evaluation' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: 'Production activity' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Audit trail' }));
+  expect(screen.getByText('Audit trail panel')).toBeTruthy();
+  expect(screen.queryByText('Eval monitor panel')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Traffic' }));
   expect(screen.getByText('Traffic panel')).toBeTruthy();
-  expect(screen.queryByText('Eval monitor panel')).toBeNull();
+  expect(screen.queryByText('Audit trail panel')).toBeNull();
 });

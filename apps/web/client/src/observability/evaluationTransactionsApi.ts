@@ -1,4 +1,5 @@
 import { getSession, sessionIsCurrent } from '../auth/session';
+import { isLocalWalkthrough, localEvaluationTransactions } from '../cloud/localWalkthrough';
 
 /** Agent transaction with optional Artificial Analysis leaderboard matches. */
 export type EvaluationTransaction = {
@@ -73,6 +74,11 @@ export async function fetchEvaluationTransactions(signal?: AbortSignal): Promise
   });
   if (!sessionIsCurrent(session.epoch)) {
     throw new Error('The workspace session changed. The previous response was discarded.');
+  }
+  // Staging login-off portal often 401/503s eval JSON; keep the monitor usable.
+  if (!response.ok && isLocalWalkthrough()) {
+    await response.body?.cancel().catch(() => {});
+    return localEvaluationTransactions();
   }
   return readTransactions(response);
 }

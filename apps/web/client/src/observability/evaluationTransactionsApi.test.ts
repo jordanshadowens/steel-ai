@@ -114,6 +114,26 @@ it('rejects non-JSON responses without falling back to /eval/api/transactions', 
   expect(seenUrl).toBe('/api/agent/v1/transactions');
 });
 
+it('serves walkthrough sample transactions when local mode receives a non-OK response', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      new Response(JSON.stringify({ error: 'Workspace session is unavailable.' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+  vi.doMock('../auth/session', () => ({
+    getSession: () => ({ mode: 'local', epoch: 1 }),
+    sessionIsCurrent: () => true,
+  }));
+  const { fetchEvaluationTransactions } = await import('./evaluationTransactionsApi');
+  const rows = await fetchEvaluationTransactions();
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows[0].provider).toBe('staging-local');
+});
+
 it('uses JSON 401 from /api/agent/v1/transactions without falling back to /eval', async () => {
   const urls: string[] = [];
   vi.stubGlobal(
