@@ -1,5 +1,5 @@
 /**
- * TPM launch-surface spot-check (tpm-6f6cd6d5-coding-launch-stubs-01).
+ * TPM launch-surface spot-check (tpm-6f6cd6d5-coding-launch-stubs-01b).
  * Confirms mode=local walkthrough stubs cover signup-adjacent runtime,
  * provider/DB, API keys, observability ops JSON, eval samples, and Stripe
  * without requiring portal auth — while open-runtime seal markers stay intact
@@ -16,6 +16,7 @@ import {
   localObservabilityJson,
   resetLocalWalkthroughState,
 } from './localWalkthrough';
+import { settingsSectionFromLocation } from './Settings';
 
 beforeEach(() => {
   resetLocalWalkthroughState();
@@ -63,6 +64,8 @@ it('covers launch surfaces under mode=local for portal residual 401s', async () 
   // Stripe / billing — no charge
   expect(localBillingResult('checkout').notice).toMatch(/no Stripe charge/i);
   expect(localBillingResult('portal').notice).toMatch(/staging login-off/i);
+  expect(localBillingResult('onboarding').notice).toMatch(/no Stripe customer session/i);
+  expect(localBillingResult('onboarding').url).toBeUndefined();
 
   // Observability ops stubs (same bodies authenticatedFetch serves on 401)
   expect(localObservabilityJson('/api/observability/traffic')).toEqual({
@@ -86,6 +89,12 @@ it('covers launch surfaces under mode=local for portal residual 401s', async () 
   const evalRows = localEvaluationTransactions();
   expect(evalRows[0].provider).toBe('staging-local');
   expect(evalRows[0].task_id).toBe('staging-walkthrough');
+
+  // Settings deep links: provider / database / API keys / billing
+  expect(settingsSectionFromLocation({ pathname: '/settings', search: '?section=ai', hash: '' })).toBe('ai');
+  expect(settingsSectionFromLocation({ pathname: '/settings', search: '?section=database', hash: '' })).toBe('database');
+  expect(settingsSectionFromLocation({ pathname: '/app', search: '', hash: '#/api-keys' })).toBe('tokens');
+  expect(settingsSectionFromLocation({ pathname: '/app', search: '', hash: '#/billing' })).toBe('billing');
 
   // authenticatedFetch rewrites observability 401s
   vi.stubGlobal(

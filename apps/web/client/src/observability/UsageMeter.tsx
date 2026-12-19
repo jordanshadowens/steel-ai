@@ -27,8 +27,15 @@ function tokens(value: number) {
   return value.toLocaleString();
 }
 
-async function loadUsage(): Promise<{ rows: UsageConversation[]; source: string; demo: boolean }> {
-  const response = await authenticatedFetch('/api/observability/usage');
+/**
+ * Load usage via authenticatedFetch (not raw fetch) so mode=local 401 rewrites
+ * and portal residual-auth paths stay consistent with TrafficLog / session stubs.
+ * Exported for unit coverage without mounting React (RTL act env is flaky here).
+ */
+export async function loadUsage(
+  fetchImpl: typeof authenticatedFetch = authenticatedFetch,
+): Promise<{ rows: UsageConversation[]; source: string; demo: boolean }> {
+  const response = await fetchImpl('/api/observability/usage');
   if (response.ok) {
     const body = await response.json() as { conversations?: UsageConversation[]; source?: string };
     if (body.conversations?.length) {

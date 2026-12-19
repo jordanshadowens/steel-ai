@@ -66,6 +66,9 @@ it('creates listable staging API tokens without sign-in', async () => {
 it('returns staging billing notices instead of requiring sign-in', () => {
   expect(localBillingResult('checkout').notice).toMatch(/no Stripe charge/i);
   expect(localBillingResult('portal').notice).toMatch(/staging login-off/i);
+  expect(localBillingResult('onboarding').notice).toMatch(/no Stripe customer session/i);
+  expect(localBillingResult('checkout').url).toBeUndefined();
+  expect(localBillingResult('onboarding').url).toBeUndefined();
 });
 
 it('creates walkthrough tokens with empty workflow scope', async () => {

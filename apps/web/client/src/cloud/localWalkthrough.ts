@@ -9,9 +9,10 @@ export { localObservabilityJson } from './localObservabilityStub';
  * only activate when runtime-config reports mode=local.
  *
  * Launch surfaces covered under mode=local when the portal residual-401s
- * open-runtime: provider/database connections, API keys, Stripe billing notices,
- * observability ops JSON (via authenticatedFetch), and eval monitor samples on
- * non-OK `/api/agent/v1/transactions` only. Signup uses AccountGate copy.
+ * open-runtime: provider/database connections, API keys, Stripe billing notices
+ * (checkout / portal / onboarding), observability ops JSON (via authenticatedFetch),
+ * and eval monitor samples on non-OK `/api/agent/v1/transactions` only.
+ * Signup uses AccountGate signupIntent + login-off copy.
  * Designer types use open-runtime when proxied; client does not fake designer writes.
  */
 export function isLocalWalkthrough(): boolean {
@@ -186,11 +187,21 @@ export async function localKeyRequest<T>(
 
 /** Staging-safe billing result — no Stripe charge; production still requires auth. */
 export function localBillingResult(action: string): { url?: string; notice: string } {
+  if (action === 'checkout') {
+    return {
+      notice:
+        'Staging login-off checkout stub: no Stripe charge. Production billing still requires sign-in.',
+    };
+  }
+  if (action === 'onboarding') {
+    return {
+      notice:
+        'Staging login-off onboarding stub: no Stripe customer session. Production billing still requires sign-in.',
+    };
+  }
   return {
     notice:
-      action === 'checkout'
-        ? 'Staging login-off checkout stub: no Stripe charge. Production billing still requires sign-in.'
-        : 'Staging login-off billing stub. Production billing portal still requires sign-in.',
+      'Staging login-off billing portal stub: no Stripe charge. Production billing portal still requires sign-in.',
   };
 }
 

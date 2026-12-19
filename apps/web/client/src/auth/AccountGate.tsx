@@ -20,7 +20,8 @@ import {
 const EMAIL_KEY = 'steel.account.pending-email.v1';
 const CLOUD_SIGN_IN = 'https://steelai.dev/signin';
 
-function signupIntent(location: Pick<Location, 'hash' | 'pathname' | 'search'> = window.location) {
+/** Detect signup CTA routes used by landing / launch walkthrough. */
+export function signupIntent(location: Pick<Location, 'hash' | 'pathname' | 'search'> = window.location) {
   const hashPath = location.hash.split('?')[0];
   return (
     hashPath === '#/signup' ||
