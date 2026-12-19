@@ -30,5 +30,7 @@
     "Live staging still needs open-runtime redeploy (prior QA evidence DEF-F68C-01)",
     "RTL suite blocked by React.act env issue unrelated to this change"
   ],
-  "evidence": ".qa-evidence-run-cf4e9461"
+  "evidence": ".qa-evidence-run-cf4e9461",
+  "pullRequest": "https://github.com/jordanshadowens/steel-ai/pull/53",
+  "productTesterHandoff": "gh pr comment submitted"
 }
