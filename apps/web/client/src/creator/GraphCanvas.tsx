@@ -379,7 +379,27 @@ function ViewportControls({
   const canUndo = useAppSelector((s) => s.workflowEditor.past.length > 0);
   const canRedo = useAppSelector((s) => s.workflowEditor.future.length > 0);
   return (
-    <div className="viewport-controls" role="toolbar" aria-label="Canvas view">
+    <div
+      className="viewport-controls"
+      role="toolbar"
+      aria-label="Canvas view"
+      onFocus={(event) => {
+        // On short landscape screens the toolbar scrolls sideways. Bring a
+        // keyboard-focused control fully into the visible row, including its
+        // focus outline. Scroll only the toolbar so the page stays in place.
+        const toolbar = event.currentTarget;
+        if (toolbar.scrollWidth <= toolbar.clientWidth) return;
+        const control = event.target as HTMLElement;
+        const bounds = control.getBoundingClientRect();
+        const row = toolbar.getBoundingClientRect();
+        const outlineGap = 6;
+        if (bounds.right + outlineGap > row.right) {
+          toolbar.scrollLeft += bounds.right + outlineGap - row.right;
+        } else if (bounds.left - outlineGap < row.left) {
+          toolbar.scrollLeft -= row.left - (bounds.left - outlineGap);
+        }
+      }}
+    >
       <StepFinder onSelect={onGoToStep} />
       <ViewportButtons minimap={minimap} setMinimap={setMinimap} />
       <button

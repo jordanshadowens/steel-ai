@@ -2731,3 +2731,205 @@ test('a failed lazy view keeps workspace navigation available', async ({ page })
   await nav.getByRole('link', { name: 'Workflow Creator' }).click();
   await expect(page.getByRole('button', { name: 'New workflow', exact: true })).toBeVisible();
 });
+
+// Workflow studio: Test Run in the header and LAST RUN in the selected node panel.
+const studioDefinition: WorkflowDefinition = {
+  workflow_id: 'studio-flow',
+  name: 'Studio flow',
+  inputs: [{ name: 'request', type: 'string', required: true }],
+  outputs: { answer: { from: 'route' } },
+  steps: [
+    { step_id: 'user_input', type: 'input_collection', name: 'USER INPUT', config: { fields: ['request'] }, on_success: 'route' },
+    { step_id: 'route', type: 'conditional_routing', name: 'IF/ELSE', config: { rules: [] }, on_success: 'end' },
+  ],
+};
+const studioVersion: WorkflowVersionRow = {
+  workflow_id: 'studio-flow', name: 'Studio flow', version: 1, status: 'published', definition: studioDefinition,
+};
+const studioRun = {
+  run_id: 'run-test-001', workflow_id: 'studio-flow', version: 1, status: 'local_completed',
+  created_at: '2026-12-20T10:00:00Z', updated_at: '2026-12-20T10:00:02Z',
+  inputs: { request: 'Draft a client proposal' }, outputs: { answer: 'Proposal ready' },
+  usage: { total_tokens: 1240 }, cost_usd: 0.0042, latency_ms: 1850,
+  snapshot: {
+    inputs: { request: 'Draft a client proposal' }, outputs: { answer: 'Proposal ready' },
+    stepOutputs: { user_input: { request: 'Draft a client proposal' }, route: { branch: 'ELSE' } },
+    usage: { total_tokens: 1240 }, cost_usd: 0.0042, latency_ms: 1850,
+  },
+};
+
+async function openStudioWorkflow(page: Page, options: { runs?: boolean } = {}) {
+  await mockCreator(page, { saved: [studioVersion], openPath: '/app/#/?workflow=studio-flow&version=1' });
+  const runs = options.runs === false ? [] : [studioRun];
+  await page.route((url) => url.pathname === '/api/runs' || url.pathname.startsWith('/api/runs/'), async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/runs' && route.request().method() === 'POST') {
+      if (!runs.length) runs.push(studioRun);
+      await route.fulfill({ json: { run_id: studioRun.run_id, status: studioRun.status, visited: ['user_input', 'route'] } });
+      return;
+    }
+    if (path === '/api/runs') {
+      await route.fulfill({ json: { runs } });
+      return;
+    }
+    await route.fulfill({ json: { run: studioRun, logs: [] } });
+  });
+  await expect(page.getByRole('toolbar', { name: 'Workflow commands' })).toContainText('published v1');
+  await expect(page.locator('.react-flow__node').filter({ hasText: 'IF/ELSE' })).toBeVisible();
+}
+
+test('Test Run starts a run on the workflow screen and shows its cost', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStudioWorkflow(page, { runs: false });
+  await page.getByRole('group', { name: 'Workflow actions' }).getByRole('button', { name: /Test Run/ }).click();
+  const panel = page.getByRole('complementary', { name: 'Test Run' });
+  await expect(panel).toBeVisible();
+  await expect(page).toHaveURL(/#\/\?workflow=studio-flow/);
+  await panel.getByLabel('request *', { exact: true }).fill('Draft a client proposal');
+  await panel.getByRole('button', { name: 'Review inputs' }).click();
+  await expect(panel.getByRole('region', { name: 'Review test inputs' })).toContainText('Draft a client proposal');
+  await panel.getByRole('button', { name: 'Start test run' }).click();
+  const execution = panel.getByRole('region', { name: 'Test run execution' });
+  await expect(execution.getByRole('status').first()).toContainText('Run run-test-001 · Completed');
+  const metrics = execution.getByRole('group', { name: 'Token use, estimated cost, and latency' })
+    .or(execution.locator('[aria-label="Token use, estimated cost, and latency"]'));
+  await expect(metrics.first()).toContainText('1,240');
+  await expect(metrics.first()).toContainText('$0.0042');
+  await expect(metrics.first()).toContainText('1,850 ms');
+
+  await panel.getByRole('button', { name: 'View result in LAST RUN' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'LAST RUN' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toContainText('$0.0042');
+});
+
+test('LAST RUN on the selected IF/ELSE step shows the latest result and its cost', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStudioWorkflow(page);
+  await page.locator('.react-flow__node').filter({ hasText: 'IF/ELSE' }).click();
+  const inspector = page.getByRole('complementary', { name: 'Step: IF/ELSE' });
+  const settings = inspector.getByRole('tab', { name: 'SETTINGS' });
+  const lastRun = inspector.getByRole('tab', { name: 'LAST RUN' });
+  await expect(settings).toHaveAttribute('aria-selected', 'true');
+  await settings.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(lastRun).toHaveAttribute('aria-selected', 'true');
+  const panel = inspector.getByRole('tabpanel');
+  await expect(panel).toContainText('Completed');
+  await expect(panel).toContainText('run-test-001');
+  await expect(panel).toContainText('Token use');
+  await expect(panel).toContainText('$0.0042');
+  await expect(panel).toContainText('1,850 ms');
+});
+
+test('LAST RUN with no runs tells the user to use Test Run', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStudioWorkflow(page, { runs: false });
+  await page.locator('.react-flow__node').filter({ hasText: 'IF/ELSE' }).click();
+  await page.getByRole('tab', { name: 'LAST RUN' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('No runs yet.');
+  await panel.getByRole('button', { name: 'Open Test Run' }).click();
+  await expect(page.getByRole('complementary', { name: 'Test Run' })).toBeVisible();
+});
+
+test('a landscape screen keeps the selected IF/ELSE step visible beside its settings', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openStudioWorkflow(page);
+  const node = page.locator('.react-flow__node').filter({ hasText: 'IF/ELSE' });
+  await node.click();
+  const inspector = page.getByRole('complementary', { name: 'Step: IF/ELSE' });
+  await expect(inspector).toBeVisible();
+  await expect.poll(async () => node.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const panel = document.querySelector('.inspector')!.getBoundingClientRect();
+    const controls = document.querySelector('.viewport-controls')!.getBoundingClientRect();
+    const points = [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].map(([fx, fy]) =>
+      document.elementFromPoint(bounds.left + bounds.width * fx, bounds.top + bounds.height * fy));
+    return bounds.right <= panel.left
+      && bounds.bottom <= controls.top
+      && points.every((hit) => hit !== null && element.contains(hit));
+  })).toBe(true);
+  await expect(page.getByRole('toolbar', { name: 'Canvas view' }).getByRole('button', { name: 'Find step', exact: true })).toBeInViewport();
+});
+
+test('landscape canvas controls keep each keyboard-focused control in view', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openStudioWorkflow(page);
+  await page.locator('.react-flow__node').filter({ hasText: 'IF/ELSE' }).click();
+  await expect(page.getByRole('complementary', { name: 'Step: IF/ELSE' })).toBeVisible();
+  const toolbar = page.getByRole('toolbar', { name: 'Canvas view' });
+  await toolbar.getByRole('button', { name: 'Find step', exact: true }).focus();
+  const visited: string[] = [];
+  for (let step = 0; step < 12; step++) {
+    const focused = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement;
+      const bar = document.querySelector('.viewport-controls') as HTMLElement;
+      if (!bar.contains(element)) return null;
+      const bounds = element.getBoundingClientRect();
+      const row = bar.getBoundingClientRect();
+      return {
+        name: element.getAttribute('aria-label') || element.textContent?.trim() || '',
+        fullyVisible: bounds.left >= row.left - 1 && bounds.right <= row.right + 1,
+      };
+    });
+    if (!focused) break;
+    expect(focused.fullyVisible, `${focused.name} is fully visible when focused`).toBe(true);
+    visited.push(focused.name);
+    await page.keyboard.press('Tab');
+  }
+  expect(visited).toContain('Arrange');
+  expect(visited).toContain('Keyboard shortcuts');
+  // Moving back to the first control scrolls the row back to its start.
+  await toolbar.getByRole('button', { name: 'Find step', exact: true }).focus();
+  await expect(toolbar.getByRole('button', { name: 'Find step', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('a landscape Test Run panel is not covered by AI Assist or Add step', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openStudioWorkflow(page);
+  await page.getByRole('group', { name: 'Workflow actions' }).getByRole('button', { name: /Test Run/ }).click();
+  const panel = page.getByRole('complementary', { name: 'Test Run' });
+  await expect(panel).toBeVisible();
+  const covered = await panel.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const overlaps = (other: Element | null) => {
+      if (!other) return false;
+      const style = getComputedStyle(other);
+      const rect = other.getBoundingClientRect();
+      if (style.visibility === 'hidden' || style.display === 'none' || rect.width === 0) return false;
+      return rect.left < bounds.right && rect.right > bounds.left && rect.top < bounds.bottom && rect.bottom > bounds.top;
+    };
+    const assist = [...document.querySelectorAll('.assist-launcher')].some(overlaps);
+    return { assist, addStep: overlaps(document.querySelector('.palette')) };
+  });
+  expect(covered).toEqual({ assist: false, addStep: false });
+  await expect(panel.getByRole('button', { name: 'Close Test Run' })).toBeInViewport();
+});
+
+test('the mobile AI Assist button leaves the workflow name readable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStudioWorkflow(page);
+  const result = await page.evaluate(() => {
+    const launcher = [...document.querySelectorAll<HTMLElement>('.assist-command-launcher')]
+      .find((element) => element.getBoundingClientRect().width > 0)!;
+    const glow = getComputedStyle(launcher, '::before');
+    const name = document.querySelector<HTMLInputElement>('.command-name')!;
+    const bounds = name.getBoundingClientRect();
+    const style = getComputedStyle(name);
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const left = bounds.left + parseFloat(style.paddingLeft);
+    const width = canvas.measureText(name.value).width;
+    const hits = [0.1, 0.5, 0.9].map((fraction) =>
+      document.elementFromPoint(left + width * fraction, bounds.top + bounds.height / 2) === name);
+    return {
+      glowHidden: glow.display === 'none' || glow.content === 'none',
+      gap: Math.round(bounds.left - launcher.getBoundingClientRect().right),
+      hits,
+    };
+  });
+  expect(result.glowHidden).toBe(true);
+  expect(result.gap).toBeGreaterThanOrEqual(16);
+  expect(result.hits).toEqual([true, true, true]);
+});

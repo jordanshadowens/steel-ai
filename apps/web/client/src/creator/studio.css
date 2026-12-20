@@ -680,6 +680,9 @@
     padding: 4px;
     overflow-x: auto;
     overflow-y: hidden;
+    /* A visible scrollbar shows that more controls are available to the right. */
+    scrollbar-width: thin;
+    scrollbar-color: #98a2b3 transparent;
   }
 
   .studio-shell .creator-canvas:has(.inspector) .viewport-controls > * {

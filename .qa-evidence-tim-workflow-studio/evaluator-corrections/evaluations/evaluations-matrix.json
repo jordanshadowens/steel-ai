@@ -1,0 +1,338 @@
+[
+  {
+    "build": "pr66",
+    "case": "both-empty-object",
+    "navigation": "click",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "both-empty-object",
+    "navigation": "direct",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "skills-empty-object-agents-array",
+    "navigation": "click",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "skills-empty-object-agents-array",
+    "navigation": "direct",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "skills-array-agents-empty-object",
+    "navigation": "click",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "skills-array-agents-empty-object",
+    "navigation": "direct",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "both-list-shaped",
+    "navigation": "click",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": false,
+    "skillHistoryShown": true,
+    "agentSelectorShown": true,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "pr66",
+    "case": "both-list-shaped",
+    "navigation": "direct",
+    "url": "http://localhost:4185/app/#/observability?view=evaluations",
+    "crashed": false,
+    "skillHistoryShown": true,
+    "agentSelectorShown": true,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "both-empty-object",
+    "navigation": "click",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "both-empty-object",
+    "navigation": "direct",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "skills-empty-object-agents-array",
+    "navigation": "click",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "skills-empty-object-agents-array",
+    "navigation": "direct",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "skills-array-agents-empty-object",
+    "navigation": "click",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "skills-array-agents-empty-object",
+    "navigation": "direct",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "both-list-shaped",
+    "navigation": "click",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": false,
+    "skillHistoryShown": true,
+    "agentSelectorShown": true,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "baseline-99a2cb3",
+    "case": "both-list-shaped",
+    "navigation": "direct",
+    "url": "http://localhost:4186/app/#/observability?view=evaluations",
+    "crashed": false,
+    "skillHistoryShown": true,
+    "agentSelectorShown": true,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "both-empty-object",
+    "navigation": "click",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "both-empty-object",
+    "navigation": "direct",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "skills-empty-object-agents-array",
+    "navigation": "click",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "skills-empty-object-agents-array",
+    "navigation": "direct",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "skills-array-agents-empty-object",
+    "navigation": "click",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "skills-array-agents-empty-object",
+    "navigation": "direct",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": true,
+    "skillHistoryShown": false,
+    "agentSelectorShown": false,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "both-list-shaped",
+    "navigation": "click",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": false,
+    "skillHistoryShown": true,
+    "agentSelectorShown": true,
+    "errors": [],
+    "requested": [
+      "/api/observability/agent-runs",
+      "/api/skills/observability"
+    ]
+  },
+  {
+    "build": "main",
+    "case": "both-list-shaped",
+    "navigation": "direct",
+    "url": "http://localhost:4187/app/#/observability?view=evaluations",
+    "crashed": false,
+    "skillHistoryShown": true,
+    "agentSelectorShown": true,
+    "errors": [],
+    "requested": [
+      "/api/skills/observability",
+      "/api/observability/agent-runs"
+    ]
+  }
+]

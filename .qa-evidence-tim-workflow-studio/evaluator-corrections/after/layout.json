@@ -1,0 +1,136 @@
+{
+  "landscapeNode": {
+    "node": {
+      "id": "route",
+      "text": "⑂IF/ELSEBranchroute",
+      "x": 83,
+      "y": 246,
+      "r": 323,
+      "b": 309,
+      "visible": true
+    },
+    "controls": {
+      "x": 8,
+      "y": 323,
+      "r": 331,
+      "b": 367,
+      "visible": true
+    },
+    "inspector": {
+      "x": 339,
+      "y": 8,
+      "r": 659,
+      "b": 367,
+      "visible": true
+    },
+    "coveredByControlsPct": 0,
+    "coveredByPanelPct": 0,
+    "hitSamples": [
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node"
+    ]
+  },
+  "landscapeTestRun": {
+    "testRun": {
+      "x": 8,
+      "y": 215,
+      "r": 659,
+      "b": 367,
+      "visible": true
+    },
+    "palette": {
+      "x": 559,
+      "y": 188,
+      "r": 659,
+      "b": 222,
+      "visible": false
+    },
+    "assist": [],
+    "paletteOverlap": 0,
+    "assistOverlap": []
+  },
+  "mobile-390x844": {
+    "name": {
+      "x": 207,
+      "y": 160,
+      "r": 330,
+      "b": 194,
+      "visible": true
+    },
+    "nameValue": "test",
+    "assist": [
+      {
+        "x": 149,
+        "y": 165,
+        "r": 187,
+        "b": 203,
+        "visible": true
+      }
+    ],
+    "assistHalo": [
+      "rgba(16, 24, 40, 0.08) 0px 4px 14px 0px"
+    ],
+    "overlap": [
+      0
+    ],
+    "nameHit": {
+      "textLeft": 212,
+      "textRight": 240,
+      "points": [
+        "name",
+        "name",
+        "name"
+      ]
+    }
+  },
+  "mobile-320x640": {
+    "name": {
+      "x": 207,
+      "y": 160,
+      "r": 260,
+      "b": 194,
+      "visible": true
+    },
+    "nameValue": "test",
+    "assist": [
+      {
+        "x": 149,
+        "y": 172,
+        "r": 187,
+        "b": 210,
+        "visible": true
+      }
+    ],
+    "assistHalo": [
+      "rgba(16, 24, 40, 0.08) 0px 4px 14px 0px"
+    ],
+    "overlap": [
+      0
+    ],
+    "nameHit": {
+      "textLeft": 212,
+      "textRight": 240,
+      "points": [
+        "name",
+        "name",
+        "name"
+      ]
+    }
+  },
+  "desktop": {
+    "tabs": [
+      "SETTINGS",
+      "LAST RUN"
+    ],
+    "testRunButton": true,
+    "nodeVisible": true,
+    "lastRun": "Completed v1 · run-test-001 Started 12/20/2026, 10:00:00 AM Token use 1,240 Estimated cost $0.0042 Latency 1,850 ms Inputs Name Value request Draft a client proposal Response Name Value answer Proposa"
+  }
+}

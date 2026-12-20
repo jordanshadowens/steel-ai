@@ -1,0 +1,210 @@
+{
+ "build": "current",
+ "viewport": "390x844",
+ "navigation": "direct",
+ "cls": 0.1476,
+ "shifts": [
+  {
+   "t": 500,
+   "value": 0.1429,
+   "input": false,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,152 390x692 cur=0,299 390x545"
+   ]
+  }
+ ]
+}
+{
+ "build": "current",
+ "viewport": "390x844",
+ "navigation": "library",
+ "cls": 0,
+ "shifts": [
+  {
+   "t": 1329,
+   "value": 0.1429,
+   "input": true,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,152 390x692 cur=0,299 390x545"
+   ]
+  }
+ ]
+}
+{
+ "build": "current",
+ "viewport": "1440x900",
+ "navigation": "direct",
+ "cls": 0.0308,
+ "shifts": [
+  {
+   "t": 493,
+   "value": 0.0306,
+   "input": false,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=220,60 1220x840 cur=220,112 1220x788",
+    "ASIDE.overlay-panel overlay-left workflow-library \"Workflows 8×LibraryTrash\" prev=172,60 490x840 cur=172,76 490x824",
+    "NAV. \"OrchestrateAccess PointL\" prev=12,178 195x172 cur=12,194 195x172",
+    "SPAN.studio-workflow-icon \"W\" prev=18,126 32x32 cur=18,134 32x32"
+   ]
+  }
+ ]
+}
+{
+ "build": "current",
+ "viewport": "1440x900",
+ "navigation": "library",
+ "cls": 0.0002,
+ "shifts": [
+  {
+   "t": 870,
+   "value": 0.0306,
+   "input": true,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=220,60 1220x840 cur=220,112 1220x788",
+    "ASIDE.overlay-panel overlay-left workflow-library \"Workflows 8×LibraryTrash\" prev=172,60 490x840 cur=172,76 490x824",
+    "NAV. \"OrchestrateAccess PointL\" prev=12,178 195x172 cur=12,194 195x172",
+    "SPAN.studio-workflow-icon \"W\" prev=18,126 32x32 cur=18,134 32x32"
+   ]
+  }
+ ]
+}
+{
+ "build": "current",
+ "viewport": "667x375",
+ "navigation": "direct",
+ "cls": 0.1109,
+ "shifts": [
+  {
+   "t": 501,
+   "value": 0.1086,
+   "input": false,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,87 667x288 cur=0,180 667x195",
+    "BUTTON.assist-launcher \"AI Assist\" prev=0,78 161x90 cur=0,171 161x90"
+   ]
+  }
+ ]
+}
+{
+ "build": "current",
+ "viewport": "667x375",
+ "navigation": "library",
+ "cls": 0.0023,
+ "shifts": [
+  {
+   "t": 1355,
+   "value": 0.1454,
+   "input": true,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,87 667x288 cur=0,180 667x195",
+    "BUTTON.assist-launcher \"AI Assist\" prev=0,78 161x90 cur=0,171 161x90",
+    "::before. \"\" prev=3,57 146x64 cur=3,180 146x64"
+   ]
+  }
+ ]
+}
+{
+ "build": "previous-1f1069d",
+ "viewport": "390x844",
+ "navigation": "direct",
+ "cls": 0.1476,
+ "shifts": [
+  {
+   "t": 695,
+   "value": 0.1429,
+   "input": false,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,152 390x692 cur=0,299 390x545"
+   ]
+  }
+ ]
+}
+{
+ "build": "previous-1f1069d",
+ "viewport": "390x844",
+ "navigation": "library",
+ "cls": 0,
+ "shifts": [
+  {
+   "t": 1317,
+   "value": 0.1429,
+   "input": true,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,152 390x692 cur=0,299 390x545"
+   ]
+  }
+ ]
+}
+{
+ "build": "previous-1f1069d",
+ "viewport": "1440x900",
+ "navigation": "direct",
+ "cls": 0.0315,
+ "shifts": [
+  {
+   "t": 888,
+   "value": 0.0306,
+   "input": false,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=220,60 1220x840 cur=220,112 1220x788",
+    "ASIDE.overlay-panel overlay-left workflow-library \"Workflows 8×LibraryTrash\" prev=172,60 490x840 cur=172,76 490x824",
+    "NAV. \"OrchestrateAccess PointL\" prev=12,178 195x172 cur=12,194 195x172",
+    "SPAN.studio-workflow-icon \"W\" prev=18,126 32x32 cur=18,134 32x32"
+   ]
+  }
+ ]
+}
+{
+ "build": "previous-1f1069d",
+ "viewport": "1440x900",
+ "navigation": "library",
+ "cls": 0.0002,
+ "shifts": [
+  {
+   "t": 1589,
+   "value": 0.033,
+   "input": true,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=220,60 1220x840 cur=220,112 1220x788",
+    "ASIDE.overlay-panel overlay-left workflow-library \"Workflows 8×LibraryTrash\" prev=172,60 490x840 cur=172,76 490x824",
+    "NAV. \"OrchestrateAccess PointL\" prev=12,178 195x172 cur=12,194 195x172",
+    "SPAN.studio-workflow-icon \"W\" prev=18,126 32x32 cur=18,134 32x32"
+   ]
+  }
+ ]
+}
+{
+ "build": "previous-1f1069d",
+ "viewport": "667x375",
+ "navigation": "direct",
+ "cls": 0.1169,
+ "shifts": [
+  {
+   "t": 928,
+   "value": 0.1146,
+   "input": false,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,87 667x288 cur=0,180 667x195",
+    "BUTTON.assist-launcher \"AI Assist\" prev=0,78 161x90 cur=0,171 161x90"
+   ]
+  }
+ ]
+}
+{
+ "build": "previous-1f1069d",
+ "viewport": "667x375",
+ "navigation": "library",
+ "cls": 0.0023,
+ "shifts": [
+  {
+   "t": 1424,
+   "value": 0.1454,
+   "input": true,
+   "sources": [
+    "DIV.creator-canvas \"If no rule matchesSTART↵\" prev=0,87 667x288 cur=0,180 667x195",
+    "BUTTON.assist-launcher \"AI Assist\" prev=0,78 161x90 cur=0,171 161x90",
+    "::before. \"\" prev=3,57 146x64 cur=3,180 146x64"
+   ]
+  }
+ ]
+}
