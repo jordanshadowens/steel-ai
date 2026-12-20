@@ -163,6 +163,7 @@ export interface StepNodeData extends Record<string, unknown> {
   typeLabel: string;
   stepType: string;
   ruleCount: number;
+  isStart?: boolean;
 }
 
 // Edge identity never relies on color alone: success is solid, failure is
@@ -682,6 +683,7 @@ export function definitionToFlow(
       label: s.name || s.step_id,
       typeLabel: stepTypeLabel(s),
       stepType: s.type,
+      isStart: i === 0,
       ruleCount:
         s.type === 'conditional_routing' &&
         Array.isArray((s.config as Record<string, unknown> | undefined)?.rules)

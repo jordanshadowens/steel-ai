@@ -87,6 +87,12 @@ export function RoutingSection({
   return (
     <section aria-label="Routing">
       <h3>Next step</h3>
+      <p className="status-line">
+        {isBranch
+          ? 'NEXT STEP: add the next step in this workflow. ELSE runs when no IF condition matches.'
+          : 'Choose the step that runs after this one.'}
+      </p>
+      {isBranch && <p className="branch-case-label">ELSE</p>}
       <SelectField
         id="creator-route-success"
         label={isBranch ? 'If no rule matches' : 'On success'}
@@ -798,7 +804,8 @@ export function BranchConfig({
   return (
     <section ref={ruleSection} aria-label="Branch rules">
       <h3>Branch rules</h3>
-      <p className="status-line">Checks rules in order. If none match, go to {fallbackLabel}.</p>
+      <p className="branch-case-label">IF</p>
+      <p className="status-line">Add a condition for each path. Checks rules in order. If none match, go to {fallbackLabel}.</p>
       {rules.map((r, i) => {
         const destination = r?.goto ?? 'end';
         const unavailable = destination !== '' && !targets.some((target) => target.value === destination);
@@ -813,7 +820,7 @@ export function BranchConfig({
         return (
           <div key={i} className="rule-block">
             <div className="branch-rule-heading">
-              <strong>Rule {i + 1}</strong>
+              <strong>{i === 0 ? 'IF' : 'ELSE IF'} · Rule {i + 1}</strong>
               <div className="branch-rule-order">
                 <button type="button" className="btn" disabled={i === 0} onClick={() => moveRule(i, -1)} aria-label={`Move rule ${i + 1} up`}>↑</button>
                 <button type="button" className="btn" disabled={i === rules.length - 1} onClick={() => moveRule(i, 1)} aria-label={`Move rule ${i + 1} down`}>↓</button>
@@ -994,6 +1001,7 @@ export function BranchConfig({
       >
         Add rule
       </button>
+      <p className="status-line">Add Condition: each rule checks a value and chooses the next step.</p>
     </section>
   );
 }

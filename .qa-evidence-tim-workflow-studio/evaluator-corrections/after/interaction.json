@@ -1,0 +1,138 @@
+{
+  "controlsGeometry": {
+    "scrollWidth": 569,
+    "clientWidth": 321,
+    "overflowX": "auto",
+    "scrollbarHeight": 2,
+    "height": 44
+  },
+  "keyboardFocus": [
+    {
+      "name": "Find step",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "none",
+      "scrollLeft": 0
+    },
+    {
+      "name": "Zoom in",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 0
+    },
+    {
+      "name": "Zoom out",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 0
+    },
+    {
+      "name": "Fit graph",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 0
+    },
+    {
+      "name": "Arrange",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 16
+    },
+    {
+      "name": "Reset view",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 77
+    },
+    {
+      "name": "Map",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 129
+    },
+    {
+      "name": "Keyboard shortcuts",
+      "inToolbar": true,
+      "insideVisibleRow": true,
+      "outline": "solid",
+      "scrollLeft": 248
+    },
+    {
+      "name": "Move panel. Use arrow keys to ",
+      "inToolbar": false,
+      "insideVisibleRow": null,
+      "outline": "solid",
+      "scrollLeft": 248
+    }
+  ],
+  "afterClosingInspector": {
+    "inspector": 0,
+    "controls": {
+      "scrollWidth": 569,
+      "clientWidth": 569,
+      "wrap": "nowrap"
+    }
+  },
+  "testRunOpen": {
+    "addStep": [
+      {
+        "text": "+ Add step",
+        "visible": false
+      }
+    ],
+    "assist": [
+      {
+        "text": "AI Assist",
+        "visible": false
+      }
+    ],
+    "issues": []
+  },
+  "testRunClosed": {
+    "panel": 0,
+    "addStep": [
+      {
+        "text": "+ Add step",
+        "visible": true
+      }
+    ],
+    "assist": [
+      {
+        "text": "AI Assist",
+        "visible": true
+      }
+    ]
+  },
+  "mobile-390": {
+    "launcherName": "AI Assist",
+    "launcherText": "",
+    "glow": {
+      "display": "none",
+      "content": "\"\"",
+      "shadow": "rgba(83, 124, 255, 0.78) 0px 0px 9px 2px, rgba(163, 123, 255, 0.58) 0px 0px 16px 4px"
+    },
+    "focusedAfterClickOnName": true,
+    "nameText": "test",
+    "selectionAtClick": 0,
+    "assistOpened": true
+  },
+  "mobile-320": {
+    "launcherName": "AI Assist",
+    "launcherText": "",
+    "glow": {
+      "display": "none",
+      "content": "\"\"",
+      "shadow": "rgba(83, 124, 255, 0.78) 0px 0px 9px 2px, rgba(163, 123, 255, 0.58) 0px 0px 16px 4px"
+    },
+    "focusedAfterClickOnName": true,
+    "nameText": "test",
+    "selectionAtClick": 0,
+    "assistOpened": true
+  }
+}

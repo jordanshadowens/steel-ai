@@ -47,6 +47,20 @@ type CreatorNodeData = StepNodeData & { issues?: StepIssueCount };
 import type { WorkflowDefinition } from '../api/contracts';
 import { useNotify } from './notices';
 
+function studioTypeLabel(stepType: string, fallback: string): string {
+  if (stepType === 'input_collection') return 'USER INPUT';
+  if (stepType === 'conditional_routing') return 'IF/ELSE';
+  return fallback.toUpperCase();
+}
+
+function studioIcon(stepType: string): string {
+  if (stepType === 'input_collection') return '↵';
+  if (stepType === 'conditional_routing') return '⑂';
+  if (stepType === 'iteration') return '↻';
+  if (stepType === 'human_approval') return '✓';
+  return '◆';
+}
+
 // Custom step node. Pointer motion during drags belongs to the graph engine;
 // only committed drops reach the store (see onNodeDragStop below).
 const StepNode = memo(function StepNode({
@@ -67,10 +81,17 @@ const StepNode = memo(function StepNode({
     );
   }
   return (
-    <div className={selected ? 'step-node step-node-selected' : 'step-node'}>
+    <div className={selected ? 'step-node step-node-selected' : 'step-node'} data-step-type={data.stepType}>
       <Handle type="target" position={Position.Left} title="Connect here" />
-      <div className="step-node-label">{data.label}</div>
-      <div className="step-node-type">{data.typeLabel}</div>
+      {data.isStart && <div className="step-node-start">START</div>}
+      <div className="step-node-heading">
+        <span className="step-node-icon" aria-hidden="true">{studioIcon(data.stepType)}</span>
+        <div className="step-node-label">{studioTypeLabel(data.stepType, data.typeLabel)}</div>
+      </div>
+      {data.label.trim().toUpperCase() !== studioTypeLabel(data.stepType, data.typeLabel) && (
+        <div className="step-node-type">{data.label}</div>
+      )}
+      <span className="sr-only">{data.typeLabel}</span>
       {data.stepId !== data.label && <div className="step-node-id num">{data.stepId}</div>}
       {data.issues && (
         <div className={data.issues.errors ? 'step-node-check status-bad' : 'step-node-check status-warn'}>
@@ -98,10 +119,11 @@ const StepNode = memo(function StepNode({
   );
 });
 
-function EndNode() {
+function EndNode({ selected }: NodeProps) {
   return (
-    <div className="end-node">
+    <div className={selected ? 'end-node end-node-selected' : 'end-node'}>
       <Handle type="target" position={Position.Left} />
+      <span className="step-node-icon" aria-hidden="true">■</span>
       Finish
     </div>
   );
@@ -357,7 +379,27 @@ function ViewportControls({
   const canUndo = useAppSelector((s) => s.workflowEditor.past.length > 0);
   const canRedo = useAppSelector((s) => s.workflowEditor.future.length > 0);
   return (
-    <div className="viewport-controls" role="toolbar" aria-label="Canvas view">
+    <div
+      className="viewport-controls"
+      role="toolbar"
+      aria-label="Canvas view"
+      onFocus={(event) => {
+        // On short landscape screens the toolbar scrolls sideways. Bring a
+        // keyboard-focused control fully into the visible row, including its
+        // focus outline. Scroll only the toolbar so the page stays in place.
+        const toolbar = event.currentTarget;
+        if (toolbar.scrollWidth <= toolbar.clientWidth) return;
+        const control = event.target as HTMLElement;
+        const bounds = control.getBoundingClientRect();
+        const row = toolbar.getBoundingClientRect();
+        const outlineGap = 6;
+        if (bounds.right + outlineGap > row.right) {
+          toolbar.scrollLeft += bounds.right + outlineGap - row.right;
+        } else if (bounds.left - outlineGap < row.left) {
+          toolbar.scrollLeft -= row.left - (bounds.left - outlineGap);
+        }
+      }}
+    >
       <StepFinder onSelect={onGoToStep} />
       <ViewportButtons minimap={minimap} setMinimap={setMinimap} />
       <button
@@ -579,6 +621,33 @@ export function GraphCanvas({
     };
   }, [fitView]);
 
+  // Short landscape screens put the node panel over the right half of the
+  // canvas. Bring the selected step into the space left of the panel and above
+  // the canvas controls, so it stays visible while its settings are open.
+  useEffect(() => {
+    if (!selectedStepId || typeof window.matchMedia !== 'function') return;
+    const landscape = window.matchMedia('(min-width: 600px) and (max-width: 900px) and (max-height: 480px)');
+    if (!landscape.matches) return;
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => {
+        const canvas = graphHost.current?.closest<HTMLElement>('.creator-canvas');
+        if (!canvas?.querySelector('.inspector')) return;
+        const padding = graphViewPadding(canvas);
+        void fitView({
+          nodes: [{ id: selectedStepId }],
+          padding: typeof padding === 'object' ? { ...padding, bottom: '64px' } : { top: '16px', right: '16px', bottom: '64px', left: '16px' },
+          maxZoom: 1,
+          duration: 180,
+        });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, [selectedStepId, fitView]);
+
   // Rebuild from the definition on structural edits or selection changes.
   // Position commits flow through the draft too, carrying identical values,
   // so the canvas never jumps after a drop.
@@ -734,7 +803,7 @@ export function GraphCanvas({
         multiSelectionKeyCode={null}
         proOptions={{ hideAttribution: false }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1} />
+        <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} color="#d5dae3" />
         {minimap && <MiniMap pannable zoomable />}
       </ReactFlow>
       <ViewportControls minimap={minimap} setMinimap={setMinimap} onGoToStep={onGoToStep} />

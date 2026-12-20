@@ -47,6 +47,8 @@ import { bindModelField, releaseModelInput, setOutputSource } from './finishBind
 import { availableRefs, bodyRefs, outputSourceIssue, workflowInputNameErrors } from './preflight';
 import { useNotify } from './notices';
 import { useFloatingPanel } from './useFloatingPanel';
+import { useOptionalWorkflowRun } from './workflowRun';
+import { LastRunPanel } from './LastRunPanel';
 
 function UnavailableStepSettings() {
   return <p role="alert">Could not load these step settings. Save your draft before reloading.</p>;
@@ -85,11 +87,33 @@ export function Inspector({
   const skills = useListSkillsQuery();
   const floating = useFloatingPanel();
   const reduxStore = useStore<RootState>();
+  const studioRun = useOptionalWorkflowRun();
+  const tabId = useId();
+  const panel = useAppSelector((s) => s.workflowEditor.panel);
   useEffect(() => {
-    if (floating.ref.current) {
-      floating.ref.current.scrollTop = 0;
+    const panelElement = floating.ref.current;
+    if (!panelElement) return;
+    panelElement.scrollTop = 0;
+    // Short phones leave the settings panel only about 160 px tall, below the
+    // command bar. Show the Workflow id field inside that panel without moving
+    // the panel over Save. Scroll only the panel, so the page stays in place.
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 599px) and (max-height: 520px)').matches
+    ) {
+      const field = panelElement.querySelector<HTMLElement>('#creator-workflow-id');
+      if (field) {
+        // Keep the visible "Workflow id" label above the field.
+        const target = panelElement.querySelector<HTMLElement>('label[for="creator-workflow-id"]') ?? field;
+        const targetBounds = target.getBoundingClientRect();
+        const fieldBounds = field.getBoundingClientRect();
+        const panelBounds = panelElement.getBoundingClientRect();
+        const groupHeight = fieldBounds.bottom - targetBounds.top;
+        const offset = targetBounds.top - panelBounds.top - Math.max(8, (panelElement.clientHeight - groupHeight) / 2);
+        panelElement.scrollTop = Math.max(0, panelElement.scrollTop + offset);
+      }
     }
-  }, [selectedStepId, bodySel]);
+  }, [selectedStepId, bodySel, panel]);
 
   if (!draft) {
     return null;
@@ -113,6 +137,8 @@ export function Inspector({
 
   let title = 'Workflow settings';
   let stepHeading: { name: string; type: string } | null = null;
+  let nodeStepId: string | null = null;
+  let selectedNode = false;
   let body: React.ReactNode = (
     <WorkflowSettings def={draft} edit={edit} saved={openVersion !== null} requiredSetup={requiredSetup} />
   );
@@ -122,6 +148,8 @@ export function Inspector({
     if (loop && bstep) {
       stepHeading = { name: bstep.name || bstep.step_id, type: stepTypeLabel(bstep) };
       title = `Body step: ${stepHeading.name}`;
+      nodeStepId = bstep.step_id;
+      selectedNode = true;
       body = (
         <>
           <button
@@ -148,11 +176,15 @@ export function Inspector({
   } else if (selectedStepId === END_NODE_ID) {
     title = 'Finish';
     body = <FinishSettings def={draft} edit={edit} />;
+    nodeStepId = END_NODE_ID;
+    selectedNode = true;
   } else if (selectedStepId) {
     const step = findStep(draft, selectedStepId, null);
     if (step) {
       stepHeading = { name: step.name || step.step_id, type: stepTypeLabel(step) };
       title = `Step: ${stepHeading.name}`;
+      nodeStepId = step.step_id;
+      selectedNode = true;
       body = (
         <StepEditor
           key={step.step_id}
@@ -203,7 +235,64 @@ export function Inspector({
           </button>
         )}
       </div>
-      <div className="inspector-body">{body}</div>
+      {selectedNode && studioRun && !requiredSetup && panel !== 'settings' ? (
+        <>
+          <div className="inspector-tabs" role="tablist" aria-label="Selected node">
+            {(['settings', 'last-run'] as const).map((tab, index, tabs) => (
+              <button
+                key={tab}
+                id={`${tabId}-${tab}`}
+                type="button"
+                role="tab"
+                aria-selected={studioRun.inspectorTab === tab}
+                aria-controls={`${tabId}-panel-${tab}`}
+                tabIndex={studioRun.inspectorTab === tab ? 0 : -1}
+                className={studioRun.inspectorTab === tab ? 'inspector-tab inspector-tab-active' : 'inspector-tab'}
+                onClick={() => studioRun.setInspectorTab(tab)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? tabs[0]
+                    : event.key === 'End' ? tabs[tabs.length - 1]
+                    : tabs[(index + 1) % tabs.length];
+                  studioRun.setInspectorTab(next);
+                  document.getElementById(`${tabId}-${next}`)?.focus();
+                }}
+              >
+                {tab === 'settings' ? 'SETTINGS' : 'LAST RUN'}
+              </button>
+            ))}
+          </div>
+          <div
+            id={`${tabId}-panel-settings`}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-settings`}
+            className="inspector-body"
+            hidden={studioRun.inspectorTab !== 'settings'}
+          >
+            {stepHeading?.type === 'Branch' && (
+              <p className="inspector-description">
+                <strong>Description</strong><br />
+                IF/ELSE chooses the next step from the conditions you set. If no condition matches, the ELSE branch runs.
+              </p>
+            )}
+            {body}
+          </div>
+          <div
+            id={`${tabId}-panel-last-run`}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-last-run`}
+            className="inspector-body"
+            hidden={studioRun.inspectorTab !== 'last-run'}
+          >
+            {studioRun.inspectorTab === 'last-run' && (
+              <LastRunPanel stepId={nodeStepId} stepName={stepHeading?.name ?? title} />
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="inspector-body">{body}</div>
+      )}
     </m.aside>
   );
 }

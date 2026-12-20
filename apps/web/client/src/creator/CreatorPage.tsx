@@ -28,7 +28,11 @@ import { useListSkillsQuery } from '../api/steelApi';
 import { findStep } from './stepConfigs';
 import { runPreflight } from './preflight';
 import type { PreflightIssue } from './preflight';
+import { WorkflowRunProvider, useWorkflowRun } from './workflowRun';
+import { StudioNav, StudioSectionView } from './StudioNav';
+import { TestRunPanel } from './TestRunPanel';
 import './creator.css';
+import './studio.css';
 
 const LibraryPanel = lazy(() => import('./LibraryPanel').then(
   ({ LibraryPanel }) => ({ default: LibraryPanel }),
@@ -57,9 +61,11 @@ export function CreatorPage() {
   const [noticeTarget, setNoticeTarget] = useState<HTMLDivElement | null>(null);
   return (
     <NoticeProvider target={noticeTarget}>
-      <ReactFlowProvider>
-        <CreatorWorkspace setNoticeTarget={setNoticeTarget} />
-      </ReactFlowProvider>
+      <WorkflowRunProvider>
+        <ReactFlowProvider>
+          <CreatorWorkspace setNoticeTarget={setNoticeTarget} />
+        </ReactFlowProvider>
+      </WorkflowRunProvider>
     </NoticeProvider>
   );
 }
@@ -286,6 +292,9 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
     needsSetup,
   ]);
 
+  const { section, testRunOpen } = useWorkflowRun();
+  const orchestrating = section === 'orchestrate';
+
   const inspectorVisible =
     panel === 'inspector' ||
     panel === 'settings' ||
@@ -339,8 +348,10 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
   }
 
   return (
-    <div className="creator">
-      {draft && (
+    <div className="creator studio-shell">
+      <StudioNav />
+      <div className="studio-main">
+      {draft && orchestrating && (
         <CommandBar
           key={openSequence}
           assistDockRef={setAssistDock}
@@ -358,7 +369,8 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
           }}
         />
       )}
-      <div className="creator-canvas" ref={attachCanvas} {...(needsSetup ? {} : drop)}>
+      {!orchestrating && <StudioSectionView />}
+      <div className="creator-canvas" ref={attachCanvas} hidden={!orchestrating} {...(needsSetup || !orchestrating ? {} : drop)}>
         {draft ? (
           needsSetup ? (
             <div className="canvas-empty setup-message">
@@ -377,6 +389,14 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
           <div className="canvas-empty creator-start">
             <div className="creator-start-card">
               <h1>Workflow Creator</h1>
+              <p className="creator-start-guide">
+                Create a workflow or open one you saved. Add steps on the canvas, select a step to edit it, then use Test Run to see the response and estimated cost.
+              </p>
+              <ol className="creator-start-steps">
+                <li>Set up the workflow.</li>
+                <li>Add inputs and steps.</li>
+                <li>Test the run and check its cost.</li>
+              </ol>
               <div className="creator-start-actions">
                 <button
                   type="button"
@@ -430,6 +450,7 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
           onGoToInput={openSettings}
           onGoToOutput={(name) => goToStep(END_NODE_ID, undefined, name)}
         />
+        {testRunOpen && draft && orchestrating && <TestRunPanel />}
         {issueCount > 0 && !issuesOpen && !needsSetup && (
           <button
             ref={issuesButton}
@@ -440,6 +461,7 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
             Issues ({issueCount})
           </button>
         )}
+      </div>
       </div>
     </div>
   );
