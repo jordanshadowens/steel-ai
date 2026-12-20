@@ -577,6 +577,30 @@
   }
 }
 
+/* Short phones: the studio navigation and command bar leave a short canvas.
+   The settings panel stays inside that canvas so Save in the command bar
+   remains reachable. A new workflow cannot close this panel until it is saved,
+   so the panel must not cover Save. Inspector scrolls the Workflow id label
+   and field into view when the panel is this short.
+
+   On the start screen, the floating AI Assist button sits over New workflow
+   on phones up to about 620 px tall, because the studio navigation moves the
+   start actions down. Move it to the top right of the canvas, clear of both
+   start actions. */
+@media (max-width: 599px) and (max-height: 620px) {
+  .studio-shell .creator-canvas:has(.creator-start) .workflow-assist:not([data-docked]) {
+    top: 8px;
+    bottom: auto;
+    inset-inline-start: auto;
+    inset-inline-end: 8px;
+  }
+
+  .studio-shell .creator-canvas:has(.creator-start) .assist-launcher {
+    min-height: 40px;
+    padding: 4px 12px 4px 6px;
+  }
+}
+
 /* Desktop with the docked node panel: the canvas controls wrap onto several
    rows. Keep AI Assist and Issues above or beside them and clear of the panel. */
 @media (min-width: 901px) {

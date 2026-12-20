@@ -4,52 +4,52 @@
     {
       "viewport": "desktop 1440x900",
       "run": 1,
-      "lcpMs": 396,
+      "lcpMs": 460,
       "cls": 0.0002,
       "clsAtLoad": 0.0002,
       "maxInteractionMs": 80,
       "interactionsOver16ms": 39,
-      "domContentLoadedMs": 247,
-      "transferKB": 965
+      "domContentLoadedMs": 275,
+      "transferKB": 966
     },
     {
       "viewport": "desktop 1440x900",
       "run": 2,
-      "lcpMs": 396,
+      "lcpMs": 428,
       "cls": 0.0002,
       "clsAtLoad": 0.0002,
-      "maxInteractionMs": 96,
+      "maxInteractionMs": 64,
       "interactionsOver16ms": 39,
-      "domContentLoadedMs": 236,
-      "transferKB": 965
+      "domContentLoadedMs": 240,
+      "transferKB": 966
     },
     {
       "viewport": "desktop 1440x900",
       "run": 3,
-      "lcpMs": 416,
+      "lcpMs": 428,
       "cls": 0.0002,
       "clsAtLoad": 0.0002,
       "maxInteractionMs": 96,
       "interactionsOver16ms": 39,
-      "domContentLoadedMs": 227,
-      "transferKB": 965
+      "domContentLoadedMs": 226,
+      "transferKB": 966
     },
     {
       "viewport": "desktop 1440x900",
       "page": "landing",
-      "lcpMs": 220,
+      "lcpMs": 216,
       "cls": 0.034
     },
     {
       "viewport": "desktop 1440x900",
       "page": "evaluation usage",
-      "lcpMs": 592,
+      "lcpMs": 348,
       "cls": 0.0047
     },
     {
       "viewport": "desktop 1440x900",
       "page": "runner",
-      "lcpMs": 556,
+      "lcpMs": 348,
       "cls": 0.0002
     },
     {
@@ -60,47 +60,47 @@
       "clsAtLoad": 0,
       "maxInteractionMs": 56,
       "interactionsOver16ms": 39,
-      "domContentLoadedMs": 221,
-      "transferKB": 965
+      "domContentLoadedMs": 206,
+      "transferKB": 966
     },
     {
       "viewport": "mobile 390x844",
       "run": 2,
-      "lcpMs": 352,
+      "lcpMs": 360,
       "cls": 0,
       "clsAtLoad": 0,
-      "maxInteractionMs": 64,
+      "maxInteractionMs": 72,
       "interactionsOver16ms": 39,
-      "domContentLoadedMs": 212,
-      "transferKB": 965
+      "domContentLoadedMs": 211,
+      "transferKB": 966
     },
     {
       "viewport": "mobile 390x844",
       "run": 3,
-      "lcpMs": 396,
+      "lcpMs": 400,
       "cls": 0,
       "clsAtLoad": 0,
-      "maxInteractionMs": 64,
+      "maxInteractionMs": 48,
       "interactionsOver16ms": 39,
-      "domContentLoadedMs": 222,
-      "transferKB": 965
+      "domContentLoadedMs": 229,
+      "transferKB": 966
     },
     {
       "viewport": "mobile 390x844",
       "page": "landing",
-      "lcpMs": 132,
+      "lcpMs": 124,
       "cls": 0.1418
     },
     {
       "viewport": "mobile 390x844",
       "page": "evaluation usage",
-      "lcpMs": 636,
+      "lcpMs": 340,
       "cls": 0.2733
     },
     {
       "viewport": "mobile 390x844",
       "page": "runner",
-      "lcpMs": 580,
+      "lcpMs": 656,
       "cls": 0
     }
   ]

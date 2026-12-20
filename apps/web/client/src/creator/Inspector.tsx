@@ -91,10 +91,29 @@ export function Inspector({
   const tabId = useId();
   const panel = useAppSelector((s) => s.workflowEditor.panel);
   useEffect(() => {
-    if (floating.ref.current) {
-      floating.ref.current.scrollTop = 0;
+    const panelElement = floating.ref.current;
+    if (!panelElement) return;
+    panelElement.scrollTop = 0;
+    // Short phones leave the settings panel only about 160 px tall, below the
+    // command bar. Show the Workflow id field inside that panel without moving
+    // the panel over Save. Scroll only the panel, so the page stays in place.
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 599px) and (max-height: 520px)').matches
+    ) {
+      const field = panelElement.querySelector<HTMLElement>('#creator-workflow-id');
+      if (field) {
+        // Keep the visible "Workflow id" label above the field.
+        const target = panelElement.querySelector<HTMLElement>('label[for="creator-workflow-id"]') ?? field;
+        const targetBounds = target.getBoundingClientRect();
+        const fieldBounds = field.getBoundingClientRect();
+        const panelBounds = panelElement.getBoundingClientRect();
+        const groupHeight = fieldBounds.bottom - targetBounds.top;
+        const offset = targetBounds.top - panelBounds.top - Math.max(8, (panelElement.clientHeight - groupHeight) / 2);
+        panelElement.scrollTop = Math.max(0, panelElement.scrollTop + offset);
+      }
     }
-  }, [selectedStepId, bodySel]);
+  }, [selectedStepId, bodySel, panel]);
 
   if (!draft) {
     return null;
