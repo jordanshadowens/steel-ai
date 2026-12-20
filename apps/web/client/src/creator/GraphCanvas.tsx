@@ -47,6 +47,20 @@ type CreatorNodeData = StepNodeData & { issues?: StepIssueCount };
 import type { WorkflowDefinition } from '../api/contracts';
 import { useNotify } from './notices';
 
+function studioTypeLabel(stepType: string, fallback: string): string {
+  if (stepType === 'input_collection') return 'USER INPUT';
+  if (stepType === 'conditional_routing') return 'IF/ELSE';
+  return fallback.toUpperCase();
+}
+
+function studioIcon(stepType: string): string {
+  if (stepType === 'input_collection') return '↵';
+  if (stepType === 'conditional_routing') return '⑂';
+  if (stepType === 'iteration') return '↻';
+  if (stepType === 'human_approval') return '✓';
+  return '◆';
+}
+
 // Custom step node. Pointer motion during drags belongs to the graph engine;
 // only committed drops reach the store (see onNodeDragStop below).
 const StepNode = memo(function StepNode({
@@ -67,10 +81,15 @@ const StepNode = memo(function StepNode({
     );
   }
   return (
-    <div className={selected ? 'step-node step-node-selected' : 'step-node'}>
+    <div className={selected ? 'step-node step-node-selected' : 'step-node'} data-step-type={data.stepType}>
       <Handle type="target" position={Position.Left} title="Connect here" />
-      <div className="step-node-label">{data.label}</div>
-      <div className="step-node-type">{data.typeLabel}</div>
+      {data.isStart && <div className="step-node-start">START</div>}
+      <div className="step-node-heading">
+        <span className="step-node-icon" aria-hidden="true">{studioIcon(data.stepType)}</span>
+        <div className="step-node-label">{studioTypeLabel(data.stepType, data.typeLabel)}</div>
+      </div>
+      <div className="step-node-type">{data.label}</div>
+      <span className="sr-only">{data.typeLabel}</span>
       {data.stepId !== data.label && <div className="step-node-id num">{data.stepId}</div>}
       {data.issues && (
         <div className={data.issues.errors ? 'step-node-check status-bad' : 'step-node-check status-warn'}>
@@ -98,10 +117,11 @@ const StepNode = memo(function StepNode({
   );
 });
 
-function EndNode() {
+function EndNode({ selected }: NodeProps) {
   return (
-    <div className="end-node">
+    <div className={selected ? 'end-node end-node-selected' : 'end-node'}>
       <Handle type="target" position={Position.Left} />
+      <span className="step-node-icon" aria-hidden="true">■</span>
       Finish
     </div>
   );
@@ -734,7 +754,7 @@ export function GraphCanvas({
         multiSelectionKeyCode={null}
         proOptions={{ hideAttribution: false }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1} />
+        <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} color="#d5dae3" />
         {minimap && <MiniMap pannable zoomable />}
       </ReactFlow>
       <ViewportControls minimap={minimap} setMinimap={setMinimap} onGoToStep={onGoToStep} />

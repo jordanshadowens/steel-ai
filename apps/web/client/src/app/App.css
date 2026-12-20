@@ -45,9 +45,9 @@
   gap: 12px;
   min-height: 60px;
   padding: 0 clamp(12px, 2.4vw, 32px);
-  background: #101827;
-  border-bottom: 1px solid #293548;
-  color: #f4f7fc;
+  background: #ffffff;
+  border-bottom: 1px solid #e6e8ee;
+  color: #101828;
   flex: none;
 }
 
@@ -86,8 +86,8 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: #b8ddff;
-  color: #101827;
+  background: #eef4ff;
+  color: #155eef;
 }
 
 .shell-mark span {
@@ -99,8 +99,8 @@
 
 .shell-environment {
   border-radius: 4px;
-  background: #493820;
-  color: #ffe1a6;
+  background: #fff6e5;
+  color: #7a4b00;
   padding: 3px 6px;
   font-size: 11px;
   font-weight: 650;
@@ -137,25 +137,25 @@
   min-height: 44px;
   font-size: 13px;
   font-weight: 600;
-  color: #c2ccda;
+  color: #475467;
 }
 
 .shell-link:hover,
 .shell-signout:hover {
-  background: #202c3f;
-  color: #fff;
+  background: #f2f4f7;
+  color: #101828;
 }
 
 .shell-link-active {
-  background: #25364e;
-  color: #e3efff;
-  box-shadow: inset 0 -2px #a8d5ff;
+  background: #eef4ff;
+  color: #155eef;
+  box-shadow: inset 0 -2px #2970ff;
 }
 
 .shell-link-short { display: none; }
 
 .shell-nav :is(a, button):focus-visible {
-  outline: 2px solid #b8ddff;
+  outline: 2px solid #155eef;
   outline-offset: 2px;
 }
 
@@ -171,7 +171,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #b4c0d1;
+  color: #475467;
   font-size: 12px;
 }
 
@@ -239,9 +239,9 @@
 }
 
 .shell-main[data-route='observability'] {
-  background: #101827;
-  color: #f4f7fc;
-  color-scheme: dark;
+  background: #f7f8fa;
+  color: #101828;
+  color-scheme: light;
 }
 
 .shell-main[data-route='observability'] .shell-page { scrollbar-gutter: stable; }

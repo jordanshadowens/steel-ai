@@ -7,6 +7,7 @@ import '@fontsource/montserrat/500.css';
 import '@fontsource/montserrat/600.css';
 import '@fontsource/montserrat/700.css';
 import './styles/tokens.css';
+import './styles/light-theme.css';
 import { store } from './store/store';
 import { App } from './app/App';
 

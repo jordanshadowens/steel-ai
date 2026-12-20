@@ -9,7 +9,7 @@
   --accent-ink: #ffffff;
   --line: #c5d0de;
   --line-strong: #8fa3bb;
-  --plane: #132033;
+  --plane: #f7f8fa;
   --font-display: "Archivo", "Segoe UI", sans-serif;
   --font-body: "Source Sans 3", "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.2, 0, 0.2, 1);
@@ -223,6 +223,7 @@ a {
   position: relative;
   min-height: 240px;
   background: var(--plane);
+  border-top: 1px solid var(--line);
   overflow: hidden;
 }
 

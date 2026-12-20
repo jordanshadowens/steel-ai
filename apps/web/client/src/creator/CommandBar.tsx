@@ -28,6 +28,7 @@ import type { PreflightIssue } from './preflight';
 import type { RunPlan, RunPlanSteps } from './RunPlanSteps';
 import { useNotify } from './notices';
 import { serverErrorList, workflowErrorMessage } from './workflowErrors';
+import { useOptionalWorkflowRun } from './workflowRun';
 
 export interface ValidationReport {
   serverErrors: string[];
@@ -110,6 +111,7 @@ export function CommandBar({
     unsaved: boolean;
   } | null>(null);
   const [saving, setSaving] = useState(false);
+  const studioRun = useOptionalWorkflowRun();
 
   useEffect(() => {
     if (
@@ -541,6 +543,21 @@ export function CommandBar({
         >
           {planning ? 'Planning…' : 'Preview'}
         </button>
+        {studioRun && (
+          <button
+            type="button"
+            className="btn command-test-run"
+            aria-expanded={studioRun.testRunOpen}
+            title="Test this workflow here and inspect inputs, responses, failures, token use, estimated cost, and latency"
+            onClick={() => {
+              studioRun.setSection('orchestrate');
+              studioRun.setTestRunOpen(!studioRun.testRunOpen);
+            }}
+          >
+            <span aria-hidden="true">▷ </span>
+            Test Run
+          </button>
+        )}
         <button
           type="button"
           className="btn"
