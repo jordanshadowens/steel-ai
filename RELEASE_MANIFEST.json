@@ -409,7 +409,7 @@
     {
       "path": "apps/web/client/src/creator/CreatorPage.tsx",
       "bytes": 20559,
-      "sha256": "dc9862326735ffa20630c6c0d4cc99da82d26299bc8a36abf22b8cf7835a0ce3"
+      "sha256": "a2c9794bfe53fe3424d863554b0d408b1520585d4888164ccbcd22ff18d576b9"
     },
     {
       "path": "apps/web/client/src/creator/GraphCanvas.tsx",
@@ -478,8 +478,8 @@
     },
     {
       "path": "apps/web/client/src/creator/StudioNav.tsx",
-      "bytes": 10707,
-      "sha256": "d0beb09e2e2089ed92bcfed767793886c98003b48c3ef1fbd469100a4c694720"
+      "bytes": 10705,
+      "sha256": "39158ab093f5b76e43bf2d5029fb2116b08ff79f60be47ed89128aa22b4f7589"
     },
     {
       "path": "apps/web/client/src/creator/TestRunPanel.tsx",
@@ -589,7 +589,7 @@
     {
       "path": "apps/web/client/src/creator/workflow-assist.css",
       "bytes": 8768,
-      "sha256": "9400c3819118a3340fa5cd42492a6a4b013ca76b2c3a2206adf6ab6b36ea6e05"
+      "sha256": "6c2695b9d761e7e1937e11996bac3381cb32a8125bf05fac004b32b2a163991d"
     },
     {
       "path": "apps/web/client/src/creator/workflowErrors.ts",
@@ -693,13 +693,13 @@
     },
     {
       "path": "apps/web/client/src/learning/ModelPrices.tsx",
-      "bytes": 2852,
-      "sha256": "e7d5cac59b6f3c17f3375d24a9747020cd6dbcc1890bc29d5179684a755fdafe"
+      "bytes": 3039,
+      "sha256": "c617db04b0144ed1757d4983ae979c916e74c318154c66edc6680079eb9f8201"
     },
     {
       "path": "apps/web/client/src/learning/learning.css",
-      "bytes": 3051,
-      "sha256": "4fc2b011b239a24375f0b77928c4b7467319c17c81db173fdfc5802a07b77c99"
+      "bytes": 3771,
+      "sha256": "4a555fcfc48bcbac00a08a276f0c551f2f52b119e2d9ffdd50c438eeb9ebfb65"
     },
     {
       "path": "apps/web/client/src/main.tsx",
@@ -793,8 +793,8 @@
     },
     {
       "path": "apps/web/client/src/observability/Overview.tsx",
-      "bytes": 5912,
-      "sha256": "8c9dfb18d5322b295077442f15120afcb0463992b5b99c0c9682a8bd775084cd"
+      "bytes": 6484,
+      "sha256": "84e656d00230078c76e3298f7fbe1089a7d5a462d8a61c1ead0083ad4297d690"
     },
     {
       "path": "apps/web/client/src/observability/RunData.test.tsx",
@@ -1248,8 +1248,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 1388,
-      "sha256": "29cc5f9648f4034072bae19ce48355e2f903ebd149606b6c550570d14ac683fa"
+      "bytes": 1430,
+      "sha256": "1a34749c78f4de6f64c5ab4b60f5f36df6f58533c279fe20312582c7f8359356"
     },
     {
       "path": "packages/connector/LICENSE",
@@ -1343,8 +1343,8 @@
     },
     {
       "path": "packages/connector/src/provider.ts",
-      "bytes": 8022,
-      "sha256": "bb5211e5ecaf39be5aae02158a73fda97194fa3e147c0f6799d2ea066d370b40"
+      "bytes": 8330,
+      "sha256": "d40046a2f00e6fb185237f8451f6a61a14e109835aeb4e0197b446fcb1c1b173"
     },
     {
       "path": "packages/connector/src/sdk.ts",
@@ -1383,8 +1383,8 @@
     },
     {
       "path": "packages/sdk/README.md",
-      "bytes": 1040,
-      "sha256": "8d9c05fc75f7b2fdd8ddfb3da13fca06550a614b14a0e1139bb2ec2563146a1f"
+      "bytes": 1556,
+      "sha256": "2e19c767dde54d7cb260ac9f42d6c91f116e8ef91986e37e87f7a28a24f26e05"
     },
     {
       "path": "packages/sdk/contracts.ts",
@@ -1398,8 +1398,8 @@
     },
     {
       "path": "packages/sdk/index.ts",
-      "bytes": 4247,
-      "sha256": "26dcf78417259f743f7e4425df153076065778a5b38923a924bc5bf7c7191734"
+      "bytes": 5126,
+      "sha256": "eb26f421672287ab78d8d927b513b24fe40df08527a8f55214bdf0fd1e4dc548"
     },
     {
       "path": "packages/sdk/package.json",

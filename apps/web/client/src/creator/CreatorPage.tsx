@@ -46,7 +46,7 @@ function clientIntakeDefinition() {
       { step_id: 'collect', type: 'input_collection' as const, name: 'Client request',
         config: { fields: ['request'], prompt: 'What does the client need?' }, on_success: 'summarize' },
       { step_id: 'summarize', type: 'model_reasoning' as const, name: 'Draft the brief',
-        config: { goal: 'Summarize the client request, identify urgency, and suggest one next step. Use only the provided facts.', tools_allowed: [], max_rounds: 2 }, on_success: 'finish' },
+        config: { goal: 'Summarize the client request, identify urgency, and suggest one next step. Use only the provided facts.', tools_allowed: [], max_rounds: 1 }, on_success: 'finish' },
       { step_id: 'finish', type: 'output_composition' as const, name: 'Project brief',
         config: { mapping: { brief: { from: 'summarize' } } }, on_success: 'end' },
     ],

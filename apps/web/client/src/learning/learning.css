@@ -25,6 +25,7 @@
 .price-table th, .price-table td { border-bottom: 1px solid #d6d9cc; padding: 13px 10px; white-space: nowrap; }
 .price-table thead { background: #f4f4ed; }
 .price-table small { display: block; color: #526056; font-weight: 400; margin-top: 5px; }
+.price-mobile-label { display: none; }
 .learning-note { font-size: 12px; }
 .learning-panel .btn { display: inline-flex; min-height: 40px; align-items: center; text-decoration: none; }
 @media(max-width: 700px) {
@@ -33,4 +34,13 @@
   .learning-panel { padding: 14px; }
   .learning-lessons li { grid-template-columns: 26px 1fr; gap: 10px; }
   .lesson-number { width: 25px; height: 25px; }
+  .model-price-table { display: block; }
+  .model-price-table caption { display: block; width: 100%; }
+  .model-price-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .model-price-table tbody { display: grid; gap: 12px; }
+  .model-price-table tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #d6d9cc; padding: 8px 0; }
+  .model-price-table th { grid-column: 1 / -1; }
+  .model-price-table th, .model-price-table td { padding: 6px 0; border: 0; white-space: normal; }
+  .price-mobile-label { display: block; color: #526056; font-size: 11px; }
+  .model-price-table td:last-child { align-self: end; }
 }

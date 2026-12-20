@@ -144,8 +144,13 @@ export async function completeProvider({
   const rawInput = count(anthropic ? data?.usage?.input_tokens : data?.usage?.prompt_tokens);
   const inputTokens = rawInput === null ? null : rawInput + (anthropic ? (cacheReadTokens ?? 0) + (cacheWriteTokens ?? 0) : 0);
   const outputTokens = count(anthropic ? data?.usage?.output_tokens : data?.usage?.completion_tokens);
+  const finishReason = anthropic
+    ? (data?.stop_reason === 'max_tokens' ? 'length' : data?.stop_reason)
+    : data?.choices?.[0]?.finish_reason;
   return {
     text, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens,
+    finishReason: typeof finishReason === 'string' ? finishReason : null,
+    reasoningTokens: count(data?.usage?.completion_tokens_details?.reasoning_tokens),
     costUsd: estimateModelCost(base, model, inputTokens, outputTokens),
     durationMs: Math.round(performance.now() - started),
   };

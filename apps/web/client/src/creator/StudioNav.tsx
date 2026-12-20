@@ -10,10 +10,10 @@ import { latestRun, useWorkflowRun } from './workflowRun';
 import type { StudioSection } from './workflowRun';
 
 const ITEMS: Array<{ id: StudioSection; label: string; hint: string }> = [
-  { id: 'orchestrate', label: 'Orchestrate', hint: 'Build the workflow on the canvas' },
-  { id: 'access', label: 'Access Point', hint: 'See how this workflow can be called' },
-  { id: 'logs', label: 'Logs', hint: 'Review run history and logs' },
-  { id: 'monitoring', label: 'Monitoring', hint: 'Compare status, tokens, cost, and latency' },
+  { id: 'orchestrate', label: 'Canvas', hint: 'Build the workflow on the canvas' },
+  { id: 'access', label: 'API access', hint: 'See how this workflow can be called' },
+  { id: 'logs', label: 'Run logs', hint: 'Review run history and logs' },
+  { id: 'monitoring', label: 'Run metrics', hint: 'Compare status, tokens, cost, and latency' },
 ];
 
 function Icon({ id }: { id: StudioSection }) {

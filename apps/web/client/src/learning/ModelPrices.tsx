@@ -24,10 +24,10 @@ export function ModelPrices() {
         <label>Output tokens per run<input type="number" min="0" max="10000000" step="1" value={output} onChange={e => setOutput(quantity(e.target.value))} /></label>
         <label>Runs per month<input type="number" min="0" max="10000000" step="1" value={runs} onChange={e => setRuns(quantity(e.target.value))} /></label>
       </div>
-      <div className="price-table-wrap"><table className="price-table">
+      <div className="price-table-wrap"><table className="price-table model-price-table">
         <caption>Ranked by estimated monthly text token spend (USD)</caption>
         <thead><tr><th scope="col">Model / provider</th><th scope="col">Input / 1M</th><th scope="col">Output / 1M</th><th scope="col">Estimate</th><th scope="col">Rates</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={row.model}><th scope="row">{row.name}<small>{row.family} · {row.provider}</small></th><td>{money(row.inputUsd)}</td><td>{money(row.outputUsd)}</td><td><strong>{money(row.cost)}</strong></td><td><a href={row.source} target="_blank" rel="noreferrer">Source ↗</a></td></tr>)}</tbody>
+        <tbody>{rows.map(row => <tr key={row.model}><th scope="row">{row.name}<small>{row.family} · {row.provider}</small></th><td><span className="price-mobile-label">Input / 1M</span>{money(row.inputUsd)}</td><td><span className="price-mobile-label">Output / 1M</span>{money(row.outputUsd)}</td><td><span className="price-mobile-label">Monthly estimate</span><strong>{money(row.cost)}</strong></td><td><a href={row.source} target="_blank" rel="noreferrer">Source ↗</a></td></tr>)}</tbody>
       </table></div>
       <p className="learning-note">Reference rates reviewed {catalog.asOf}. Standard uncached text token estimates exclude tools, storage, batch or cache discounts, and Steel workspace fees. Meta's listed cost is DeepInfra hosting. Actual charges are determined by your provider.</p>
       <a className="btn btn-primary" href={routeHref('settings', new URLSearchParams({section: 'ai'}))}>Connect a model</a>

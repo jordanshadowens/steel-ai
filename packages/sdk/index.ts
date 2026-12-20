@@ -32,6 +32,21 @@ export interface RunResponse {
   outputs?: Record<string, unknown>;
 }
 
+export type LocalRunEvent = {
+  workflow_id: string;
+  version: number;
+  sequence: number;
+  status: 'running' | 'step_started' | 'step_completed' | 'step_failed' | 'step_paused' |
+    'provider_requested' | 'provider_completed' | 'provider_failed' | 'sealed' | 'failed';
+  step_id?: string;
+  duration_ms?: number;
+  tokens?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  cost_usd?: number;
+  model?: string;
+  http_status?: number;
+};
 /** HTTP client; responses still require validation by their consumers. */
 export class SteelClient {
   private readonly baseUrl: string;
@@ -120,5 +135,13 @@ export class SteelAgentClient {
 
   getRun(id: string, signal?: AbortSignal) {
     return this.client.request<RunResponse>('/runs/' + encodeURIComponent(id), {signal});
+  }
+
+  /** Send metadata for an agent executing a permitted, published workflow locally. */
+  recordLocalRunEvent(runId: string, event: LocalRunEvent, signal?: AbortSignal) {
+    if (!/^[a-f0-9]{32}$/.test(runId)) throw new TypeError('Use a 32-character hexadecimal local run ID');
+    return this.client.request<{run_id: string; sequence: number}>('/local-runs/' + runId, {
+      method: 'POST', body: event, signal,
+    });
   }
 }

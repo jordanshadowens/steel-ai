@@ -20,4 +20,6 @@ Publish a workflow first and grant your expiring personal access token the workf
 
 To send prompts to a model endpoint you control, use the companion `@steel-ai/dev-connector` package and the [provider setup guide](../../docs/providers.md).
 
+For a locally executed published workflow, the SDK can submit ordered events using `recordLocalRunEvent(runId, event)`. Use a 32-character hexadecimal run ID and send the workflow ID, published version, increasing sequence, status, and step ID expected by the workflow. Provider-completed events may include the model's reported input and output tokens, measured duration, and available list-price cost estimate. Omit unknown measurements. The runtime verifies workflow scope and sequence before storing the event.
+
 License: Apache-2.0.
