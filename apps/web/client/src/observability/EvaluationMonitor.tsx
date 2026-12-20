@@ -427,6 +427,10 @@ export function EvaluationMonitor() {
             </section>
             <section>
               <h4>Response</h4>
+              <p className="eval-response-timing">
+                Response timing: first answer {formatMs(current.first_answer_ms)}
+                {' · '}total time {formatMs(current.time_ms)}
+              </p>
               <pre>{current.response || '—'}</pre>
             </section>
           </div>

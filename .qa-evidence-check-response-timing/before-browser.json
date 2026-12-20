@@ -1,0 +1,158 @@
+{
+  "label": "before",
+  "pages": {
+    "runner-desktop": {
+      "url": "http://localhost:4174/app/#/runner?run=run-timing-01",
+      "timingPanels": 0,
+      "timingText": null,
+      "responseTimingText": [],
+      "bodyExcerpt": "Skip to workspace\nSteel AI\nWorkflow Creator\nWorkflow Runner\nData Designer\nLocal workspace\nsupport-summary\n\nVersion 3 · Cloud runtime\n\nNew run\nInspect in Observability\nExecution\nCompleted\nRun ID\nrun-timing-01\nLast update\n12/20/2026, 12:00:04 PM\n\nRun run-timi — sealed\n\nOutputs\nKey\tValue\nsummary\tThe customer asked for an update on the delayed shipment.\nReview saved inputs for a new run\nDocuments\n\nNo documents for this run.\n\nRun logs 8 entries\nMinimum severity\nAll levels\nDEBUG\nINFO\nWARN\nERROR\nFatal / Critical\nSearch logs\nTimestamp\tSeverity\tEvent\n12:00:00 PM\tINFO\tRun created\n12:00:00 PM\tINFO\tCollect request started\n12:00:00 PM\tINFO\tCollect request completed\n12:00:01 PM\tINFO\tDraft response started\n12:00:03 PM\tINFO\tProvider · Model response\n12:00:03 PM\tINFO\tDraft response completed\n12:00:03 PM\tINFO\tSaved summary\n12:00:04 PM\tINFO\tRun completed",
+      "errors": [],
+      "requests": [
+        "GET /api/runtime-config",
+        "GET /api/health",
+        "GET /api/runs/run-timing-01",
+        "GET /api/documents"
+      ],
+      "vitals": {
+        "domContentLoaded": 442.30000000004657,
+        "load": 442.4000000000233,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTime": 288
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTime": 508
+          }
+        ],
+        "transferSize": 339863
+      }
+    },
+    "runner-mobile": {
+      "url": "http://localhost:4174/app/#/runner?run=run-timing-01",
+      "timingPanels": 0,
+      "timingText": null,
+      "responseTimingText": [],
+      "bodyExcerpt": "Skip to workspace\nSteel AI\nWorkflow Creator\nWorkflow Runner\nData Designer\nLocal workspace\nsupport-summary\n\nVersion 3 · Cloud runtime\n\nNew run\nInspect in Observability\nExecution\nCompleted\nRun ID\nrun-timing-01\nLast update\n12/20/2026, 12:00:04 PM\n\nRun run-timi — sealed\n\nOutputs\nKey\tValue\nsummary\tThe customer asked for an update on the delayed shipment.\nReview saved inputs for a new run\nDocuments\n\nNo documents for this run.\n\nRun logs 8 entries\nMinimum severity\nAll levels\nDEBUG\nINFO\nWARN\nERROR\nFatal / Critical\nSearch logs\nTimestamp\tSeverity\tEvent\n12:00:00 PM\tINFO\tRun created\n12:00:00 PM\tINFO\tCollect request started\n12:00:00 PM\tINFO\tCollect request completed\n12:00:01 PM\tINFO\tDraft response started\n12:00:03 PM\tINFO\tProvider · Model response\n12:00:03 PM\tINFO\tDraft response completed\n12:00:03 PM\tINFO\tSaved summary\n12:00:04 PM\tINFO\tRun completed",
+      "errors": [],
+      "requests": [
+        "GET /api/runtime-config",
+        "GET /api/health",
+        "GET /api/runs/run-timing-01",
+        "GET /api/documents"
+      ],
+      "vitals": {
+        "domContentLoaded": 423.5,
+        "load": 423.5999999999767,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTime": 228
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTime": 452
+          }
+        ],
+        "transferSize": 339863
+      }
+    },
+    "observability-run-desktop": {
+      "url": "http://localhost:4174/app/#/observability?run=run-timing-01",
+      "timingPanels": 0,
+      "timingText": null,
+      "responseTimingText": [],
+      "bodyExcerpt": "Skip to workspace\nSteel AI\nWorkflow Creator\nWorkflow Runner\nData Designer\nLocal workspace\nFind a run, execution, or task\nFind\nEval monitor\nEvaluations\nWorkflow Runs\nExecutions\nAudit trail\nTraffic\nUsage\nFleet\nLogs\nMetrics\nWorkflow runs\nFind a run\nStatus\nAll statuses\nCompleted\nWorkflow\tRun ID\tVersion\tStarted\tStatus\tVerification\tCost\tLatency\tEval\n\nSupport summary\n\trun-timing-01\t3\t12/20/2026, 12:00:00 PM\tCompleted\t—\t—\t—\t—\nsupport-summary\nOpen in Runner\nInspect version in Creator\nRun ID\tVersion\tStarted\tStatus\tOutcome\tCurrent step\tReported tokens in loaded events\nrun-timing-01\t3\t12/20/2026, 12:00:00 PM\tCompleted\tUnverified\tNot recorded\tUnavailable\nExecution timeline\nFind an event\nSeverity\nAll severities\nINFO\nSpan hierarchy\nTime\tStep\tSource\tSeverity\tStatus\tDuration\tResult\tWhy\n12/20/2026, 12:00:00 PM\t\nCollect request\n\tRuntime\tINFO\tStep started\tNot recorded\tCollect request started\tNot recorded\n12/20/2026, 12:00:00 PM\t\nCollect request\n\tRuntime\tINFO\tStep completed\tNot recorded\tCollect request completed\tNot recorded\n12/20/2026, 12:00:01 PM\t\nDraft response\n\tRuntime\tINFO\tStep started\tNot recorded\tDraft response started\tNot recorded\n12/20/2026, 12:00:03 PM\t\nDraft response\n\tRuntime provider\tINFO\tProvider response\t2.4 s\tModel response\tNot recorded\n12/20/2026, 12:00:03 PM\t\nDraft response\n\tRuntime\tINFO\tStep completed\tNot recorded\tDraft response completed\tNot recorded\n12/20/2026, 12:00:03 PM\t\nSave summary\n\tRuntime tool\tINFO\tTool result\t180 ms\tSaved summary\tNot recorded\n12/20/2026, 12:00:04 PM\t\nS",
+      "errors": [],
+      "requests": [
+        "GET /api/runtime-config",
+        "GET /api/health",
+        "GET /api/runs/run-timing-01",
+        "GET /api/agent/v1/transactions",
+        "GET /api/runs",
+        "GET /api/workflows"
+      ],
+      "vitals": {
+        "domContentLoaded": 451.5,
+        "load": 452.4000000000233,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTime": 212
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTime": 512
+          }
+        ],
+        "transferSize": 338972
+      }
+    },
+    "eval-desktop": {
+      "url": "http://localhost:4174/app/#/observability?view=eval-monitor",
+      "timingPanels": 0,
+      "timingText": null,
+      "responseTimingText": [],
+      "bodyExcerpt": "Skip to workspace\nSteel AI\nWorkflow Creator\nWorkflow Runner\nData Designer\nLocal workspace\nFind a run, execution, or task\nFind\nEval monitor\nEvaluations\nWorkflow Runs\nExecutions\nAudit trail\nTraffic\nUsage\nFleet\nLogs\nMetrics\nEvaluation transactions\nProvider\nAll providers\nopenai\nModel\nAll models\ngpt-test\nRole\nAll roles\nassistant\nTask\nMatch\nAll transactions\nMatched\nUnmatched\nopenai · gpt-test\n\nGPT Test · assistant · latency-probe\n\nYOUR RUN\nCost\n$0.0125\nTotal time\n1,800 ms\nFirst answer\n420 ms\nLEADERBOARD\nReference cost / task\n$0.02\nMean output tok/s\n48.2 tok/s\nMean time to first token\n0.35 s\nTOKENS\nInput tokens\n1,200\nOutput tokens\n340\nCache-read tokens\n80\nContext tokens\n1,540\nContext window\n128,000\nCOST VERSUS LEADERBOARD\nYou\nBoard\nYour cost\n$0.0125\nReference cost / task\n$0.02\nFIRST-ANSWER TIME VERSUS LEADERBOARD\nYou\nBoard\nYour first answer\n420 ms\nMean time to first token\n0.35 s\nRELATED PRODUCTION EVIDENCE\n\nNot linked · latency-probe\n\nEvaluation transactions\nWhen\tProvider\tModel\tTask\tMatch\tCost\tLatency\n12/20/2026, 12:00:00 PM\topenai\tgpt-test\tlatency-probe\tMatched\t$0.0125\t420 ms\nPROMPT\nSummarize the staging incident.\nRESPONSE\nLatency increased after the deploy.",
+      "errors": [],
+      "requests": [
+        "GET /api/runtime-config",
+        "GET /api/health",
+        "GET /api/agent/v1/transactions",
+        "GET /api/runs",
+        "GET /api/observability/agent-runs",
+        "GET /api/observability/traffic",
+        "GET /api/observability/usage"
+      ],
+      "vitals": {
+        "domContentLoaded": 432.5999999999767,
+        "load": 432.79999999993015,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTime": 208
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTime": 500
+          }
+        ],
+        "transferSize": 356005
+      }
+    },
+    "eval-mobile": {
+      "url": "http://localhost:4174/app/#/observability?view=eval-monitor",
+      "timingPanels": 0,
+      "timingText": null,
+      "responseTimingText": [],
+      "bodyExcerpt": "Skip to workspace\nSteel AI\nWorkflow Creator\nWorkflow Runner\nData Designer\nLocal workspace\nFind a run, execution, or task\nFind\nEval monitor\nEvaluations\nWorkflow Runs\nExecutions\nAudit trail\nTraffic\nUsage\nFleet\nLogs\nMetrics\nEvaluation transactions\nProvider\nAll providers\nopenai\nModel\nAll models\ngpt-test\nRole\nAll roles\nassistant\nTask\nMatch\nAll transactions\nMatched\nUnmatched\nopenai · gpt-test\n\nGPT Test · assistant · latency-probe\n\nYOUR RUN\nCost\n$0.0125\nTotal time\n1,800 ms\nFirst answer\n420 ms\nLEADERBOARD\nReference cost / task\n$0.02\nMean output tok/s\n48.2 tok/s\nMean time to first token\n0.35 s\nTOKENS\nInput tokens\n1,200\nOutput tokens\n340\nCache-read tokens\n80\nContext tokens\n1,540\nContext window\n128,000\nCOST VERSUS LEADERBOARD\nYou\nBoard\nYour cost\n$0.0125\nReference cost / task\n$0.02\nFIRST-ANSWER TIME VERSUS LEADERBOARD\nYou\nBoard\nYour first answer\n420 ms\nMean time to first token\n0.35 s\nRELATED PRODUCTION EVIDENCE\n\nNot linked · latency-probe\n\nEvaluation transactions\nWhen\tProvider\tModel\tTask\tMatch\tCost\tLatency\n12/20/2026, 12:00:00 PM\topenai\tgpt-test\tlatency-probe\tMatched\t$0.0125\t420 ms\nPROMPT\nSummarize the staging incident.\nRESPONSE\nLatency increased after the deploy.",
+      "errors": [],
+      "requests": [
+        "GET /api/runtime-config",
+        "GET /api/health",
+        "GET /api/agent/v1/transactions",
+        "GET /api/runs",
+        "GET /api/observability/agent-runs",
+        "GET /api/observability/traffic",
+        "GET /api/observability/usage"
+      ],
+      "vitals": {
+        "domContentLoaded": 489.30000000004657,
+        "load": 489.4000000000233,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTime": 284
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTime": 528
+          }
+        ],
+        "transferSize": 356005
+      }
+    }
+  }
+}

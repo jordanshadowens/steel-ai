@@ -22,6 +22,7 @@ import {
   recordedVerification,
 } from './productionEvidence';
 import { useRuntimeTimeline } from './runtimeTimeline';
+import { RunTimings } from './RunTimings';
 import { useEvaluationTransactions } from './useEvaluationTransactions';
 import './cloud.css';
 
@@ -63,6 +64,9 @@ function WorkflowDetail({id, event}: {id: string; event?: string}) {
         </table>
       </div>
     </>}
+    {run.run && (
+      <RunTimings run={run.run} entries={run.logs} loading={run.loading} failed={run.error} />
+    )}
     <ExecutionTimeline events={run.events} loading={run.loading} failed={run.error} retry={run.retry}
       initialEvent={event ? 'runtime:' + event : undefined} />
     {run.canPage && <button type="button" className="run-link" disabled={run.paging} onClick={() => void run.loadMore()}>Load older Runtime events</button>}

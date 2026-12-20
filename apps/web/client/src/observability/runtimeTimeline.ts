@@ -77,7 +77,7 @@ export function useRuntimeTimeline(runId?: string) {
   }) : [];
   const usage = [...new Map(original.map(event => [event.id, event])).values()]
     .flatMap(event => event.usage ? [event.usage.tokens] : []);
-  return {run:current?.run, events, error, loading:Boolean(runId && !current && !error), canPage, paging, loadMore,
+  return {run:current?.run, logs: original, events, error, loading:Boolean(runId && !current && !error), canPage, paging, loadMore,
     reportedTokens:usage.length ? usage.reduce((sum, value) => sum + value, 0) : undefined,
     retry: () => setRefresh(current => current + 1)};
 }
