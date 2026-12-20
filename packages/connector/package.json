@@ -27,7 +27,7 @@
     "scripts/"
   ],
   "scripts": {
-    "test": "node --test test/test_connector_protocol.mts",
+    "test": "node --test test/test_connector_protocol.mts test/model-providers.test.mts",
     "health": "node src/cli.ts health",
     "compat": "node src/cli.ts compat",
     "build": "tsc -p tsconfig.json",

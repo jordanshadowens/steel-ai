@@ -12,12 +12,12 @@
 
 .assist-launcher,
 .assist-mark {
-  color: #f5f7ff;
-  background: linear-gradient(138deg, #2e4783, #222e52 52%, #281c49);
+  color: #155eef;
+  background: #ffffff;
 }
 
 .assist-launcher {
-  --assist-halo: 0 0 14px 3px #537cffc7, 0 0 28px 7px #a37bff94;
+  --assist-halo: 0 0 0 1px #d6e4ff;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -25,9 +25,9 @@
   gap: 10px;
   padding: 6px 16px 6px 7px;
   min-height: 48px;
-  border: 1px solid #8aa9ee82;
+  border: 1px solid #b2ccff;
   border-radius: 999px;
-  box-shadow: 0 7px 18px #233d7554, inset 0 1px #e2e8ff35;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.08);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -97,15 +97,15 @@
   align-items: center;
   gap: 10px;
   padding: 13px 14px;
-  background: #202e4a;
-  color: #fff;
+  background: #ffffff;
+  color: #101828;
 }
 
 .assist-header::after {
   position: absolute;
   inset: auto 0 0;
   height: 1px;
-  background: #465779;
+  background: #e6e8ee;
   content: '';
 }
 

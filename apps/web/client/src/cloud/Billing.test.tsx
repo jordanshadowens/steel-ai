@@ -24,8 +24,8 @@ it('posts to cloud-runtime Stripe billing checkout with workspace credentials', 
   vi.stubGlobal('location', { ...window.location, assign });
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () =>
-      new Response(JSON.stringify({ url: 'https://billing.example/checkout' }), {
+    vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.endsWith('/usage') ? {plan:'free', requests: {used:12, limit:5000, warning:null}, requestsPerMinute:60, checkoutAvailable:true} : { url: 'https://checkout.stripe.com/session-fixture' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -38,7 +38,8 @@ it('posts to cloud-runtime Stripe billing checkout with workspace credentials', 
   expect(screen.getByRole('heading', { name: 'Developer' })).toBeTruthy();
   expect(screen.getByText(/\$29\.99/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Start Developer checkout' }));
-  await waitFor(() => expect(assign).toHaveBeenCalledWith('https://billing.example/checkout'));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/session-fixture'));
+  expect(await screen.findByText(/12 of 5,000/)).toBeTruthy();
   expect(fetch).toHaveBeenCalledWith(
     '/cloud-runtime/api/billing/checkout',
     expect.objectContaining({

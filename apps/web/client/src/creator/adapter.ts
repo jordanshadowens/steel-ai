@@ -163,6 +163,7 @@ export interface StepNodeData extends Record<string, unknown> {
   typeLabel: string;
   stepType: string;
   ruleCount: number;
+  isStart?: boolean;
 }
 
 // Edge identity never relies on color alone: success is solid, failure is
@@ -682,6 +683,7 @@ export function definitionToFlow(
       label: s.name || s.step_id,
       typeLabel: stepTypeLabel(s),
       stepType: s.type,
+      isStart: i === 0,
       ruleCount:
         s.type === 'conditional_routing' &&
         Array.isArray((s.config as Record<string, unknown> | undefined)?.rules)
@@ -694,7 +696,9 @@ export function definitionToFlow(
   nodes.push({
     id: END_NODE_ID,
     type: 'end',
-    position: { x: maxX + 320, y: 60 },
+    // Leave room after the last step for a branch label such as
+    // "Rule 1 or if no rule matches", so the label does not run into Finish.
+    position: { x: maxX + 460, y: 60 },
     data: {},
     draggable: false,
     selected: selectedStepId === END_NODE_ID,

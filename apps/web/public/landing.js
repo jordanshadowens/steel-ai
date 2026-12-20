@@ -6,13 +6,15 @@
     // Create workspace always uses /signup. On staging login-off, AccountGate
     // explains the shared walkthrough instead of dead-ending email signup.
     primary: '/signup',
-    signin: walkthrough ? '/app/' : 'https://steelai.dev/signin',
+    signin: '/app/#/signin',
     billing: walkthrough ? '/app/#/settings?section=billing' : '/billing',
     surfaces: {
       creator: '/app/',
+      learn: '/app/#/learn',
+      models: '/app/#/models',
       runner: '/app/#/runner',
       designer: '/app/#/designer',
-      observability: '/app/#/observability?view=eval-monitor',
+      observability: '/app/#/observability',
       tokens: '/app/#/settings?section=tokens',
       ai: '/app/#/settings?section=ai',
       database: '/app/#/settings?section=database',

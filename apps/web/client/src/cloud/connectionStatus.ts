@@ -23,7 +23,7 @@ export async function connectionRequest<T>(path = '', method = 'GET', body?: unk
     redirect: 'error',
     signal,
     headers: {
-      ...(session.idToken ? { Authorization: 'Bearer ' + session.idToken } : {}),
+      ...(session.idToken && !session.cookieAuthenticated ? { Authorization: 'Bearer ' + session.idToken } : {}),
       ...(method !== 'GET' && session.cookieAuthenticated ? { 'X-Steel-CSRF': '1' } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },

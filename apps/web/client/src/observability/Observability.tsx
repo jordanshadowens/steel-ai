@@ -8,6 +8,7 @@ import { AgentMetrics } from './AgentMetrics';
 import { AgentEvaluations } from './AgentEvaluations';
 import { AuditTrail } from './AuditTrail';
 import { EvaluationMonitor } from './EvaluationMonitor';
+import { Overview } from './Overview';
 import { TrafficLog } from './TrafficLog';
 import { UsageMeter } from './UsageMeter';
 import { ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
@@ -163,6 +164,7 @@ export function Observability() {
   const agent = search.get('agent');
   const selection: AgentSelection | undefined = agent ? {agentId:agent, runId:search.get('execution') ?? undefined} : undefined;
   const view = currentView(search);
+  const overview = !search.get('view') && !search.get('task') && !search.get('run') && !search.get('agent') && !search.get('execution');
   function openWorkflow(id: string) {navigate('observability', new URLSearchParams({run:id}));}
   function openAgent(value: AgentSelection) {
     const query = new URLSearchParams({agent:value.agentId});
@@ -213,6 +215,7 @@ export function Observability() {
   ];
   const walkthrough = isLocalWalkthrough();
   const telemetry = view === 'eval-monitor';
+  if (overview) return <Overview />;
   return <section id="observability" className={'operations' + (telemetry ? ' agent-operations' : '')} aria-label="Evaluation and Observability">
     <div className="obs-page-heading">
       <header className="obs-intro">
@@ -240,6 +243,7 @@ export function Observability() {
       </form>
     </div>
     <nav className="obs-toolbar obs-nav" aria-label="Observability views">
+      <a className="run-link" href={routeHref('observability')}>Overview</a>
       <div className="obs-nav-group" role="group" aria-label="Evaluation">
         {evaluationTabs.map(tab => <button
           key={tab.id}

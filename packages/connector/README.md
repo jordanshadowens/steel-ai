@@ -18,8 +18,7 @@ Website: [steelai.dev](https://steelai.dev/). Source installation is available h
 - Node.js 24.15 or newer (zero dependencies — no `npm install` needed).
 - A Steel API key with connector scope (issued by your Steel Server
   owner; entered explicitly at pairing — the connector never fetches it).
-- A local OpenAI-compatible model daemon (default `http://127.0.0.1:11434`),
-  or any backend behind a custom adapter (see `examples/`).
+- A local OpenAI-compatible model daemon, a hosted GPT, Gemini, Claude, or Meta Llama endpoint, or a custom self-hosted API. See the [provider guide](../../docs/providers.md).
 
 ## Run from the repository
 
@@ -77,6 +76,7 @@ yourself (`STEEL_CONNECTOR_HOME`) for a full removal.
 ## Files
 
 - `src/sdk.ts` — reusable exports (protocol, config, provider, Connector).
+- `completeProvider` returns the response, reported token counts, a list-price estimate when available, and request duration.
 - `src/cli.ts` — `steel-connector` command.
 - `src/protocol.ts`, `src/config.ts`, `src/provider.ts`, `src/connector.ts`.
 - `examples/custom-adapter.mts` — non-OpenAI backend example.

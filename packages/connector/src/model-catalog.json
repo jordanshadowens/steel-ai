@@ -1,0 +1,45 @@
+{
+  "asOf": "2026-12-20",
+  "models": [
+    {
+      "provider": "Google",
+      "family": "Gemini",
+      "name": "Gemini Hydrogen",
+      "model": "gemini-4-hydrogen",
+      "base": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "inputUsd": 1.5,
+      "outputUsd": 7.5,
+      "source": "https://aistudio.google.com/docs/pricing#gemini-4-hydrogen"
+    },
+    {
+      "provider": "OpenAI",
+      "family": "GPT",
+      "name": "GPT-5.4 mini",
+      "model": "gpt-5.4-mini",
+      "base": "https://api.openai.com/v1",
+      "inputUsd": 0.75,
+      "outputUsd": 4.5,
+      "source": "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+    },
+    {
+      "provider": "Anthropic",
+      "family": "Claude",
+      "name": "Claude Sonnet 5.5",
+      "model": "claude-sonnet-5-5",
+      "base": "https://api.anthropic.com/v1",
+      "inputUsd": 2.0,
+      "outputUsd": 10.0,
+      "source": "https://www.anthropic.com/claude-sonnet-5-5"
+    },
+    {
+      "provider": "DeepInfra",
+      "family": "Meta",
+      "name": "Llama 4 Scout",
+      "model": "meta-llama/Llama-4-Scout-17B-16E-Instruct",
+      "base": "https://api.deepinfra.com/v1/openai",
+      "inputUsd": 0.1,
+      "outputUsd": 0.3,
+      "source": "https://deepinfra.com/pricing"
+    }
+  ]
+}

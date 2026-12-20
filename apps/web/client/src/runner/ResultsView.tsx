@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { authenticatedFetch } from '../auth/session';
 import type { RunRow } from '../api/contracts';
+import { runStatusLabel } from '../api/runStatus';
 
 export function fmtValue(v: unknown): string {
   if (v === null || v === undefined) {
@@ -67,7 +68,7 @@ export function ResultsView({
   return (
     <div>
       <p className="status-line num" role="status">
-        Run {run.run_id.slice(0, 8)} — {run.status}
+        Run {run.run_id.slice(0, 8)} — {runStatusLabel(run.status)}
       </p>
       {error && (
         <p className="status-bad" role="alert">

@@ -1384,11 +1384,13 @@ for (const width of [320, 820, 920]) test(`find and show a step with the inspect
   await mockCreator(page);
   await createDraft(page);
   const actions = page.getByRole('group', { name: 'Workflow actions' });
-  await expect(actions.getByRole('button')).toHaveCount(4);
+  // Save, Validate, Preview, Test Run, and Publish.
+  await expect(actions.getByRole('button')).toHaveCount(5);
   const buttons = await actions.getByRole('button').evaluateAll((elements) =>
     elements.map((element) => element.getBoundingClientRect().toJSON()),
   );
-  expect(new Set(buttons.map((button) => button.top)).size).toBe(1);
+  // Narrow screens wrap the actions onto a second row so every label stays readable.
+  expect(new Set(buttons.map((button) => button.top)).size).toBeLessThanOrEqual(width <= 900 ? 2 : 1);
   expect(buttons.every((button) => button.left >= 0 && button.right <= width)).toBe(true);
 
   const finder = page.getByRole('button', { name: 'Find step', exact: true });

@@ -86,6 +86,7 @@ afterEach(() => {
 it('finds a known staging task_id and opens agent runs with that transaction selected', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue([stagingTransaction]);
   vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [], failedSources: [] });
+  window.history.replaceState(null, '', '/observability?view=eval-monitor');
   render(<Observability />);
 
   fireEvent.change(screen.getByLabelText('Find a run, execution, or task'), {

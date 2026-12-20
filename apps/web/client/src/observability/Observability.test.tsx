@@ -46,6 +46,7 @@ afterEach(() => {
 });
 
 it('keeps production activity views available beside the eval monitor', () => {
+  window.history.replaceState(null, '', '/observability?view=eval-monitor');
   render(<Observability />);
 
   const nav = screen.getByRole('navigation', { name: 'Observability views' });
@@ -67,7 +68,7 @@ it('keeps production activity views available beside the eval monitor', () => {
 
   expect(screen.getByRole('search', { name: 'Find production or evaluation activity' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Agent observability', level: 1 })).toBeTruthy();
-  // Default view is eval monitor (#23 landing); find form remains from #24.
+  // The detailed evaluation view remains available.
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
   expect(screen.getByRole('group', { name: 'Evaluation' })).toBeTruthy();
   expect(screen.getByRole('group', { name: 'Production activity' })).toBeTruthy();

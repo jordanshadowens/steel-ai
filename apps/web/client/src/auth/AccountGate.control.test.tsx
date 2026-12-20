@@ -23,9 +23,9 @@ afterEach(() => {
 it('scopes AccountGate to landing-v2 control plate tokens (not navy)', () => {
   // Control coding: destination after /signup bridge must stay on the light plate.
   expect(appCss).toMatch(/\.account-gate\s*\{[^}]*color-scheme:\s*light/s);
-  expect(appCss).toContain('--control-bg-page: #e6edf5');
-  expect(appCss).toContain('--control-accent: #1f6fbf');
-  expect(appCss).toContain('--control-ink: #101827');
+  expect(appCss).toContain('--control-bg-page: #f6f3e9');
+  expect(appCss).toContain('--control-accent: #276253');
+  expect(appCss).toContain('--control-ink: #19372f');
   expect(appCss).not.toMatch(/\.account-gate\s*\{[^}]*color-scheme:\s*dark/s);
   expect(appCss).toMatch(/\.account-gate\s+\.btn-primary\s*\{[^}]*min-height:\s*44px/s);
 });

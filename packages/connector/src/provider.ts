@@ -6,9 +6,10 @@
 // construction: this module never receives it).
 
 import { LIMITS, ERROR_CODES } from './protocol.ts';
+import { estimateModelCost } from './modelPricing.ts';
 
-function providerError(code, message) {
-  return Object.assign(new Error(message), { code: code });
+function providerError(code, message, status?: number) {
+  return Object.assign(new Error(message), { code, status });
 }
 
 async function readProviderJson(response: Response, maxBytes: number) {
@@ -39,7 +40,7 @@ async function readProviderJson(response: Response, maxBytes: number) {
 // daemons without auth). Rejects tool-call answers: the connector has no
 // tool authority, so a provider that answers with tool_calls is an
 // actionable failure, never a silent fallback.
-export async function chatCompletions({
+export async function completeProvider({
   base,
   model,
   apiKey = null,
@@ -50,24 +51,38 @@ export async function chatCompletions({
   fetchImpl = fetch,
   signal = undefined as AbortSignal | undefined,
 }) {
+  base = base.replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  const endpoint = new URL(base);
+  const anthropic = endpoint.origin === 'https://api.anthropic.com' && endpoint.pathname === '/v1';
+  const openAI = endpoint.origin === 'https://api.openai.com' && endpoint.pathname === '/v1';
+  const systemMessages = anthropic ? messages.filter(message => message.role === 'system' || message.role === 'developer') : [];
+  const started = performance.now();
+  const body = anthropic
+    ? {
+        model, max_tokens: maxTokens,
+        ...(systemMessages.length ? {system: systemMessages.map(message => message.content).join('\n\n')} : {}),
+        messages: messages.filter(message => message.role !== 'system' && message.role !== 'developer'),
+      }
+    : {model, messages, ...(openAI && /^gpt-[56](?:[.-]|$)/.test(model) ? {max_completion_tokens: maxTokens} : {max_tokens: maxTokens})};
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const completionSignal = signal ? AbortSignal.any([signal, ctrl.signal]) : ctrl.signal;
   let data;
   try {
-    const res = await fetchImpl(`${base}/chat/completions`, {
+    const res = await fetchImpl(base + (anthropic ? '/messages' : '/chat/completions'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+        ...(anthropic ? {'anthropic-version': '2023-06-01', ...(apiKey ? {'x-api-key': apiKey} : {})}
+          : apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
       },
-      body: JSON.stringify({ model, messages, max_tokens: maxTokens }),
+      body: JSON.stringify(body),
       signal: completionSignal,
       redirect: 'error',
     });
     if (!res.ok) {
       void res.body?.cancel().catch(() => {});
-      throw providerError(ERROR_CODES.PROVIDER_BAD_RESPONSE, `provider HTTP ${res.status}`);
+      throw providerError(ERROR_CODES.PROVIDER_BAD_RESPONSE, `provider HTTP ${res.status}`, res.status);
     }
     try {
       // A JSON escape can use six bytes per character. Allow room for the
@@ -92,7 +107,12 @@ export async function chatCompletions({
   } finally {
     clearTimeout(timer);
   }
-  const msg = data?.choices?.[0]?.message;
+  const msg = anthropic && Array.isArray(data?.content)
+    ? {
+        content: data.content.filter(block => block?.type === 'text').map(block => block.text).join('\n'),
+        tool_calls: data.content.filter(block => block?.type === 'tool_use'),
+      }
+    : data?.choices?.[0]?.message;
   if (!msg || typeof msg !== 'object') {
     throw providerError(
       ERROR_CODES.PROVIDER_BAD_RESPONSE,
@@ -118,7 +138,22 @@ export async function chatCompletions({
       `provider answer exceeds ${maxResponseChars} chars`,
     );
   }
-  return text;
+  const count = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const cacheReadTokens = count(anthropic ? data?.usage?.cache_read_input_tokens : data?.usage?.prompt_tokens_details?.cached_tokens);
+  const cacheWriteTokens = count(anthropic ? data?.usage?.cache_creation_input_tokens : undefined);
+  const rawInput = count(anthropic ? data?.usage?.input_tokens : data?.usage?.prompt_tokens);
+  const inputTokens = rawInput === null ? null : rawInput + (anthropic ? (cacheReadTokens ?? 0) + (cacheWriteTokens ?? 0) : 0);
+  const outputTokens = count(anthropic ? data?.usage?.output_tokens : data?.usage?.completion_tokens);
+  return {
+    text, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens,
+    costUsd: estimateModelCost(base, model, inputTokens, outputTokens),
+    durationMs: Math.round(performance.now() - started),
+  };
+}
+
+/** Backward-compatible text-only helper for the connector loop. */
+export async function chatCompletions(options: Parameters<typeof completeProvider>[0]) {
+  return (await completeProvider(options)).text;
 }
 
 // Compatibility probe: GET {base}/models with a short timeout. 200 with a
@@ -130,11 +165,14 @@ export async function probeProvider({
   timeoutMs = 5000,
   fetchImpl = fetch,
 }) {
+  base = base.replace(/\/+$/, '');
+  const anthropic = base === 'https://api.anthropic.com/v1';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetchImpl(`${base}/models`, {
-      headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+      headers: anthropic ? {'anthropic-version': '2023-06-01', ...(apiKey ? {'x-api-key': apiKey} : {})}
+        : apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
       signal: ctrl.signal,
       redirect: 'error',
     });

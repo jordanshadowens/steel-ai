@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'settings';
+export type Route = 'creator' | 'runner' | 'designer' | 'observability' | 'settings' | 'learn' | 'models';
 
 // History routing in production (/ → Creator). Before the route cutover the
 // bundle is served from /app/, where pathname routing cannot work, so the
@@ -9,8 +9,10 @@ export function parseRoute(): Route {
   const { pathname, hash } = window.location;
   if (pathname.startsWith('/app')) {
     const hashPath = hash.split('?')[0];
+    if (hashPath === '#/learn') return 'learn';
+    if (hashPath === '#/models') return 'models';
     // Billing/settings entry must work even when VITE_STEEL_CLOUD is unset.
-    if (hashPath === '#/billing' || hashPath === '#/settings') return 'settings';
+    if (['#/billing', '#/settings', '#/usage', '#/pricing'].includes(hashPath)) return 'settings';
     if (hashPath === '#/signup' || hashPath === '#/signin') return 'creator';
     if (import.meta.env.VITE_STEEL_CLOUD === '1' && ['#/connections', '#/api-keys'].includes(hashPath)) return 'settings';
     if (hash.startsWith('#/runner')) {
@@ -22,6 +24,9 @@ export function parseRoute(): Route {
     }
     return 'creator';
   }
+  if (pathname === '/learn') return 'learn';
+  if (pathname === '/models') return 'models';
+  if (pathname === '/pricing' || pathname === '/usage') return 'settings';
   if (pathname === '/billing' || pathname === '/signup' || pathname === '/signin') {
     return pathname === '/billing' ? 'settings' : 'creator';
   }
@@ -70,11 +75,13 @@ export function useRoute(): Route {
         window.history.replaceState(window.history.state, '', routeHref('creator'));
       }
       // Normalize launch aliases onto Settings billing without expanding marketing scope.
-      if (pathname.startsWith('/app') && hash.split('?')[0] === '#/billing') {
+      if (pathname.startsWith('/app') && ['#/billing', '#/usage', '#/pricing'].includes(hash.split('?')[0])) {
+        const params = routeSearch();
+        params.set('section', 'billing');
         window.history.replaceState(
           window.history.state,
           '',
-          routeHref('settings', new URLSearchParams({ section: 'billing' })),
+          routeHref('settings', params),
         );
       } else if (
         !pathname.startsWith('/app') &&

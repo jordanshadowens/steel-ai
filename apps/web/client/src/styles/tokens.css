@@ -1,20 +1,20 @@
 :root {
-  --color-canvas: #e8ecf1;
+  --color-canvas: #f4f1e9;
   --color-surface: #ffffff;
   --color-surface-raised: #f4f6f8;
   --color-ink: #1b2432;
   --color-ink-muted: #4d5a6e;
   --color-ink-faint: #6b7889;
-  --color-accent: #2456c8;
+  --color-accent: #276253;
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e3eafb;
+  --color-accent-soft: #e7f0e8;
   --color-success: #1e7e34;
   --color-warning: #8a5a00;
   --color-danger: #b3261e;
-  --color-border: #c9d1dc;
-  --color-border-soft: #dde3eb;
-  --color-nav: #161d29;
-  --color-nav-ink: #e8ecf1;
+  --color-border: #d0d5dd;
+  --color-border-soft: #e6e8ee;
+  --color-nav: #e7f0e8;
+  --color-nav-ink: #276253;
   --font-body: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
   --radius-sm: 4px;
   --radius-md: 6px;

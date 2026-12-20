@@ -1,0 +1,281 @@
+/* Light appearance for Evaluation, Observability, and shared run logs.
+   These screens previously used dark surfaces. Overrides keep the existing
+   layout and behavior while matching the light workflow studio. */
+
+html body .operations {
+  color: #101828;
+}
+
+html body .operations a,
+html body .operations .run-row-button {
+  color: #155eef;
+}
+
+html body .operations small,
+html body .operations .run-id,
+html body .recent-runs p,
+html body .obs-find p,
+html body .eval-evidence p,
+html body .eval-model p,
+html body .eval-metrics dd,
+html body .eval-chart dd,
+html body .golden-signals-grid dt,
+html body .golden-signals-grid small,
+html body .obs-note,
+html body .run-log-detail dt,
+html body .obs-audit-row time,
+html body .obs-audit-summary span,
+html body .obs-audit-duration,
+html body .obs-audit-meta dt,
+html body .obs-traffic-row time,
+html body .obs-usage-meter small,
+html body .obs-usage-bar small,
+html body .agent-checkpoint summary span,
+html body .run-logs time,
+html body .shared-run-logs time,
+html body .run-log-completion {
+  color: #475467;
+}
+
+html body .operations label,
+html body .eval-metrics dt,
+html body .eval-chart dt,
+html body .obs-audit-inline,
+html body .obs-usage-models {
+  color: #344054;
+}
+
+html body .eval-evidence h4,
+html body .eval-metrics h4,
+html body .eval-io h4,
+html body .eval-chart figcaption,
+html body .eval-table th,
+html body .obs-values th {
+  color: #1849a9;
+}
+
+html body .eval-evidence,
+html body .eval-chart,
+html body .eval-table-wrap,
+html body .eval-io pre,
+html body .run-map,
+html body .run-logs,
+html body .run-summary > div,
+html body .run-explorer-filters,
+html body .run-log-detail,
+html body .run-timings,
+html body .obs-audit-filters,
+html body .obs-audit-list,
+html body .obs-audit-drawer,
+html body .obs-audit-drawer pre,
+html body .obs-usage-bar-track,
+html body .agent-checkpoint pre,
+html body .shared-run-logs,
+html body .run-table th,
+html body .operations :is(input:not([type=checkbox]), select),
+html body .log-heading input,
+html body .run-link,
+html body .obs-chip,
+html body .map-step {
+  background: #ffffff;
+  color: #101828;
+  border-color: #d0d5dd;
+}
+
+html body .eval-io pre {
+  color: #1d2939;
+}
+
+html body .run-map {
+  background: #f7f8fa;
+}
+
+html body .run-map .react-flow {
+  --xy-background-color: #f7f8fa;
+  --xy-background-pattern-dots-color: #d5dae3;
+}
+
+html body .map-step {
+  background: #ffffff;
+  border-color: #d0d5dd;
+  color: #101828;
+}
+
+html body .eval-table tbody tr:hover,
+html body .eval-table tbody tr.is-selected {
+  background: #eef4ff;
+}
+
+html body .eval-table,
+html body .run-table,
+html body .shared-run-logs {
+  color: #101828;
+}
+
+html body .run-table th,
+html body .shared-run-logs th {
+  background: #f2f4f7;
+  color: #344054;
+  border-bottom-color: #e6e8ee;
+}
+
+html body .shared-run-logs tr + tr td {
+  border-top-color: #e6e8ee;
+}
+
+html body .shared-run-logs [data-level=trace] { color: #475467; }
+html body .shared-run-logs [data-level=debug] { color: #5925dc; }
+html body .shared-run-logs [data-level=info],
+html body .run-logs [data-level=info] { color: #175cd3; }
+html body .shared-run-logs [data-level=warn] { color: #854a0e; }
+html body .shared-run-logs [data-level=error],
+html body .shared-run-logs [data-level=fatal],
+html body .run-logs [data-level=error] { color: #b42318; }
+
+html body .run-status {
+  color: #1849a9;
+  border-color: #b2ccff;
+  background: #f5f8ff;
+}
+
+html body .run-status[data-state=failed] {
+  color: #b42318;
+  border-color: #f1b5b1;
+  background: #fef3f2;
+}
+
+html body .run-status[data-state^=waiting],
+html body .run-status[data-state=pending_approval],
+html body .eval-unmatched {
+  color: #854a0e;
+  border-color: #e8c27a;
+  background: #fffaeb;
+}
+
+html body .run-link {
+  color: #1849a9;
+  background: #ffffff;
+  border-color: #b2ccff;
+}
+
+html body .run-link[aria-pressed=true],
+html body .obs-nav .run-link[aria-pressed=true],
+html body .obs-chip-button[aria-pressed=true] {
+  background: #eef4ff;
+  color: #155eef;
+  border-color: #84adff;
+}
+
+html body .obs-nav {
+  border-block-end-color: #e6e8ee;
+}
+
+html body .obs-nav-group + .obs-nav-group {
+  border-inline-start-color: #e6e8ee;
+}
+
+html body .obs-chip-button {
+  background: #ffffff;
+  color: #344054;
+  border-color: #d0d5dd;
+}
+
+/* Pointer targets meet the 24px minimum height from WCAG 2.2. */
+html body .obs-chip-button,
+html body .run-link {
+  min-height: 24px;
+}
+
+html body .obs-chip-button:hover {
+  background: #f2f4f7;
+}
+
+html body .obs-usage-meter > div {
+  background: #ffffff;
+  border-color: #e6e8ee;
+  color: #101828;
+}
+
+html body .obs-usage-meter strong {
+  color: #101828;
+}
+
+html body .obs-chip[data-tone=muted] {
+  background: #f2f4f7;
+  color: #344054;
+  border-color: #d0d5dd;
+}
+
+html body .obs-chip[data-tone=ok] {
+  color: #067647;
+  border-color: #75c89b;
+  background: #ecfdf3;
+}
+
+html body .obs-chip[data-tone=warn] {
+  color: #854a0e;
+  border-color: #e8c27a;
+  background: #fffaeb;
+}
+
+html body .obs-chip[data-tone=error] {
+  color: #b42318;
+  border-color: #f1b5b1;
+  background: #fef3f2;
+}
+
+html body .obs-chip[data-tone=live] {
+  color: #175cd3;
+  border-color: #84adff;
+  background: #eff8ff;
+}
+
+html body .map-step[data-state=Completed] small { color: #067647; }
+html body .map-step[data-state=Failed] small { color: #b42318; }
+html body .map-step[data-state=Live] {
+  border-color: #12b76a;
+  box-shadow: 0 0 0 3px rgba(18, 183, 106, 0.15);
+}
+
+html body .run-log-inspect:hover,
+html body .run-log-inspect[data-selected=true],
+html body .run-timings [aria-pressed=true] {
+  color: #155eef;
+}
+
+html body .run-log-live {
+  color: #067647;
+}
+
+html body .run-timing-track,
+html body .obs-usage-bar-track {
+  background: #eaecf0;
+}
+
+html body .run-map .react-flow__controls button {
+  color: #344054;
+  background: #ffffff;
+}
+
+html body .operations .btn-filter-active,
+html body .btn-filter-active {
+  background: #eef4ff;
+  border-color: #84adff;
+  color: #155eef;
+}
+
+html body .map-step-target {
+  color: inherit;
+}
+
+html body .map-step-target:hover,
+html body .map-step-target[aria-pressed=true],
+html body .run-table tbody tr[data-selected=true],
+html body .obs-audit-item[data-selected=true] {
+  background: #eef4ff;
+}
+
+html body .run-table tbody tr + tr td,
+html body .obs-audit-item {
+  border-color: #e6e8ee;
+}
