@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { routeHref, routeSearch } from '../app/router';
 import './learning.css';
 
-const repo = 'https://github.com/jordanshadowens/steel-ai/blob/main/docs/';
+const docsRef = import.meta.env.VITE_STEEL_DOCS_REF || 'main';
+const repo = `https://github.com/jordanshadowens/steel-ai/blob/${docsRef}/docs/`;
 const lessons = () => [
   {
     heading: 'Connect your model',

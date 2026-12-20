@@ -688,8 +688,8 @@
     },
     {
       "path": "apps/web/client/src/learning/LearnPage.tsx",
-      "bytes": 4406,
-      "sha256": "076ea187721508653d5272a7638bb4381c34cef0505cd4ae37ae104937a7b954"
+      "bytes": 4475,
+      "sha256": "dfffc58b739a55303144d027657cb208f73bfc464387473232998e2c98674046"
     },
     {
       "path": "apps/web/client/src/learning/ModelPrices.tsx",
