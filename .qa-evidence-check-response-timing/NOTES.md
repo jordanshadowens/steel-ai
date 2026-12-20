@@ -30,8 +30,10 @@ Screenshots use local production builds and synthetic API responses.
 | `before-observability-run-desktop.png` | Observability workflow run before the change |
 | `after-observability-run-desktop.png` | Observability workflow run with Response timing |
 | `after-obs-panel.png` | Observability timing panel |
-| `before-eval-desktop.png`, `before-eval-mobile.png` | Evaluation monitor before the change |
-| `after-eval-desktop.png`, `after-eval-mobile.png` | Evaluation monitor after the change |
+| `before-eval-desktop.png`, `before-eval-mobile.png` | Evaluation monitor viewport before the change. The response section is below this viewport. |
+| `after-eval-desktop.png`, `after-eval-mobile.png` | Evaluation monitor viewport after the change. The response section is below this viewport. |
+| `before-eval-response-desktop.png`, `before-eval-response-mobile.png` | Prompt and response section before the change |
+| `after-eval-response-desktop.png`, `after-eval-response-mobile.png` | Prompt and response section with response timing above the response text |
 
 ## Accessibility checks (laboratory)
 
