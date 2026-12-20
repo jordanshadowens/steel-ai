@@ -657,6 +657,56 @@
   .studio-shell .creator-canvas:has(.inspector) :is(.palette, .workflow-assist) {
     visibility: hidden;
   }
+
+  /* Test Run fills the canvas on these screens. Hide Add step and AI Assist
+     while it is open so they do not cover the top of the panel. Closing
+     Test Run shows them again. */
+  .studio-shell .creator-canvas:has(.test-run-panel) :is(.palette, .workflow-assist, .issues-fab) {
+    visibility: hidden;
+  }
+
+  /* With the node panel open, the canvas controls used to wrap into three rows
+     and cover the selected step. Keep them on one row along the bottom, left of
+     the panel, and let the row scroll sideways to reach every control. */
+  .studio-shell .creator-canvas:has(.inspector) .viewport-controls {
+    inset-inline: 8px auto;
+    margin-inline: 0;
+    bottom: 8px;
+    max-width: calc(52% - 24px);
+    flex-wrap: nowrap;
+    /* Start the row at its left edge so Find step stays reachable by scrolling. */
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .studio-shell .creator-canvas:has(.inspector) .viewport-controls > * {
+    flex: none;
+  }
+
+  .studio-shell .creator-canvas:has(.inspector) .viewport-controls .btn {
+    min-height: 30px;
+    padding-inline: 8px;
+  }
+}
+
+/* Phones: the docked AI Assist button has a glow that reaches into the
+   workflow name beside it. Remove the glow there and leave a gap so the
+   name stays readable. */
+@media (max-width: 650px) {
+  .studio-shell .assist-command-launcher::before {
+    display: none;
+  }
+
+  .studio-shell .assist-command-dock {
+    margin-inline-end: 8px;
+  }
+
+  .studio-shell .command-identity {
+    padding-inline-start: 4px;
+  }
 }
 
 /* Short landscape screens: reduce the workflow commands to two compact rows,

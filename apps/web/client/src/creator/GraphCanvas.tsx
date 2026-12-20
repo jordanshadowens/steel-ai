@@ -601,6 +601,33 @@ export function GraphCanvas({
     };
   }, [fitView]);
 
+  // Short landscape screens put the node panel over the right half of the
+  // canvas. Bring the selected step into the space left of the panel and above
+  // the canvas controls, so it stays visible while its settings are open.
+  useEffect(() => {
+    if (!selectedStepId || typeof window.matchMedia !== 'function') return;
+    const landscape = window.matchMedia('(min-width: 600px) and (max-width: 900px) and (max-height: 480px)');
+    if (!landscape.matches) return;
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => {
+        const canvas = graphHost.current?.closest<HTMLElement>('.creator-canvas');
+        if (!canvas?.querySelector('.inspector')) return;
+        const padding = graphViewPadding(canvas);
+        void fitView({
+          nodes: [{ id: selectedStepId }],
+          padding: typeof padding === 'object' ? { ...padding, bottom: '64px' } : { top: '16px', right: '16px', bottom: '64px', left: '16px' },
+          maxZoom: 1,
+          duration: 180,
+        });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, [selectedStepId, fitView]);
+
   // Rebuild from the definition on structural edits or selection changes.
   // Position commits flow through the draft too, carrying identical values,
   // so the canvas never jumps after a drop.
