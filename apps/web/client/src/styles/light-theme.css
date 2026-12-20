@@ -159,10 +159,51 @@ html body .run-link {
 }
 
 html body .run-link[aria-pressed=true],
+html body .obs-nav .run-link[aria-pressed=true],
 html body .obs-chip-button[aria-pressed=true] {
   background: #eef4ff;
   color: #155eef;
   border-color: #84adff;
+}
+
+html body .obs-nav {
+  border-block-end-color: #e6e8ee;
+}
+
+html body .obs-nav-group + .obs-nav-group {
+  border-inline-start-color: #e6e8ee;
+}
+
+html body .obs-chip-button {
+  background: #ffffff;
+  color: #344054;
+  border-color: #d0d5dd;
+}
+
+/* Pointer targets meet the 24px minimum height from WCAG 2.2. */
+html body .obs-chip-button,
+html body .run-link {
+  min-height: 24px;
+}
+
+html body .obs-chip-button:hover {
+  background: #f2f4f7;
+}
+
+html body .obs-usage-meter > div {
+  background: #ffffff;
+  border-color: #e6e8ee;
+  color: #101828;
+}
+
+html body .obs-usage-meter strong {
+  color: #101828;
+}
+
+html body .obs-chip[data-tone=muted] {
+  background: #f2f4f7;
+  color: #344054;
+  border-color: #d0d5dd;
 }
 
 html body .obs-chip[data-tone=ok] {

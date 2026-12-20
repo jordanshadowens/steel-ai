@@ -30,6 +30,8 @@
 .account-card p { margin: 0; color: var(--color-ink-muted); overflow-wrap: anywhere; }
 .account-primary { display: grid; place-items: center; min-height: 44px; text-align: center; text-decoration: none; }
 .account-link, .account-options summary { color: var(--color-accent); font-weight: 600; }
+/* Standalone account links meet the 24px minimum target height from WCAG 2.2. */
+.account-link { display: inline-flex; align-items: center; min-height: 24px; }
 .account-options summary { cursor: pointer; padding-block: 8px; }
 .account-options form { margin-top: 8px; }
 .account-card form:not([hidden]),

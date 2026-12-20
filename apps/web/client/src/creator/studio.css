@@ -233,6 +233,8 @@
 
 .step-node-id {
   padding-left: 30px;
+  /* #475467 keeps the step id at or above the 4.5:1 contrast minimum on white. */
+  color: #475467;
 }
 
 .end-node {
@@ -282,9 +284,24 @@
     background: #ffffff;
   }
 
-  .creator-canvas:has(.inspector) .test-run-panel {
-    right: calc(min(400px, 38%) + 12px);
+  .creator-canvas .test-run-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(420px, 40%);
+    border-radius: 0;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 1px solid #e6e8ee;
+    box-shadow: -8px 0 24px rgba(16, 24, 40, 0.04);
   }
+}
+
+/* Test Run uses the right panel while it is open, so it does not cover the
+   selected node. The selected node and its tab return when Test Run closes. */
+.studio-shell .creator-canvas:has(.test-run-panel) .inspector {
+  display: none;
 }
 
 .inspector-tabs {
@@ -537,5 +554,163 @@
 
   .studio-nav-item svg {
     display: none;
+  }
+
+  /* Keep all four studio sections visible without horizontal scrolling. */
+  .studio-nav nav {
+    gap: 2px;
+  }
+
+  .studio-nav-item {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+
+/* Phones: the canvas controls wrap onto three rows, so lift the node panel
+   above them and keep Find step and the other controls usable. */
+@media (max-width: 599px) {
+  .studio-shell .creator-canvas .inspector {
+    --inspector-bottom: 140px;
+  }
+}
+
+/* Desktop with the docked node panel: the canvas controls wrap onto several
+   rows. Keep AI Assist and Issues above or beside them and clear of the panel. */
+@media (min-width: 901px) {
+  .studio-shell .creator-canvas:has(.inspector) .workflow-assist {
+    --assist-bottom: 190px;
+  }
+
+  .studio-shell .creator-canvas:has(.inspector) .issues-fab {
+    top: 8px;
+    bottom: auto;
+    right: calc(min(400px, 38%) + 12px);
+  }
+}
+
+/* The studio rail narrows the canvas, so the bottom-left Add step button
+   would sit on top of Find step. Keep Add step at the top of the canvas. */
+@media (min-width: 901px) and (max-width: 1250px) {
+  .studio-shell .palette,
+  .studio-shell .issues-fab {
+    top: 8px;
+    bottom: auto;
+  }
+
+  .studio-shell .palette-pop {
+    top: 44px;
+    bottom: auto;
+    max-height: min(420px, 45vh);
+  }
+}
+
+/* Short landscape screens leave little canvas height below the command bar.
+   Use the full viewport height for the node panel so its fields stay reachable,
+   and keep Add step clear of the canvas controls. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 480px) {
+  .studio-shell .creator-canvas .inspector.overlay-panel {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    height: auto;
+    max-height: none;
+    width: min(420px, 48%);
+    z-index: 30;
+  }
+
+  .studio-shell .palette,
+  .studio-shell .issues-fab {
+    top: 8px;
+    bottom: auto;
+    left: auto;
+    right: 8px;
+  }
+
+  .studio-shell .creator-canvas:has(.inspector) :is(.palette, .workflow-assist) {
+    visibility: hidden;
+  }
+}
+
+/* Short landscape screens: reduce the workflow commands to two compact rows,
+   with every action on the second row, so the canvas has room for the steps
+   above the canvas controls. AI Assist moves to the top left, beside Add step,
+   so it does not cover the first step. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 480px) {
+  .studio-shell .studio-nav {
+    padding-block: 2px;
+  }
+
+  .studio-shell .studio-nav-item {
+    min-height: 32px;
+    padding-block: 4px;
+  }
+
+  .studio-shell .command-bar {
+    gap: 2px 6px;
+    padding: 4px 8px;
+  }
+
+  .studio-shell .command-actions {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 4px;
+  }
+
+  .studio-shell .command-actions .btn,
+  .studio-shell .command-nav .btn,
+  .studio-shell .command-title .btn {
+    min-height: 32px;
+    padding-block: 2px;
+    white-space: nowrap;
+  }
+
+  .studio-shell .command-actions .btn {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+
+  .studio-shell .workflow-assist {
+    top: 8px;
+    bottom: auto;
+    inset-inline-start: 12px;
+  }
+
+  /* Keep the canvas controls on one row so they stay below the steps. */
+  .studio-shell .creator-canvas:not(:has(.inspector)) .viewport-controls {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .studio-shell .creator-canvas:not(:has(.inspector)) .viewport-controls .btn {
+    min-height: 30px;
+    padding-inline: 8px;
+  }
+}
+
+/* From 820px, the commands fit on one row with their labels intact, which
+   leaves more height for the canvas. */
+@media (min-width: 820px) and (max-width: 900px) and (max-height: 480px) {
+  .studio-shell .command-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .studio-shell .command-identity {
+    flex: 0 1 170px;
+  }
+
+  .studio-shell .command-actions {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .studio-shell .command-actions .btn {
+    flex: 1 1 auto;
   }
 }

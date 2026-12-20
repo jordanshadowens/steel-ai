@@ -88,7 +88,9 @@ const StepNode = memo(function StepNode({
         <span className="step-node-icon" aria-hidden="true">{studioIcon(data.stepType)}</span>
         <div className="step-node-label">{studioTypeLabel(data.stepType, data.typeLabel)}</div>
       </div>
-      <div className="step-node-type">{data.label}</div>
+      {data.label.trim().toUpperCase() !== studioTypeLabel(data.stepType, data.typeLabel) && (
+        <div className="step-node-type">{data.label}</div>
+      )}
       <span className="sr-only">{data.typeLabel}</span>
       {data.stepId !== data.label && <div className="step-node-id num">{data.stepId}</div>}
       {data.issues && (

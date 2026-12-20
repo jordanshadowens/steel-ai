@@ -1,0 +1,771 @@
+{
+  "desktop workflow": {
+    "lang": "en",
+    "checked": 40,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop node settings": {
+    "lang": "en",
+    "checked": 63,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop last run": {
+    "lang": "en",
+    "checked": 68,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop tab arrow key": "true",
+  "desktop test run": {
+    "lang": "en",
+    "checked": 49,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop test run result": {
+    "lang": "en",
+    "checked": 89,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop keyboard focus": [
+    {
+      "name": "Execution trace (2 steps)",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(27, 36, 50)"
+    },
+    {
+      "name": "View result in LAST RUN",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "All levelsDEBUGINFOWARNERRORFa",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "INPUT",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Scrollable run logs",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Skip to workspace",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(86, 118, 168)"
+    },
+    {
+      "name": "Steel AI",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(16, 24, 40)"
+    },
+    {
+      "name": "Workflow Creator",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "rgb(41, 112, 255) 0px -2px 0px 0px inset",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Workflow Runner",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(71, 84, 103)"
+    },
+    {
+      "name": "Data Designer",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(71, 84, 103)"
+    },
+    {
+      "name": "Back to Orchestrate",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Orchestrate",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Access Point",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Logs",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Monitoring",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Workflows",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Settings",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Workflow name",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Edit workflow name",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Save",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Validate",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Preview",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "▷ Test Run",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(178, 204, 255)"
+    },
+    {
+      "name": "Run saved v1",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    }
+  ],
+  "desktop Access Point": {
+    "lang": "en",
+    "checked": 29,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop Logs": {
+    "lang": "en",
+    "checked": 32,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop Monitoring": {
+    "lang": "en",
+    "checked": 35,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop runner": {
+    "lang": "en",
+    "checked": 10,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop designer": {
+    "lang": "en",
+    "checked": 10,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop settings": {
+    "lang": "en",
+    "checked": 21,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop landing": {
+    "lang": "en",
+    "checked": 77,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop signup": {
+    "lang": "en",
+    "checked": 6,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop billing": {
+    "lang": "en",
+    "checked": 25,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation eval-monitor": {
+    "lang": "en",
+    "checked": 20,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation evaluations": {
+    "lang": "en",
+    "checked": 9,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation workflow-runs": {
+    "lang": "en",
+    "checked": 39,
+    "low": [],
+    "unnamed": [],
+    "small": [
+      "test 119x19"
+    ],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation executions": {
+    "lang": "en",
+    "checked": 59,
+    "low": [],
+    "unnamed": [],
+    "small": [
+      "sec-run-88 101x19"
+    ],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation trail": {
+    "lang": "en",
+    "checked": 156,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation traffic": {
+    "lang": "en",
+    "checked": 80,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation usage": {
+    "lang": "en",
+    "checked": 80,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation fleet": {
+    "lang": "en",
+    "checked": 56,
+    "low": [],
+    "unnamed": [],
+    "small": [
+      "Incident Triage 139x19",
+      "Security Agent 139x19",
+      "Deployment Agent 139x19"
+    ],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation logs": {
+    "lang": "en",
+    "checked": 9,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "desktop evaluation metrics": {
+    "lang": "en",
+    "checked": 9,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile workflow": {
+    "lang": "en",
+    "checked": 34,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile node settings": {
+    "lang": "en",
+    "checked": 57,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile last run": {
+    "lang": "en",
+    "checked": 62,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile tab arrow key": "true",
+  "mobile test run": {
+    "lang": "en",
+    "checked": 43,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile test run result": {
+    "lang": "en",
+    "checked": 83,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile keyboard focus": [
+    {
+      "name": "Execution trace (2 steps)",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(27, 36, 50)"
+    },
+    {
+      "name": "View result in LAST RUN",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "All levelsDEBUGINFOWARNERRORFa",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "INPUT",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Scrollable run logs",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Skip to workspace",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(86, 118, 168)"
+    },
+    {
+      "name": "Steel AI",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(16, 24, 40)"
+    },
+    {
+      "name": "Workflow Creator",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "rgb(41, 112, 255) 0px -2px 0px 0px inset",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Workflow Runner",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(71, 84, 103)"
+    },
+    {
+      "name": "Data Designer",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(71, 84, 103)"
+    },
+    {
+      "name": "Orchestrate",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Access Point",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Logs",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Monitoring",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(52, 64, 84)"
+    },
+    {
+      "name": "Workflows",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Settings",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "AI Assist",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "rgba(16, 24, 40, 0.08) 0px 4px 14px 0px",
+      "border": "rgb(178, 204, 255)"
+    },
+    {
+      "name": "Workflow name",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Edit workflow name",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Save",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(21, 94, 239)"
+    },
+    {
+      "name": "Validate",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "Preview",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    },
+    {
+      "name": "▷ Test Run",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(178, 204, 255)"
+    },
+    {
+      "name": "Run saved v1",
+      "outline": "solid 2px rgb(21, 94, 239)",
+      "shadow": "none",
+      "border": "rgb(208, 213, 221)"
+    }
+  ],
+  "mobile Access Point": {
+    "lang": "en",
+    "checked": 25,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile Logs": {
+    "lang": "en",
+    "checked": 28,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile Monitoring": {
+    "lang": "en",
+    "checked": 31,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile runner": {
+    "lang": "en",
+    "checked": 10,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile designer": {
+    "lang": "en",
+    "checked": 10,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile settings": {
+    "lang": "en",
+    "checked": 21,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile landing": {
+    "lang": "en",
+    "checked": 73,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile signup": {
+    "lang": "en",
+    "checked": 6,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile billing": {
+    "lang": "en",
+    "checked": 25,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation eval-monitor": {
+    "lang": "en",
+    "checked": 20,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation evaluations": {
+    "lang": "en",
+    "checked": 9,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation workflow-runs": {
+    "lang": "en",
+    "checked": 39,
+    "low": [],
+    "unnamed": [],
+    "small": [
+      "test 55x19"
+    ],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation executions": {
+    "lang": "en",
+    "checked": 59,
+    "low": [],
+    "unnamed": [],
+    "small": [
+      "sec-run-88 79x19"
+    ],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation trail": {
+    "lang": "en",
+    "checked": 156,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation traffic": {
+    "lang": "en",
+    "checked": 80,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation usage": {
+    "lang": "en",
+    "checked": 80,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation fleet": {
+    "lang": "en",
+    "checked": 56,
+    "low": [],
+    "unnamed": [],
+    "small": [
+      "Incident Triage 132x19",
+      "Security Agent 132x19",
+      "Deployment Agent 132x19"
+    ],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation logs": {
+    "lang": "en",
+    "checked": 9,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "mobile evaluation metrics": {
+    "lang": "en",
+    "checked": 9,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "landscape workflow": {
+    "lang": "en",
+    "checked": 36,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "landscape node settings": {
+    "lang": "en",
+    "checked": 57,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  },
+  "landscape test run": {
+    "lang": "en",
+    "checked": 45,
+    "low": [],
+    "unnamed": [],
+    "small": [],
+    "imgsNoAlt": [],
+    "hOverflow": false
+  }
+}

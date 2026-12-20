@@ -6,11 +6,11 @@ import {
   useGetRunQuery,
   useGetWorkflowVersionsQuery,
 } from '../api/steelApi';
-import { useAppSelector } from '../store/hooks';
-import { isDirty } from '../store/workflowEditor';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { isDirty, selectStep } from '../store/workflowEditor';
+import { END_NODE_ID } from './adapter';
 import { InputForm } from '../runner/InputForm';
 import { validateInputs } from '../runner/inputPresentation';
-import { RunMonitor } from '../runner/RunMonitor';
 import { RunnerLogs } from '../runner/RunnerLogs';
 import { ResultsView, fmtValue } from '../runner/ResultsView';
 import { ApprovalsInbox } from '../runner/ApprovalsInbox';
@@ -35,6 +35,7 @@ function errorMessage(err: unknown): string {
  */
 export function TestRunPanel() {
   const { setTestRunOpen, setSessionRunId, sessionRunId, setInspectorTab } = useWorkflowRun();
+  const dispatch = useAppDispatch();
   const editor = useAppSelector((s) => s.workflowEditor);
   const draft = editor.draft;
   const workflowId = draft?.workflow_id.trim() || editor.openWorkflowId || '';
@@ -197,7 +198,7 @@ export function TestRunPanel() {
       {sessionRunId && (
         <section aria-label="Test run execution" className="test-run-section">
           <h3>3. Execution</h3>
-          <p className="status-line num">Run {sessionRunId}{status ? ` · ${runStatusLabel(status)}` : ''}</p>
+          <p className="status-line num" role="status">Run {sessionRunId}{status ? ` · ${runStatusLabel(status)}` : ''}</p>
           {(viewStatus === 'pending_approval' || status === 'pending_approval') && !terminal && (
             <>
               <p className="status-line">Waiting for execution approval before the run starts.</p>
@@ -211,7 +212,10 @@ export function TestRunPanel() {
             </>
           )}
           {!(viewStatus === 'pending_approval' && !liveRun.data) && (
-            <RunMonitor key={sessionRunId} runId={sessionRunId} onTerminal={() => void liveRun.refetch()} />
+            <TestRunStatus
+              runId={sessionRunId}
+              query={liveRun}
+            />
           )}
           {liveRun.data && <RunMetrics runId={sessionRunId} run={liveRun.data.run} />}
           {terminal && liveRun.data && (
@@ -224,18 +228,71 @@ export function TestRunPanel() {
             type="button"
             className="btn"
             onClick={() => {
+              // With no step selected, open the first step so LAST RUN is visible.
+              if (!editor.selectedStepId) {
+                dispatch(selectStep(draft?.steps?.[0]?.step_id ?? END_NODE_ID));
+              }
               setTestRunOpen(false);
               setInspectorTab('last-run');
             }}
           >
             View result in LAST RUN
           </button>
-          <p className="status-line">Select a step on the canvas to open its LAST RUN tab.</p>
+          <p className="status-line">
+            {editor.selectedStepId
+              ? 'Opens the LAST RUN tab for the selected step.'
+              : 'Opens the LAST RUN tab for the first step. Select another step to see its output.'}
+          </p>
           <RunnerLogs key={sessionRunId} runId={sessionRunId} />
         </section>
       )}
       {!sessionRunId && workflowId && <PreviousRunHint workflowId={workflowId} />}
     </aside>
+  );
+}
+
+/**
+ * Execution status for the Test Run panel, read from the run query the panel
+ * already polls, so the status stays a single line as the run progresses.
+ */
+function TestRunStatus({
+  runId,
+  query,
+}: {
+  runId: string;
+  query: ReturnType<typeof useGetRunQuery>;
+}) {
+  if (query.isLoading) return <p className="status-line" role="status">Starting run…</p>;
+  if (query.isError && !query.data) {
+    return (
+      <p className="status-line">
+        <span className="status-bad">Could not load the run. </span>
+        <button type="button" className="btn" onClick={() => void query.refetch()}>Retry</button>
+      </p>
+    );
+  }
+  const run = query.data?.run;
+  if (!run) return null;
+  const waiting = run.status === 'waiting_approval' || run.status === 'waiting_skill_approval';
+  return (
+    <div>
+      {/* The execution heading already shows the run status, so repeat it only with the current step. */}
+      {run.current_step && !isTerminalRun(run.status) && (
+        <p className="status-line num" role="status">
+          {runStatusLabel(run.status)} · {run.current_step}
+        </p>
+      )}
+      {waiting && (
+        <>
+          <p className="status-line">The run is waiting for a decision:</p>
+          <ApprovalsInbox runId={runId} onDecided={() => void query.refetch()} />
+        </>
+      )}
+      {run.status === 'pending_approval' && <p className="status-line">Waiting for execution approval…</p>}
+      {!isTerminalRun(run.status) && !waiting && run.status !== 'pending_approval' && (
+        <p className="status-line">Running…</p>
+      )}
+    </div>
   );
 }
 

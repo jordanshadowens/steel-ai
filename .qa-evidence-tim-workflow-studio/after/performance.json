@@ -1,0 +1,107 @@
+{
+  "note": "Laboratory measurements in headless Chromium against the local production build. No real-user data was available.",
+  "results": [
+    {
+      "viewport": "desktop 1440x900",
+      "run": 1,
+      "lcpMs": 396,
+      "cls": 0.0002,
+      "clsAtLoad": 0.0002,
+      "maxInteractionMs": 80,
+      "interactionsOver16ms": 39,
+      "domContentLoadedMs": 247,
+      "transferKB": 965
+    },
+    {
+      "viewport": "desktop 1440x900",
+      "run": 2,
+      "lcpMs": 396,
+      "cls": 0.0002,
+      "clsAtLoad": 0.0002,
+      "maxInteractionMs": 96,
+      "interactionsOver16ms": 39,
+      "domContentLoadedMs": 236,
+      "transferKB": 965
+    },
+    {
+      "viewport": "desktop 1440x900",
+      "run": 3,
+      "lcpMs": 416,
+      "cls": 0.0002,
+      "clsAtLoad": 0.0002,
+      "maxInteractionMs": 96,
+      "interactionsOver16ms": 39,
+      "domContentLoadedMs": 227,
+      "transferKB": 965
+    },
+    {
+      "viewport": "desktop 1440x900",
+      "page": "landing",
+      "lcpMs": 220,
+      "cls": 0.034
+    },
+    {
+      "viewport": "desktop 1440x900",
+      "page": "evaluation usage",
+      "lcpMs": 592,
+      "cls": 0.0047
+    },
+    {
+      "viewport": "desktop 1440x900",
+      "page": "runner",
+      "lcpMs": 556,
+      "cls": 0.0002
+    },
+    {
+      "viewport": "mobile 390x844",
+      "run": 1,
+      "lcpMs": 360,
+      "cls": 0,
+      "clsAtLoad": 0,
+      "maxInteractionMs": 56,
+      "interactionsOver16ms": 39,
+      "domContentLoadedMs": 221,
+      "transferKB": 965
+    },
+    {
+      "viewport": "mobile 390x844",
+      "run": 2,
+      "lcpMs": 352,
+      "cls": 0,
+      "clsAtLoad": 0,
+      "maxInteractionMs": 64,
+      "interactionsOver16ms": 39,
+      "domContentLoadedMs": 212,
+      "transferKB": 965
+    },
+    {
+      "viewport": "mobile 390x844",
+      "run": 3,
+      "lcpMs": 396,
+      "cls": 0,
+      "clsAtLoad": 0,
+      "maxInteractionMs": 64,
+      "interactionsOver16ms": 39,
+      "domContentLoadedMs": 222,
+      "transferKB": 965
+    },
+    {
+      "viewport": "mobile 390x844",
+      "page": "landing",
+      "lcpMs": 132,
+      "cls": 0.1418
+    },
+    {
+      "viewport": "mobile 390x844",
+      "page": "evaluation usage",
+      "lcpMs": 636,
+      "cls": 0.2733
+    },
+    {
+      "viewport": "mobile 390x844",
+      "page": "runner",
+      "lcpMs": 580,
+      "cls": 0
+    }
+  ]
+}
