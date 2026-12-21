@@ -683,8 +683,8 @@
     },
     {
       "path": "apps/web/client/src/landing/landingContent.test.ts",
-      "bytes": 3217,
-      "sha256": "9f55ae2889731ed1c94c039ff10159b8bfc8d8652e10ca8344738a0792d0f37e"
+      "bytes": 9374,
+      "sha256": "180379ec18a414e9b0215e186f96f9395deb53270d2e31bf25bf851d3f8e5a11"
     },
     {
       "path": "apps/web/client/src/learning/LearnPage.tsx",
@@ -1068,18 +1068,23 @@
     },
     {
       "path": "apps/web/hosting-landing/index.html",
-      "bytes": 6808,
-      "sha256": "7a5dfcc0c9f8d0fac1776e1f604859e48ead66a59bb1aa690449e7b97493108d"
+      "bytes": 14108,
+      "sha256": "bd5c071ece2b9528a67392867e2b6fcb26b8797a787a69fb0003ee8d3016ff70"
+    },
+    {
+      "path": "apps/web/hosting-landing/landing-workflow.png",
+      "bytes": 20600,
+      "sha256": "fd5cc9ae9085a20b033fe30dcbd3717059ef7e7a083c10db14fbf878e1d44769"
     },
     {
       "path": "apps/web/hosting-landing/landing.css",
-      "bytes": 7619,
-      "sha256": "75dbafde969e2cca36bd823f1192a774709167e235f7697862e1c9ea2e2d0ceb"
+      "bytes": 16882,
+      "sha256": "ce06655c7948603453209e68cee683f16bd1ad25795785b780bdcf5da10d0812"
     },
     {
       "path": "apps/web/hosting-landing/landing.js",
-      "bytes": 2048,
-      "sha256": "414ebc7f3857b921f5d551bffd49e30c7d7e7b0a1b36ea78571eefb1df12c3a8"
+      "bytes": 1794,
+      "sha256": "13295a9d52b63d1c6d62194b351ef268334ffdcaacced604adcf28deec206468"
     },
     {
       "path": "apps/web/hosting-redirects/billing/index.html",
@@ -1133,18 +1138,23 @@
     },
     {
       "path": "apps/web/public/index.html",
-      "bytes": 6808,
-      "sha256": "7a5dfcc0c9f8d0fac1776e1f604859e48ead66a59bb1aa690449e7b97493108d"
+      "bytes": 14108,
+      "sha256": "bd5c071ece2b9528a67392867e2b6fcb26b8797a787a69fb0003ee8d3016ff70"
+    },
+    {
+      "path": "apps/web/public/landing-workflow.png",
+      "bytes": 20600,
+      "sha256": "fd5cc9ae9085a20b033fe30dcbd3717059ef7e7a083c10db14fbf878e1d44769"
     },
     {
       "path": "apps/web/public/landing.css",
-      "bytes": 7619,
-      "sha256": "75dbafde969e2cca36bd823f1192a774709167e235f7697862e1c9ea2e2d0ceb"
+      "bytes": 16882,
+      "sha256": "ce06655c7948603453209e68cee683f16bd1ad25795785b780bdcf5da10d0812"
     },
     {
       "path": "apps/web/public/landing.js",
-      "bytes": 2048,
-      "sha256": "414ebc7f3857b921f5d551bffd49e30c7d7e7b0a1b36ea78571eefb1df12c3a8"
+      "bytes": 1794,
+      "sha256": "13295a9d52b63d1c6d62194b351ef268334ffdcaacced604adcf28deec206468"
     },
     {
       "path": "apps/web/public/signup/index.html",
@@ -1172,6 +1182,11 @@
       "sha256": "92165d0bea493d81e1e4fcd261cfbe34a308e2ee25f7ae6821e94cb90fb1360b"
     },
     {
+      "path": "apps/web/scripts/homepage-smoke.mjs",
+      "bytes": 9979,
+      "sha256": "93abec555e17890316bfa6eca091f9820fb8c3dc2e3389b36e337a3e6f68eabf"
+    },
+    {
       "path": "apps/web/scripts/obs-functional-check.mjs",
       "bytes": 6588,
       "sha256": "9a9684c6efc913d3a42f2c0f63c3a26c60f811b29f0d470a1ec10ad9209d48d2"
@@ -1183,8 +1198,8 @@
     },
     {
       "path": "apps/web/vite.config.ts",
-      "bytes": 5479,
-      "sha256": "813fa14cf89ddd8d708997a61fa3e0871c339d6c5e4aeefa42eca1ef5275e967"
+      "bytes": 5309,
+      "sha256": "bf45437598043c086975c2a9047c9a724cf4efd13ff081fdae57a52ccbf6c8d7"
     },
     {
       "path": "apps/web/workflow-assist.mts",
