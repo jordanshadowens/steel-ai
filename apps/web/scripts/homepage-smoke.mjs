@@ -136,15 +136,40 @@ try {
     ]);
     for (const link of links) {
       const destination = new URL(link);
+      let result = 'passed';
       if (destination.origin === origin && destination.pathname === '/' && destination.hash) {
         await ready(page);
         assert(await page.locator(destination.hash).count(), `Invalid in-page link: ${link}`);
       } else if (destination.hostname === 'github.com') {
-        const response = await context.request.get(link, { timeout: 25_000 });
-        assert(response.ok(), `Public documentation link returned ${response.status()}: ${link}`);
+        const response = await context.request.get(link, {
+          headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 25_000,
+        });
+        if (response.status() === 429) {
+          // GitHub may throttle requests from automated browser sessions.
+          // Verify the same public repository or document through its API.
+          const [, owner, repo] = destination.pathname.split('/');
+          const api = new URL(`https://api.github.com/repos/${owner}/${repo}`);
+          const document = destination.pathname.match(/\/blob\/(.+)\/(docs\/.+)$/);
+          if (document) {
+            api.pathname += `/contents/${document[2]}`;
+            api.searchParams.set('ref', document[1]);
+          } else {
+            assert.equal(destination.pathname, `/${owner}/${repo}`);
+          }
+          const source = await context.request.get(api.href, { timeout: 25_000 });
+          assert(source.ok(), `Public source API returned ${source.status()}: ${link}`);
+          const info = await source.json();
+          assert(document ? info.type === 'file' : info.private === false,
+            `Expected public source was not available: ${link}`);
+          result = 'public source verified via API (web host returned HTTP 429)';
+        } else {
+          assert(response.ok(), `Public documentation link returned ${response.status()}: ${link}`);
+        }
       } else if ([origin, accountOrigin].includes(destination.origin) &&
           (destination.pathname === '/signup' || destination.hash === '#/signin')) {
-        await page.goto(link, { waitUntil: 'domcontentloaded' });
+        await ready(page);
+        const label = destination.pathname === '/signup' ? 'Build your first agent' : 'Sign in';
+        await page.getByRole('link', { name: label, exact: true }).first().click();
         if (destination.pathname === '/signup') await page.waitForURL('**/app/#/signup');
         await page.getByRole('heading', {
           name: destination.pathname === '/signup' ? 'Create your workspace' : 'Open your workspace', exact: true,
@@ -159,24 +184,32 @@ try {
           await page.screenshot({ path: join(evidence, 'signup-entry.png') });
         }
       } else if (destination.origin === origin && workspaces.has(destination.pathname + destination.hash)) {
-        await page.goto(link, { waitUntil: 'domcontentloaded' });
-        if (mode === 'local') {
-          const expected = workspaces.get(destination.pathname + destination.hash);
-          await page.getByText(expected, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 20_000 });
-          if (destination.hash === '#/?lesson=client-intake') {
-            await page.getByRole('button', { name: 'Use client intake starter' }).click();
-            assert.equal(await page.getByPlaceholder('Workflow name').inputValue(), 'Client intake');
+        // Each destination starts in its own tab. The starter opens an unsaved
+        // draft, so reusing that tab would test its editor state instead of the
+        // homepage's link to a new workspace.
+        const workspace = await context.newPage();
+        try {
+          await workspace.goto(link, { waitUntil: 'domcontentloaded' });
+          if (mode === 'local') {
+            const expected = workspaces.get(destination.pathname + destination.hash);
+            await workspace.getByText(expected, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 30_000 });
+            if (destination.hash === '#/?lesson=client-intake') {
+              await workspace.getByRole('button', { name: 'Use client intake starter' }).click();
+              assert.equal(await workspace.getByPlaceholder('Workflow name').inputValue(), 'Client intake');
+            }
+          } else {
+            await workspace.getByRole('heading', { name: 'Open your workspace', exact: true }).waitFor({ timeout: 20_000 });
           }
-        } else {
-          await page.getByRole('heading', { name: 'Open your workspace', exact: true }).waitFor({ timeout: 20_000 });
+        } finally {
+          await workspace.close();
         }
       } else if (destination.origin === origin && destination.pathname === '/' && !destination.hash) {
         await ready(page);
       } else {
         throw new Error('Unexpected homepage destination: ' + link);
       }
-      report.links.push({ href: link, result: 'passed' });
-      console.log(`Link passed: ${link}`);
+      report.links.push({ href: link, result });
+      console.log(`Link ${result}: ${link}`);
     }
     await context.close();
   }

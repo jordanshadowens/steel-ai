@@ -1,0 +1,24 @@
+[
+  {
+    "service": "steel-portal-staging",
+    "candidate": "https://homepage-review---steel-portal-staging-yl3vqnwyta-uc.a.run.app",
+    "mode": "local",
+    "unchanged": [
+      "/app/",
+      "/signup",
+      "/billing"
+    ],
+    "homepageAssets": "hash matched"
+  },
+  {
+    "service": "steel-web-staging",
+    "candidate": "https://homepage-review---steel-web-staging-yl3vqnwyta-uc.a.run.app",
+    "mode": "account",
+    "unchanged": [
+      "/app/",
+      "/signup",
+      "/billing"
+    ],
+    "homepageAssets": "hash matched"
+  }
+]

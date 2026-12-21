@@ -1183,8 +1183,8 @@
     },
     {
       "path": "apps/web/scripts/homepage-smoke.mjs",
-      "bytes": 9979,
-      "sha256": "93abec555e17890316bfa6eca091f9820fb8c3dc2e3389b36e337a3e6f68eabf"
+      "bytes": 11716,
+      "sha256": "b237ce750fbdd5c4c90a8fed0128f22833a48654c9570cf89f5deaf14b7a941d"
     },
     {
       "path": "apps/web/scripts/obs-functional-check.mjs",
@@ -1215,6 +1215,91 @@
       "path": "docs/authentication.md",
       "bytes": 4442,
       "sha256": "21f1ce6a8f2628d1b11d43fbead527098784402645ce8abdeec8f790e00b252f"
+    },
+    {
+      "path": "docs/homepage-review/README.md",
+      "bytes": 12097,
+      "sha256": "b594e7af621fba680b84207dce68562d494c9b2d4834b2a53ce8e95f1677861e"
+    },
+    {
+      "path": "docs/homepage-review/account-homepage-smoke.json",
+      "bytes": 8838,
+      "sha256": "f1b820e8865b677dc88a4df02af3fa887e18da215f63befd4005cc74ed4adc2e"
+    },
+    {
+      "path": "docs/homepage-review/after-desktop-viewport.png",
+      "bytes": 140182,
+      "sha256": "bd9e60dea5ce91ac35a87296792dbe441f95a9c5a92578427a29948eedd5dcdd"
+    },
+    {
+      "path": "docs/homepage-review/after-desktop.jpg",
+      "bytes": 473113,
+      "sha256": "f459881d64204714b60fa1f308c93a158fac48fba4487b5ad065019b8ba8bee9"
+    },
+    {
+      "path": "docs/homepage-review/after-failed-demo.png",
+      "bytes": 56171,
+      "sha256": "fedd0918e7012eef04cdfbf44b8850fd1336bb9f6fea68f171c6ddad79f26117"
+    },
+    {
+      "path": "docs/homepage-review/after-mobile-viewport.png",
+      "bytes": 65991,
+      "sha256": "b299af415aad6203515e2634ae15fcf2e4b926ec10d21c500ef8b295ace82273"
+    },
+    {
+      "path": "docs/homepage-review/after-mobile.jpg",
+      "bytes": 380527,
+      "sha256": "600ed1e8240d9c98b85ff72da9435fc27557dfddb48612b1a6b7fad934c79ae4"
+    },
+    {
+      "path": "docs/homepage-review/after-tablet.jpg",
+      "bytes": 407723,
+      "sha256": "8e0b7cc867ac5431d09fb5bd0a1918293450b14068679aff8289d61791e3ca85"
+    },
+    {
+      "path": "docs/homepage-review/baseline-accessibility.json",
+      "bytes": 510,
+      "sha256": "5f8ba1ba65cf1e726d9b1f4e40d83d37883b21caa9773122952effacdf63dc9e"
+    },
+    {
+      "path": "docs/homepage-review/before-desktop-viewport.png",
+      "bytes": 95723,
+      "sha256": "a078119fa42c4ea9c8ef407a7d4107263cd901caa74a123476f0204ae56984a3"
+    },
+    {
+      "path": "docs/homepage-review/before-desktop.jpg",
+      "bytes": 327918,
+      "sha256": "675543f911008143a815d182b8dd99e7fb026c972fab19c0a4a2ae3b49bbb32f"
+    },
+    {
+      "path": "docs/homepage-review/before-mobile-viewport.png",
+      "bytes": 48180,
+      "sha256": "ed70d49649596c5007631945f752e4b8405b60f31e106d5f2eaf466f3546592f"
+    },
+    {
+      "path": "docs/homepage-review/before-mobile.jpg",
+      "bytes": 229556,
+      "sha256": "8b058e6b6f6004bc63b91b9f29d73778de5e74955490dfd912c0316c4dd76223"
+    },
+    {
+      "path": "docs/homepage-review/before-tablet.jpg",
+      "bytes": 261602,
+      "sha256": "f3bb96950e6bfb1067c58c12001d712cfbaf16306081a3ef167cbab24c127ea4"
+    },
+    {
+      "path": "docs/homepage-review/shared-homepage-smoke.json",
+      "bytes": 8883,
+      "sha256": "53c2b4b574d4492ca1d9f055159e26c75767242c9a040ffc3f765036c8d400fc"
+    },
+    {
+      "path": "docs/homepage-review/signup-entry.png",
+      "bytes": 58517,
+      "sha256": "c0a2f7df538c61410196cf91a5a0de579373654a951442724a8461ec0802d4bb"
+    },
+    {
+      "path": "docs/homepage-review/tag-static-verification.json",
+      "bytes": 542,
+      "sha256": "5bbe8c1df1de9db28e5db9439efca0ffa0b6f7445192a3db527f08dec75b6c95"
     },
     {
       "path": "docs/providers.md",
