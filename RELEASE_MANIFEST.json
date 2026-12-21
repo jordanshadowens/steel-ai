@@ -408,8 +408,8 @@
     },
     {
       "path": "apps/web/client/src/creator/CreatorPage.tsx",
-      "bytes": 20559,
-      "sha256": "a2c9794bfe53fe3424d863554b0d408b1520585d4888164ccbcd22ff18d576b9"
+      "bytes": 19534,
+      "sha256": "0a4c2848eab666ab2bc840803bf5fd67a0c328b13fb246650f81a7372d8a0181"
     },
     {
       "path": "apps/web/client/src/creator/GraphCanvas.tsx",
@@ -513,8 +513,8 @@
     },
     {
       "path": "apps/web/client/src/creator/adapter.ts",
-      "bytes": 31409,
-      "sha256": "a781fdfe2f89447a0d0e6122e59636d86a3573f1cccb75789290b4a1ff150017"
+      "bytes": 32512,
+      "sha256": "5b29840ac4cda3ece222d7a0a846000ba42a7cd84af78ec6849b455a35105136"
     },
     {
       "path": "apps/web/client/src/creator/assistSaveRecovery.ts",
@@ -558,8 +558,8 @@
     },
     {
       "path": "apps/web/client/src/creator/preflight.test.ts",
-      "bytes": 5920,
-      "sha256": "5b9f4eb71b1f565dce9867d98f6564dfd3c7fffba3d83e808d22369d023c5aeb"
+      "bytes": 6413,
+      "sha256": "de2c3babbb792cfbde4c269f75667cc44e2251f77fcef50d0fb2eb080cc27684"
     },
     {
       "path": "apps/web/client/src/creator/preflight.ts",

@@ -14,7 +14,7 @@ import {
   undo,
   updateDraft,
 } from '../store/workflowEditor';
-import { END_NODE_ID, blankDefinition, withPositions, workflowCheckKey } from './adapter';
+import { END_NODE_ID, blankDefinition, clientIntakeDefinition, withPositions, workflowCheckKey } from './adapter';
 import { CommandBar } from './CommandBar';
 import type { ValidationReport } from './CommandBar';
 import { GraphCanvas, graphViewPadding } from './GraphCanvas';
@@ -33,26 +33,6 @@ import { StudioNav, StudioSectionView } from './StudioNav';
 import { TestRunPanel } from './TestRunPanel';
 import './creator.css';
 import './studio.css';
-
-function clientIntakeDefinition() {
-  const definition = blankDefinition();
-  return {
-    ...definition,
-    workflow_id: 'client-intake',
-    name: 'Client intake',
-    objective: 'Turn a fictional prospective client request into a concise project brief for human review.',
-    inputs: [{ name: 'request', type: 'string', required: true }],
-    steps: [
-      { step_id: 'collect', type: 'input_collection' as const, name: 'Client request',
-        config: { fields: ['request'], prompt: 'What does the client need?' }, on_success: 'summarize' },
-      { step_id: 'summarize', type: 'model_reasoning' as const, name: 'Draft the brief',
-        config: { goal: 'Summarize the client request, identify urgency, and suggest one next step. Use only the provided facts.', tools_allowed: [], max_rounds: 1 }, on_success: 'finish' },
-      { step_id: 'finish', type: 'output_composition' as const, name: 'Project brief',
-        config: { mapping: { brief: { from: 'summarize' } } }, on_success: 'end' },
-    ],
-    outputs: { brief: 'string' },
-  };
-}
 
 const LibraryPanel = lazy(() => import('./LibraryPanel').then(
   ({ LibraryPanel }) => ({ default: LibraryPanel }),

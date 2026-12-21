@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availableRefs, runPreflight } from './preflight';
-import { blankDefinition } from './adapter';
+import { blankDefinition, clientIntakeDefinition } from './adapter';
 import type { SkillRow, WorkflowDefinition } from '../api/contracts';
 
 const materialCost: SkillRow = {
@@ -38,6 +38,13 @@ function defWithCalc(mapping: Record<string, string>): WorkflowDefinition {
 }
 
 describe('runPreflight', () => {
+  it('validates the client-intake learning starter and binds its plain-text result', () => {
+    const definition = clientIntakeDefinition();
+    expect(runPreflight(definition, []).filter(issue => issue.severity === 'error')).toEqual([]);
+    expect(definition.steps?.find(step => step.step_id === 'finish')?.config).toEqual({ mapping: { brief: { from: 'summarize.conclusion' } } });
+    expect(definition.outputs).toEqual({ brief: { from: 'finish.brief' } });
+  });
+
   it('catches the material_cost param mismatch before execution', () => {
     const issues = runPreflight(
       defWithCalc({
