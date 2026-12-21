@@ -1,0 +1,412 @@
+{
+  "origin": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "metrics": {
+        "width": 1440,
+        "height": 3414,
+        "hero": {
+          "x": 90,
+          "y": 76,
+          "width": 1260,
+          "height": 713.2999877929688,
+          "top": 76,
+          "right": 1350,
+          "bottom": 789.2999877929688,
+          "left": 90
+        },
+        "heading": {
+          "x": 90,
+          "y": 176.4499969482422,
+          "width": 572.566650390625,
+          "height": 244.90000915527344,
+          "top": 176.4499969482422,
+          "right": 662.566650390625,
+          "bottom": 421.3500061035156,
+          "left": 90
+        },
+        "primary": {
+          "x": 90,
+          "y": 623.4500122070312,
+          "width": 197.0833282470703,
+          "height": 48,
+          "top": 623.4500122070312,
+          "right": 287.0833282470703,
+          "bottom": 671.4500122070312,
+          "left": 90
+        },
+        "preview": {
+          "x": 720.1666870117188,
+          "y": 128,
+          "width": 629.8333129882812,
+          "height": 604.2999877929688,
+          "top": 128,
+          "right": 1350,
+          "bottom": 732.2999877929688,
+          "left": 720.1666870117188
+        },
+        "smallTargets": []
+      },
+      "axe": {
+        "homepage": [],
+        "support": {
+          "success": [],
+          "failure": []
+        },
+        "guides": {
+          "/blog/lead-qualification.html": [],
+          "/blog/document-processing.html": []
+        }
+      }
+    },
+    {
+      "name": "landscape",
+      "width": 1024,
+      "height": 768,
+      "metrics": {
+        "width": 1024,
+        "height": 4172,
+        "hero": {
+          "x": 24,
+          "y": 106,
+          "width": 976,
+          "height": 1240.38330078125,
+          "top": 106,
+          "right": 1000,
+          "bottom": 1346.38330078125,
+          "left": 24
+        },
+        "heading": {
+          "x": 24,
+          "y": 176.60000610351562,
+          "width": 740,
+          "height": 158.06666564941406,
+          "top": 176.60000610351562,
+          "right": 764,
+          "bottom": 334.6666717529297,
+          "left": 24
+        },
+        "primary": {
+          "x": 24,
+          "y": 496.26666259765625,
+          "width": 197.0833282470703,
+          "height": 48,
+          "top": 496.26666259765625,
+          "right": 221.0833282470703,
+          "bottom": 544.2666625976562,
+          "left": 24
+        },
+        "preview": {
+          "x": 24,
+          "y": 619.2666625976562,
+          "width": 740,
+          "height": 682.11669921875,
+          "top": 619.2666625976562,
+          "right": 764,
+          "bottom": 1301.3833618164062,
+          "left": 24
+        },
+        "smallTargets": []
+      },
+      "axe": {
+        "homepage": [],
+        "support": {
+          "success": [],
+          "failure": []
+        },
+        "guides": {
+          "/blog/lead-qualification.html": [],
+          "/blog/document-processing.html": []
+        }
+      }
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "metrics": {
+        "width": 768,
+        "height": 4195,
+        "hero": {
+          "x": 24,
+          "y": 106,
+          "width": 720,
+          "height": 1188.050048828125,
+          "top": 106,
+          "right": 744,
+          "bottom": 1294.050048828125,
+          "left": 24
+        },
+        "heading": {
+          "x": 24,
+          "y": 176.60000610351562,
+          "width": 720,
+          "height": 119.86665344238281,
+          "top": 176.60000610351562,
+          "right": 744,
+          "bottom": 296.46665954589844,
+          "left": 24
+        },
+        "primary": {
+          "x": 24,
+          "y": 458.066650390625,
+          "width": 197.0833282470703,
+          "height": 48,
+          "top": 458.066650390625,
+          "right": 221.0833282470703,
+          "bottom": 506.066650390625,
+          "left": 24
+        },
+        "preview": {
+          "x": 24,
+          "y": 581.066650390625,
+          "width": 720,
+          "height": 667.9833374023438,
+          "top": 581.066650390625,
+          "right": 744,
+          "bottom": 1249.0499877929688,
+          "left": 24
+        },
+        "smallTargets": []
+      },
+      "axe": {
+        "homepage": [],
+        "support": {
+          "success": [],
+          "failure": []
+        },
+        "guides": {
+          "/blog/lead-qualification.html": [],
+          "/blog/document-processing.html": []
+        }
+      }
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "metrics": {
+        "width": 390,
+        "height": 6327,
+        "hero": {
+          "x": 16,
+          "y": 102,
+          "width": 358,
+          "height": 1001.38330078125,
+          "top": 102,
+          "right": 374,
+          "bottom": 1103.38330078125,
+          "left": 16
+        },
+        "heading": {
+          "x": 16,
+          "y": 154.0500030517578,
+          "width": 358,
+          "height": 152.09999084472656,
+          "top": 154.0500030517578,
+          "right": 374,
+          "bottom": 306.1499938964844,
+          "left": 16
+        },
+        "primary": {
+          "x": 16,
+          "y": 525.9000244140625,
+          "width": 163.51666259765625,
+          "height": 46,
+          "top": 525.9000244140625,
+          "right": 179.51666259765625,
+          "bottom": 571.9000244140625,
+          "left": 16
+        },
+        "preview": {
+          "x": 16,
+          "y": 633.9000244140625,
+          "width": 358,
+          "height": 432.48333740234375,
+          "top": 633.9000244140625,
+          "right": 374,
+          "bottom": 1066.3833618164062,
+          "left": 16
+        },
+        "smallTargets": []
+      },
+      "axe": {
+        "homepage": [],
+        "support": {
+          "success": [],
+          "failure": []
+        },
+        "guides": {
+          "/blog/lead-qualification.html": [],
+          "/blog/document-processing.html": []
+        }
+      }
+    },
+    {
+      "name": "reflow",
+      "width": 320,
+      "height": 640,
+      "metrics": {
+        "width": 320,
+        "height": 6852,
+        "hero": {
+          "x": 16,
+          "y": 102,
+          "width": 288,
+          "height": 1021.0833129882812,
+          "top": 102,
+          "right": 304,
+          "bottom": 1123.0833129882812,
+          "left": 16
+        },
+        "heading": {
+          "x": 16,
+          "y": 154.0500030517578,
+          "width": 288,
+          "height": 143.5,
+          "top": 154.0500030517578,
+          "right": 304,
+          "bottom": 297.5500030517578,
+          "left": 16
+        },
+        "primary": {
+          "x": 16,
+          "y": 517.2999877929688,
+          "width": 288,
+          "height": 46,
+          "top": 517.2999877929688,
+          "right": 304,
+          "bottom": 563.2999877929688,
+          "left": 16
+        },
+        "preview": {
+          "x": 16,
+          "y": 679.2999877929688,
+          "width": 288,
+          "height": 406.7833251953125,
+          "top": 679.2999877929688,
+          "right": 304,
+          "bottom": 1086.0833129882812,
+          "left": 16
+        },
+        "smallTargets": []
+      },
+      "axe": {
+        "homepage": [],
+        "support": {
+          "success": [],
+          "failure": []
+        },
+        "guides": {
+          "/blog/lead-qualification.html": [],
+          "/blog/document-processing.html": []
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/#main",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/#product",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/#blog",
+      "result": "passed"
+    },
+    {
+      "href": "https://github.com/jordanshadowens/steel-ai/blob/release/tim-production-review/docs/quickstart.md",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/#pricing",
+      "result": "passed"
+    },
+    {
+      "href": "https://github.com/jordanshadowens/steel-ai",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/signin",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/signup",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/#product-demo",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/support-chat.html",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/lead-qualification.html",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/document-processing.html",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/settings?section=ai",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/learn",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/runner",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/observability",
+      "result": "passed"
+    },
+    {
+      "href": "https://github.com/jordanshadowens/steel-ai/blob/release/tim-production-review/docs/workflows.md",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/models",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/#/learn?guide=providers",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/support-chat.html#main",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/app/",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/support-chat-canvas.png",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/lead-qualification.html#main",
+      "result": "passed"
+    },
+    {
+      "href": "https://steel-web-staging-yl3vqnwyta-uc.a.run.app/blog/document-processing.html#main",
+      "result": "passed"
+    }
+  ]
+}

@@ -10,17 +10,31 @@ import { localAccountSession } from './local-session.mts';
 import { workflowAssist } from './workflow-assist.mts';
 import { localObsDemo } from './local-obs-demo.mts';
 
-/** Publish marketing landing + /signup and /billing HTML beside /app on the portal host. */
+/** Publish the marketing pages and account entry points beside /app on the portal host. */
 function publishHostingRedirects(): Plugin {
   const redirectsRoot = fileURLToPath(new URL('./hosting-redirects', import.meta.url));
   const landingRoot = fileURLToPath(new URL('./hosting-landing', import.meta.url));
   const publicRoot = fileURLToPath(new URL('./public', import.meta.url));
+  const landingAssets = {
+    'index.html': 'text/html; charset=utf-8',
+    'landing.css': 'text/css; charset=utf-8',
+    'landing.js': 'text/javascript; charset=utf-8',
+    'support-chat-workflow.png': 'image/png',
+    'blog/support-chat.html': 'text/html; charset=utf-8',
+    'blog/lead-qualification.html': 'text/html; charset=utf-8',
+    'blog/document-processing.html': 'text/html; charset=utf-8',
+    'blog/support-chat.webp': 'image/webp',
+    'blog/lead-qualification.webp': 'image/webp',
+    'blog/document-processing.webp': 'image/webp',
+    'blog/support-chat-canvas.png': 'image/png',
+  } as const;
   const pages = ['signup', 'billing'] as const;
   function publish() {
     mkdirSync(publicRoot, { recursive: true });
-    copyFileSync(join(landingRoot, 'index.html'), join(publicRoot, 'index.html'));
-    copyFileSync(join(landingRoot, 'landing.css'), join(publicRoot, 'landing.css'));
-    copyFileSync(join(landingRoot, 'landing.js'), join(publicRoot, 'landing.js'));
+    mkdirSync(join(publicRoot, 'blog'), { recursive: true });
+    for (const asset of Object.keys(landingAssets)) {
+      copyFileSync(join(landingRoot, asset), join(publicRoot, asset));
+    }
     for (const page of pages) {
       const destDir = join(publicRoot, page);
       mkdirSync(destDir, { recursive: true });
@@ -34,19 +48,11 @@ function publishHostingRedirects(): Plugin {
       publish();
       server.middlewares.use((req, res, next) => {
         const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-        if (path === '/' || path === '/index.html') {
+        const asset = path === '/' ? 'index.html' : path.slice(1);
+        if (Object.hasOwn(landingAssets, asset)) {
           res.statusCode = 200;
-          res.setHeader('Content-Type', 'text/html; charset=utf-8');
-          res.end(readFileSync(join(landingRoot, 'index.html')));
-          return;
-        }
-        if (path === '/landing.css' || path === '/landing.js') {
-          res.statusCode = 200;
-          res.setHeader(
-            'Content-Type',
-            path.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
-          );
-          res.end(readFileSync(join(landingRoot, path.slice(1))));
+          res.setHeader('Content-Type', landingAssets[asset as keyof typeof landingAssets]);
+          res.end(readFileSync(join(landingRoot, asset)));
           return;
         }
         for (const page of pages) {

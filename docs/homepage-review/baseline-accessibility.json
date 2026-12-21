@@ -1,0 +1,30 @@
+[
+  {
+    "name": "desktop",
+    "width": 1440,
+    "height": 900,
+    "violations": [],
+    "primaryBottom": 801.6000061035156
+  },
+  {
+    "name": "tablet",
+    "width": 768,
+    "height": 1024,
+    "violations": [],
+    "primaryBottom": 496.5333557128906
+  },
+  {
+    "name": "mobile",
+    "width": 390,
+    "height": 844,
+    "violations": [],
+    "primaryBottom": 465.46665954589844
+  },
+  {
+    "name": "reflow",
+    "width": 320,
+    "height": 640,
+    "violations": [],
+    "primaryBottom": 562.5
+  }
+]

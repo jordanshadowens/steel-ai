@@ -1,0 +1,24 @@
+[
+  {
+    "service": "steel-portal-staging",
+    "candidate": "https://learning-review---steel-portal-staging-yl3vqnwyta-uc.a.run.app",
+    "mode": "local",
+    "homepageAssets": 11,
+    "unchangedEntryPoints": [
+      "/app/",
+      "/signup",
+      "/billing"
+    ]
+  },
+  {
+    "service": "steel-web-staging",
+    "candidate": "https://learning-review---steel-web-staging-yl3vqnwyta-uc.a.run.app",
+    "mode": "account",
+    "homepageAssets": 11,
+    "unchangedEntryPoints": [
+      "/app/",
+      "/signup",
+      "/billing"
+    ]
+  }
+]
