@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn how to build and test an AI document processing workflow that turns supplied document text into a consistent set of details for review.">
+  <title>Build a document processing agent | Steel AI Blog</title>
+  <link rel="canonical" href="https://steelai.dev/blog/document-processing.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/landing.css?v=4">
+</head>
+<body class="landing-v2">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a>
+    <nav class="primary-nav" aria-label="Main navigation"><a href="/#product">Product</a><a href="/#blog">Blog</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a><a href="/#pricing">Pricing</a><a href="https://github.com/jordanshadowens/steel-ai">GitHub</a></nav>
+    <div class="header-actions"><a class="sign-in" href="/app/#/signin">Sign in</a><a class="btn btn-primary nav-cta" href="/signup">Start free</a></div>
+  </header>
+  <main id="main" class="blog-page" tabindex="-1">
+    <a class="blog-back" href="/#blog">All project guides</a>
+    <article aria-labelledby="post-title">
+      <p class="eyebrow">Document agent</p>
+      <h1 id="post-title">Build a document processing agent.</h1>
+      <p class="blog-lead">Extract a consistent set of details from invoice or document text, check the information against the original, and prepare it for a human reviewer.</p>
+      <img class="blog-cover" src="/blog/document-processing.webp" width="900" height="600" alt="Illustration of a magnifying glass identifying details on a document and organizing them into a structured record." fetchpriority="high">
+      <div class="blog-content">
+        <h2>What you will build</h2>
+        <p>A basic text extraction workflow. This exercise starts with readable text supplied as an input. If your client's source is a PDF or scan, extract its text in your client application before submitting it to the workflow.</p>
+        <h2>Set up the workflow</h2>
+        <ol>
+          <li>Connect your preferred model in <a href="/app/#/settings?section=ai">provider settings</a> and test the connection.</li>
+          <li>Open <a href="/app/">Workflow Creator</a>, create a workflow with ID <code>document-processing</code>, and define a required string input named <code>document_text</code>.</li>
+          <li>Configure a <strong>User input</strong> step with ID <code>collect</code> to receive the text. Connect it to a <strong>Run model</strong> step with ID <code>extract</code>, using the goal below and no tools.</li>
+          <li>Connect a <strong>Set results</strong> step with ID <code>result</code>. Map a result named <code>details</code> from <code>extract.conclusion</code>, expose it in the workflow outputs from <code>result.details</code>, and connect to Finish.</li>
+        </ol>
+        <pre><code>Extract the supplier, reference number, invoice date, currency and total from the supplied text. Return the values in labeled fields. Use only the given document. Write "unknown" for anything absent or ambiguous. Flag any uncertainty for review.</code></pre>
+        <h2>Test a fictional invoice</h2>
+        <p>Save and validate your workflow, complete its publishing approval, then run this sample in Test Run.</p>
+        <div class="blog-test"><p><strong>Test input</strong></p><pre><code>{ "document_text": "Sample Office Supplies | Invoice INV-104 | 12 May 2026 | Total USD 187.50" }</code></pre><p><strong>Expected behavior</strong></p><p>Return Sample Office Supplies, INV-104, 12 May 2026, USD and 187.50. The result should reflect the supplied text exactly.</p></div>
+        <p>Remove the date in a second test and verify that it becomes unknown. Compare model results with the source text and keep a human review step for uncertain or consequential data before writing it into client systems.</p>
+        <h2>Prepare for client use</h2>
+        <p>Check failures and latency in <a href="/app/#/observability">Observability</a>. Longer source documents can increase input token usage, so compare monthly workload estimates in the <a href="/app/#/models">model price calculator</a>. When the workflow is validated and published, use the <a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/workflows.md">workflow API</a> to send text from your own document processing application.</p>
+        <div class="blog-actions"><a class="btn btn-primary" href="/signup">Build your first agent</a><a class="btn btn-secondary" href="/app/">Open Workflow Creator</a></div>
+        <nav class="related-guides" aria-label="Related project guides"><a href="/blog/support-chat.html">Support chat guide</a><a href="/blog/lead-qualification.html">Lead qualification guide</a></nav>
+      </div>
+    </article>
+  </main>
+  <footer class="site-footer"><div><a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a><p>Built for developers delivering AI workflows.</p></div><nav aria-label="Footer navigation"><a href="/#blog">Blog</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a><a href="/#pricing">Pricing</a><a href="/app/#/signin">Sign in</a></nav></footer>
+  <script src="/landing.js?v=4" defer></script>
+</body>
+</html>

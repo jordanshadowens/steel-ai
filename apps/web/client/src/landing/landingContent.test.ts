@@ -8,45 +8,62 @@ const landingRoot = join(webRoot, 'hosting-landing');
 const redirectsRoot = join(webRoot, 'hosting-redirects');
 const html = readFileSync(join(landingRoot, 'index.html'), 'utf8');
 const page = () => new DOMParser().parseFromString(html, 'text/html');
+const blogPage = (slug: string) => new DOMParser().parseFromString(
+  readFileSync(join(landingRoot, 'blog', `${slug}.html`), 'utf8'), 'text/html',
+);
 
 it('positions Steel as a client workflow platform with working public navigation', () => {
   const doc = page();
   expect(html).toContain('class="landing-v2"');
-  expect(doc.querySelector('h1')?.textContent).toBe('Build AI agents your clients can rely on.');
+  expect(doc.querySelector('h1')?.textContent).toBe('Learn to build your first AI agent for free.');
+  expect(doc.querySelector('.hero-sub')?.textContent).toBe('Create workflows, test model responses, troubleshoot failures, and understand operating costs before delivering AI solutions to your clients.');
   expect(doc.querySelector('.hero')?.textContent).toContain('Shadow Runtime');
-  expect(doc.querySelector('.hero-note')?.textContent).toContain('No credit card required');
-  expect(doc.querySelector('.hero-note')?.textContent).toContain('Bring your own model');
-  const nav = [...doc.querySelectorAll('header nav a')];
-  expect(nav.map(link => link.textContent?.replace('↗', '').trim())).toEqual([
-    'Product', 'Templates', 'Documentation', 'Pricing', 'GitHub',
+  expect(doc.querySelector('.hero-note')).toBeNull();
+  expect(doc.querySelector('.hero')?.textContent).not.toContain('Bring your own model API key');
+  expect(doc.querySelector('.hero-proof')?.children).toHaveLength(2);
+  expect([...doc.querySelectorAll('.hero-proof a')].map(link => link.textContent)).toEqual([
+    'Public source code', 'Developer quickstart',
   ]);
+  const nav = [...doc.querySelectorAll('header nav a')];
+  expect(nav.map(link => link.textContent?.trim())).toEqual([
+    'Product', 'Blog', 'Documentation', 'Pricing', 'GitHub',
+  ]);
+  expect(nav[1].getAttribute('href')).toBe('#blog');
   expect(doc.querySelector('header .sign-in')?.getAttribute('href')).toBe('/app/#/signin');
   expect(doc.querySelector('header .nav-cta')?.getAttribute('href')).toBe('/signup');
   expect(doc.querySelector('.hero-actions .btn-primary')?.getAttribute('href')).toBe('/signup');
   expect(doc.querySelector('.hero-actions .btn-secondary')?.getAttribute('href')).toBe('#product-demo');
+  for (const link of doc.querySelectorAll('a')) expect(link.textContent).not.toMatch(/[↗→]/);
   for (const link of doc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
     expect(doc.getElementById(link.getAttribute('href')!.slice(1)), link.textContent ?? '').not.toBeNull();
   }
 });
 
-it('uses Steel’s editorial palette and a real workflow canvas image with accessible alternative text', () => {
+it('uses Steel’s editorial palette and a clear support chat workflow picture', () => {
   const css = readFileSync(join(landingRoot, 'landing.css'), 'utf8');
   expect(css).toContain('body.landing-v2');
   expect(css).toContain('--paper: #f6f3e9');
   expect(css).toContain('--ink: #19372f');
   expect(css).toContain('Instrument Serif');
   expect(css).toContain('prefers-reduced-motion');
-  const image = page().querySelector<HTMLImageElement>('.preview-canvas img')!;
-  expect(image.getAttribute('src')).toBe('/landing-workflow.png');
-  expect(image.alt).toMatch(/Client request.*Draft the brief.*Project brief/);
-  const bytes = readFileSync(join(landingRoot, 'landing-workflow.png'));
+  const doc = page();
+  expect(doc.querySelector('#preview-title')?.textContent).toBe('Support chat workflow');
+  expect(doc.querySelector('.workflow-picture figcaption')?.textContent).toContain('Illustrated');
+  const image = doc.querySelector<HTMLImageElement>('.workflow-picture img')!;
+  expect(image.getAttribute('src')).toBe('/support-chat-workflow.png');
+  expect(image.alt).toMatch(/customer asks.*draft a reply.*check your email/i);
+  const bytes = readFileSync(join(landingRoot, 'support-chat-workflow.png'));
   expect(bytes.subarray(1, 4).toString()).toBe('PNG');
   expect(bytes.readUInt32BE(16)).toBe(Number(image.getAttribute('width')));
   expect(bytes.readUInt32BE(20)).toBe(Number(image.getAttribute('height')));
+  expect(doc.body.textContent).not.toMatch(/client[- ]intake/i);
+  const canvas = blogPage('support-chat').querySelector<HTMLImageElement>('.blog-canvas img')!;
+  expect(canvas.alt).toContain('Actual Steel Creator canvas');
+  expect(readFileSync(join(landingRoot, canvas.getAttribute('src')!.slice(1))).subarray(1, 4).toString()).toBe('PNG');
 });
 
 it('labels both simulated outcomes and derives the displayed cost from the existing model reference', () => {
-  const doc = page();
+  const doc = blogPage('support-chat');
   expect(doc.querySelector('.preview-label')?.textContent).toBe('Illustrative demo');
   expect(doc.querySelector('.preview-caption')?.textContent).toContain('sends no inference requests');
   const metrics = [...doc.querySelectorAll('#demo-success .run-metrics dd')].map(row => row.textContent);
@@ -59,7 +76,7 @@ it('labels both simulated outcomes and derives the displayed cost from the exist
 });
 
 it('switches the illustrative run state while keeping the initial markup usable', () => {
-  document.body.innerHTML = page().body.innerHTML;
+  document.body.innerHTML = blogPage('support-chat').body.innerHTML;
   const success = document.getElementById('demo-success')!;
   const failure = document.getElementById('demo-failure')!;
   const controls = document.querySelector<HTMLElement>('[data-demo-controls]')!;
@@ -85,8 +102,7 @@ it('switches the illustrative run state while keeping the initial markup usable'
 
 it('sends walkthrough visitors to the existing account staging portal and keeps production signup local', () => {
   const script = readFileSync(join(landingRoot, 'landing.js'), 'utf8');
-  const load = (hostname: string) => {
-    const doc = page();
+  const load = (hostname: string, doc = page()) => {
     new Function('location', 'document', script)({ hostname }, doc);
     return doc;
   };
@@ -97,25 +113,38 @@ it('sends walkthrough visitors to the existing account staging portal and keeps 
   expect(stage.querySelector('.sign-in')?.getAttribute('href')).toBe(accountOrigin + '/app/#/signin');
   expect(stage.querySelector('a[href="/app/#/models"]')).not.toBeNull();
   expect(stage.querySelector('header nav a[href*="/blob/release/tim-production-review/docs/"]')).not.toBeNull();
+  const blog = load('steel-portal-staging-yl3vqnwyta-uc.a.run.app', blogPage('support-chat'));
+  expect(blog.querySelector('.blog-actions .btn-primary')?.getAttribute('href')).toBe(accountOrigin + '/signup');
   const production = load('steelai.dev');
   expect(production.querySelector('.nav-cta')?.getAttribute('href')).toBe('/signup');
   expect(production.querySelector('.sign-in')?.getAttribute('href')).toBe('/app/#/signin');
   expect(production.querySelector('header nav a[href*="/blob/main/docs/"]')).not.toBeNull();
 });
 
-it('links only implemented templates, workflow surfaces, SDK and free signup paths', () => {
+it('links to published blog guides, workflow surfaces, SDK and free signup paths', () => {
   const doc = page();
   const examples = [...doc.querySelectorAll('.workflow-example')];
-  expect(examples.map(row => row.querySelector('.example-kind')?.textContent)).toEqual([
-    'Included starter', 'Project idea', 'Project idea',
-  ]);
+  const slugs = ['support-chat', 'lead-qualification', 'document-processing'];
+  expect(examples).toHaveLength(slugs.length);
   expect(examples.map(row => row.querySelector('a')?.getAttribute('href'))).toEqual([
-    '/app/#/?lesson=client-intake', '/app/', '/app/',
+    '/blog/support-chat.html', '/blog/lead-qualification.html', '/blog/document-processing.html',
   ]);
+  for (const [index, slug] of slugs.entries()) {
+    const image = examples[index].querySelector('img')!;
+    expect(image.getAttribute('src')).toBe(`/blog/${slug}.webp`);
+    expect(readFileSync(join(landingRoot, 'blog', `${slug}.webp`)).subarray(8, 12).toString()).toBe('WEBP');
+    expect(examples[index].querySelector('p')?.textContent?.length).toBeGreaterThan(35);
+    const guide = blogPage(slug);
+    expect(guide.querySelector('h1')?.textContent).toContain('agent');
+    expect(guide.querySelector('.blog-test pre code')?.textContent).toMatch(/^\{.*\}$/);
+    expect(guide.querySelector('.blog-actions a[href="/app/"]')).not.toBeNull();
+    expect(guide.querySelector('a[href="/#blog"]')).not.toBeNull();
+  }
   expect(doc.querySelectorAll('.process-list li')).toHaveLength(5);
   expect(doc.querySelector('pre code')?.textContent).toContain('SteelAgentClient');
   expect(doc.querySelector('pre code')?.textContent).toContain('process.env.STEEL_AGENT_KEY');
   expect(doc.querySelector('pre code')?.textContent).toContain('agent.getRun(run.run_id)');
+  expect(doc.querySelector('pre code')?.textContent).toContain("'support-chat'");
   for (const href of ['/app/#/settings?section=ai', '/app/#/learn', '/app/#/runner', '/app/#/observability', '/app/#/models']) {
     expect(doc.querySelector(`a[href="${href}"]`), href).not.toBeNull();
   }

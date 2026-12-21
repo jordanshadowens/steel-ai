@@ -10,7 +10,7 @@ import { localAccountSession } from './local-session.mts';
 import { workflowAssist } from './workflow-assist.mts';
 import { localObsDemo } from './local-obs-demo.mts';
 
-/** Publish marketing landing + /signup and /billing HTML beside /app on the portal host. */
+/** Publish the marketing pages and account entry points beside /app on the portal host. */
 function publishHostingRedirects(): Plugin {
   const redirectsRoot = fileURLToPath(new URL('./hosting-redirects', import.meta.url));
   const landingRoot = fileURLToPath(new URL('./hosting-landing', import.meta.url));
@@ -19,11 +19,19 @@ function publishHostingRedirects(): Plugin {
     'index.html': 'text/html; charset=utf-8',
     'landing.css': 'text/css; charset=utf-8',
     'landing.js': 'text/javascript; charset=utf-8',
-    'landing-workflow.png': 'image/png',
+    'support-chat-workflow.png': 'image/png',
+    'blog/support-chat.html': 'text/html; charset=utf-8',
+    'blog/lead-qualification.html': 'text/html; charset=utf-8',
+    'blog/document-processing.html': 'text/html; charset=utf-8',
+    'blog/support-chat.webp': 'image/webp',
+    'blog/lead-qualification.webp': 'image/webp',
+    'blog/document-processing.webp': 'image/webp',
+    'blog/support-chat-canvas.png': 'image/png',
   } as const;
   const pages = ['signup', 'billing'] as const;
   function publish() {
     mkdirSync(publicRoot, { recursive: true });
+    mkdirSync(join(publicRoot, 'blog'), { recursive: true });
     for (const asset of Object.keys(landingAssets)) {
       copyFileSync(join(landingRoot, asset), join(publicRoot, asset));
     }

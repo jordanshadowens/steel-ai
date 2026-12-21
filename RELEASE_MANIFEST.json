@@ -683,8 +683,8 @@
     },
     {
       "path": "apps/web/client/src/landing/landingContent.test.ts",
-      "bytes": 9374,
-      "sha256": "180379ec18a414e9b0215e186f96f9395deb53270d2e31bf25bf851d3f8e5a11"
+      "bytes": 11638,
+      "sha256": "0d78180e73c231853bd75799aef81e5dddc3e4c5fe9f4ab1235bfcc106212a3e"
     },
     {
       "path": "apps/web/client/src/learning/LearnPage.tsx",
@@ -1067,24 +1067,59 @@
       "sha256": "10a2b4740507c35becb5973b1439785052bbbcc43d07da5f1edde03a302ad80b"
     },
     {
-      "path": "apps/web/hosting-landing/index.html",
-      "bytes": 14108,
-      "sha256": "bd5c071ece2b9528a67392867e2b6fcb26b8797a787a69fb0003ee8d3016ff70"
+      "path": "apps/web/hosting-landing/blog/document-processing.html",
+      "bytes": 5877,
+      "sha256": "ce19387c806a46135b34be969ae31e13ef6518ee92ae3ba9d6e735926597ab61"
     },
     {
-      "path": "apps/web/hosting-landing/landing-workflow.png",
-      "bytes": 20600,
-      "sha256": "fd5cc9ae9085a20b033fe30dcbd3717059ef7e7a083c10db14fbf878e1d44769"
+      "path": "apps/web/hosting-landing/blog/document-processing.webp",
+      "bytes": 23398,
+      "sha256": "b15bb28eb2889684b39580b1b14badfb1cd549efff899f5af525d74b530d9b76"
+    },
+    {
+      "path": "apps/web/hosting-landing/blog/lead-qualification.html",
+      "bytes": 5847,
+      "sha256": "e406be25bef501992914c17617da464da45877bb16be1ff80e213eadc92437a6"
+    },
+    {
+      "path": "apps/web/hosting-landing/blog/lead-qualification.webp",
+      "bytes": 30766,
+      "sha256": "22be0036b71f61ba46e9c289b4c923cd6d3e5a44df93ca04a4379bb09ab022dc"
+    },
+    {
+      "path": "apps/web/hosting-landing/blog/support-chat-canvas.png",
+      "bytes": 22211,
+      "sha256": "913efeb478872363240e690f3beaa4aa5ba816eb98e9b69ac4f036fdbc50b0a5"
+    },
+    {
+      "path": "apps/web/hosting-landing/blog/support-chat.html",
+      "bytes": 9114,
+      "sha256": "d405a67af582686a92b4a0b639fcc1bf9a40ce92108481f01353ef1fb1cc7b1b"
+    },
+    {
+      "path": "apps/web/hosting-landing/blog/support-chat.webp",
+      "bytes": 53400,
+      "sha256": "cd24e47198fb8fad4bbb38b61cea9b4905004ecb720f1a2e3db298da467857df"
+    },
+    {
+      "path": "apps/web/hosting-landing/index.html",
+      "bytes": 11423,
+      "sha256": "f714dd2a8cc76bd70e51a03f06bea5023f59c577e000d184463adf2bb07b4114"
     },
     {
       "path": "apps/web/hosting-landing/landing.css",
-      "bytes": 16882,
-      "sha256": "ce06655c7948603453209e68cee683f16bd1ad25795785b780bdcf5da10d0812"
+      "bytes": 19469,
+      "sha256": "8be88eca5d03efcf3820721e42641f076808d64a187c94bb85456a8529aebce3"
     },
     {
       "path": "apps/web/hosting-landing/landing.js",
       "bytes": 1794,
       "sha256": "13295a9d52b63d1c6d62194b351ef268334ffdcaacced604adcf28deec206468"
+    },
+    {
+      "path": "apps/web/hosting-landing/support-chat-workflow.png",
+      "bytes": 66763,
+      "sha256": "315081d781d935048e07d6825aa4e843f04b60d8000c1c5a99930aa6651eaa68"
     },
     {
       "path": "apps/web/hosting-redirects/billing/index.html",
@@ -1137,19 +1172,49 @@
       "sha256": "f2d4adac59ba1127307c9dd9836e121f7cb07dd6769ba15807dd2cde50a3e457"
     },
     {
-      "path": "apps/web/public/index.html",
-      "bytes": 14108,
-      "sha256": "bd5c071ece2b9528a67392867e2b6fcb26b8797a787a69fb0003ee8d3016ff70"
+      "path": "apps/web/public/blog/document-processing.html",
+      "bytes": 5877,
+      "sha256": "ce19387c806a46135b34be969ae31e13ef6518ee92ae3ba9d6e735926597ab61"
     },
     {
-      "path": "apps/web/public/landing-workflow.png",
-      "bytes": 20600,
-      "sha256": "fd5cc9ae9085a20b033fe30dcbd3717059ef7e7a083c10db14fbf878e1d44769"
+      "path": "apps/web/public/blog/document-processing.webp",
+      "bytes": 23398,
+      "sha256": "b15bb28eb2889684b39580b1b14badfb1cd549efff899f5af525d74b530d9b76"
+    },
+    {
+      "path": "apps/web/public/blog/lead-qualification.html",
+      "bytes": 5847,
+      "sha256": "e406be25bef501992914c17617da464da45877bb16be1ff80e213eadc92437a6"
+    },
+    {
+      "path": "apps/web/public/blog/lead-qualification.webp",
+      "bytes": 30766,
+      "sha256": "22be0036b71f61ba46e9c289b4c923cd6d3e5a44df93ca04a4379bb09ab022dc"
+    },
+    {
+      "path": "apps/web/public/blog/support-chat-canvas.png",
+      "bytes": 22211,
+      "sha256": "913efeb478872363240e690f3beaa4aa5ba816eb98e9b69ac4f036fdbc50b0a5"
+    },
+    {
+      "path": "apps/web/public/blog/support-chat.html",
+      "bytes": 9114,
+      "sha256": "d405a67af582686a92b4a0b639fcc1bf9a40ce92108481f01353ef1fb1cc7b1b"
+    },
+    {
+      "path": "apps/web/public/blog/support-chat.webp",
+      "bytes": 53400,
+      "sha256": "cd24e47198fb8fad4bbb38b61cea9b4905004ecb720f1a2e3db298da467857df"
+    },
+    {
+      "path": "apps/web/public/index.html",
+      "bytes": 11423,
+      "sha256": "f714dd2a8cc76bd70e51a03f06bea5023f59c577e000d184463adf2bb07b4114"
     },
     {
       "path": "apps/web/public/landing.css",
-      "bytes": 16882,
-      "sha256": "ce06655c7948603453209e68cee683f16bd1ad25795785b780bdcf5da10d0812"
+      "bytes": 19469,
+      "sha256": "8be88eca5d03efcf3820721e42641f076808d64a187c94bb85456a8529aebce3"
     },
     {
       "path": "apps/web/public/landing.js",
@@ -1160,6 +1225,11 @@
       "path": "apps/web/public/signup/index.html",
       "bytes": 5848,
       "sha256": "673c7a4fbcc4f87648066bc990c21276005deb601fec7c8bcd01108e606fe5c1"
+    },
+    {
+      "path": "apps/web/public/support-chat-workflow.png",
+      "bytes": 66763,
+      "sha256": "315081d781d935048e07d6825aa4e843f04b60d8000c1c5a99930aa6651eaa68"
     },
     {
       "path": "apps/web/requirements-designer.txt",
@@ -1183,8 +1253,8 @@
     },
     {
       "path": "apps/web/scripts/homepage-smoke.mjs",
-      "bytes": 11716,
-      "sha256": "b237ce750fbdd5c4c90a8fed0128f22833a48654c9570cf89f5deaf14b7a941d"
+      "bytes": 14659,
+      "sha256": "396e2cfc3bf508d11921074ab3b52b68173115c792c6e864f335137624107625"
     },
     {
       "path": "apps/web/scripts/obs-functional-check.mjs",
@@ -1198,8 +1268,8 @@
     },
     {
       "path": "apps/web/vite.config.ts",
-      "bytes": 5309,
-      "sha256": "bf45437598043c086975c2a9047c9a724cf4efd13ff081fdae57a52ccbf6c8d7"
+      "bytes": 5756,
+      "sha256": "1d8a2a88e8839034b82a3ec919e875114a299cd20aee497f97f1c0db22e39a96"
     },
     {
       "path": "apps/web/workflow-assist.mts",

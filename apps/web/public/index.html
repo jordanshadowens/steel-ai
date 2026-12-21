@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Build, execute and test AI agent workflows for your clients with Steel AI. Use your preferred models, investigate failures and estimate inference costs before delivery.">
-  <title>Steel AI | Build AI agents your clients can rely on</title>
+  <meta name="description" content="Learn to build your first AI agent for free. Create workflows, test model responses, troubleshoot failures, and understand operating costs before delivering AI solutions to your clients.">
+  <title>Steel AI | Learn to build your first AI agent for free</title>
   <link rel="canonical" href="https://steelai.dev/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/landing.css?v=3">
+  <link rel="stylesheet" href="/landing.css?v=4">
 </head>
 <body class="landing-v2">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -17,10 +17,10 @@
     <a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a>
     <nav class="primary-nav" aria-label="Main navigation">
       <a href="#product">Product</a>
-      <a href="#templates">Templates</a>
+      <a href="#blog">Blog</a>
       <a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a>
       <a href="#pricing">Pricing</a>
-      <a href="https://github.com/jordanshadowens/steel-ai">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/jordanshadowens/steel-ai">GitHub</a>
     </nav>
     <div class="header-actions">
       <a class="sign-in" href="/app/#/signin">Sign in</a>
@@ -32,83 +32,49 @@
     <section class="hero" id="product" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow">AI workflow development platform</p>
-        <h1 id="hero-title">Build AI agents <em>your clients can <span class="keep-together">rely on.</span></em></h1>
-        <p class="hero-sub">Create workflows, test model responses, troubleshoot failures, and understand operating costs before delivering to your clients.</p>
+        <h1 id="hero-title">Learn to build <em>your first <span class="keep-together">AI agent</span> for free.</em></h1>
+        <p class="hero-sub">Create workflows, test model responses, troubleshoot failures, and understand operating costs before delivering AI solutions to your clients.</p>
         <p class="hero-platform">Powered by <strong>Shadow Runtime</strong>. Connect models, run workflows and keep execution history in one workspace.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="/signup">Build your first agent <span aria-hidden="true">→</span></a>
-          <a class="btn btn-secondary" href="#product-demo">View product demo</a>
+          <a class="btn btn-primary" href="/signup">Build your first agent</a>
+          <a class="btn btn-secondary" href="#product-demo">View support workflow</a>
         </div>
-        <p class="hero-note">Free workspace · No credit card required · Bring your own model API key</p>
-        <div class="hero-proof"><a href="https://github.com/jordanshadowens/steel-ai">Public source code <span aria-hidden="true">↗</span></a><span aria-hidden="true">/</span><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Developer quickstart <span aria-hidden="true">↗</span></a></div>
+        <div class="hero-proof"><a href="https://github.com/jordanshadowens/steel-ai">Public source code</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Developer quickstart</a></div>
       </div>
 
-      <section class="product-preview" id="product-demo" tabindex="-1" aria-labelledby="preview-title">
+      <section class="product-preview workflow-preview" id="product-demo" tabindex="-1" aria-labelledby="preview-title">
         <div class="preview-header">
-          <div><span class="preview-context">Workflow Creator</span><h2 id="preview-title">Client intake</h2></div>
-          <span class="preview-label">Illustrative demo</span>
+          <div><span class="preview-context">Workflow Creator</span><h2 id="preview-title">Support chat workflow</h2></div>
+          <span class="preview-label">Example workflow</span>
         </div>
-        <figure class="preview-canvas">
-          <img src="/landing-workflow.png" width="1100" height="145" alt="Steel AI workflow canvas with connected Client request, Draft the brief, Project brief and Finish nodes." fetchpriority="high">
-          <figcaption>Client request → Model reasoning → Project brief <span class="canvas-caption">Actual Steel workflow canvas</span></figcaption>
+        <figure class="workflow-picture">
+          <img src="/support-chat-workflow.png" width="1280" height="904" alt="Three connected workflow steps. User input: a customer asks how to reset their password. Run model: draft a reply using approved help instructions. Set results: select Forgot password on the sign-in page, then check your email." fetchpriority="high">
+          <figcaption>Illustrated support chat workflow with a fictional customer question.</figcaption>
         </figure>
-        <div class="preview-body">
-          <div class="preview-run-heading">
-            <h3>Test run</h3>
-            <div class="demo-controls" data-demo-controls hidden role="group" aria-label="Choose an illustrative run">
-              <button type="button" data-demo-select="success" aria-pressed="true" aria-controls="demo-success">Successful run</button>
-              <button type="button" data-demo-select="failure" aria-pressed="false" aria-controls="demo-failure">Failed run</button>
-            </div>
-          </div>
-          <div class="preview-input"><span class="field-label">Input</span><p>Our support team needs help triaging incoming tickets.</p></div>
-          <div class="preview-results" aria-live="polite" aria-atomic="true">
-            <div class="demo-panel" id="demo-success" data-demo-panel="success">
-              <div class="result-heading"><span class="run-status run-success"><span aria-hidden="true">✓</span> Completed</span><span class="run-model">GPT-5.4 mini · sample run</span></div>
-              <div class="preview-output"><span class="field-label">Output</span><p>Summarize and classify requests by urgency. Next step: agree on ticket priority rules with the client.</p></div>
-              <dl class="run-metrics">
-                <div><dt>Input tokens</dt><dd>1,000</dd></div>
-                <div><dt>Output tokens</dt><dd>250</dd></div>
-                <div><dt>Latency</dt><dd>1.2 s</dd></div>
-                <div><dt>Est. inference</dt><dd>$0.0019</dd></div>
-              </dl>
-            </div>
-            <div class="demo-panel" id="demo-failure" data-demo-panel="failure" hidden>
-              <div class="result-heading"><span class="run-status run-failed"><span aria-hidden="true">!</span> Failed</span><span class="run-model">Model reasoning step · sample error</span></div>
-              <div class="preview-output"><span class="field-label">Recorded error</span><p>Provider HTTP 429. Wait for the rate limit to reset, then retry the workflow.</p></div>
-              <dl class="run-metrics">
-                <div><dt>Input tokens</dt><dd>—</dd></div>
-                <div><dt>Output tokens</dt><dd>—</dd></div>
-                <div><dt>Latency</dt><dd>0.2 s</dd></div>
-                <div><dt>Est. inference</dt><dd>—</dd></div>
-              </dl>
-            </div>
-          </div>
-          <p class="preview-caption">Synthetic input, output, status and latency. Cost uses the model price reference in Steel. This demo sends no inference requests.</p>
-        </div>
-        <a class="preview-link" href="/app/#/?lesson=client-intake">Open the client-intake starter <span aria-hidden="true">→</span></a>
+        <a class="preview-link" href="/blog/support-chat.html">Read the support chat guide</a>
       </section>
     </section>
 
-    <section class="section" id="templates" aria-labelledby="templates-title">
-      <div class="section-heading"><h2 id="templates-title">Start with a real client problem.</h2><p>Use the included starter or adapt the same workflow tools to a new project.</p></div>
+    <section class="section" id="blog" aria-labelledby="blog-title">
+      <div class="section-heading" id="templates"><h2 id="blog-title">Learn by building real agents.</h2><p>Explore practical projects with sample inputs, expected outputs, and steps to test them in Steel.</p></div>
       <div class="examples-grid">
         <article class="workflow-example">
-          <p class="example-kind">Included starter</p>
-          <h3>Support ticket triage</h3>
-          <p>Summarize a request, identify urgency and recommend the next step for a support team.</p>
-          <a class="section-link" href="/app/#/?lesson=client-intake">Open client-intake starter <span aria-hidden="true">→</span></a>
+          <a class="article-card" href="/blog/support-chat.html">
+            <img src="/blog/support-chat.webp" width="900" height="600" alt="" loading="lazy" decoding="async">
+            <div class="article-card-copy"><h3>Build a support chat agent</h3><p>Turn a customer’s question into a helpful response using approved support instructions.</p><span class="section-link">Read the guide</span></div>
+          </a>
         </article>
         <article class="workflow-example">
-          <p class="example-kind">Project idea</p>
-          <h3>Lead qualification</h3>
-          <p>Collect a prospect’s needs, budget and timing, then prepare a brief for the sales team to review.</p>
-          <a class="section-link" href="/app/">Build a lead workflow <span aria-hidden="true">→</span></a>
+          <a class="article-card" href="/blog/lead-qualification.html">
+            <img src="/blog/lead-qualification.webp" width="900" height="600" alt="" loading="lazy" decoding="async">
+            <div class="article-card-copy"><h3>Build a lead qualification agent</h3><p>Assess a prospect’s needs, budget and timing, then prepare a brief for a sales team.</p><span class="section-link">Read the guide</span></div>
+          </a>
         </article>
         <article class="workflow-example">
-          <p class="example-kind">Project idea</p>
-          <h3>Document processing</h3>
-          <p>Turn supplied document text into structured details, check the result and hand it off for review.</p>
-          <a class="section-link" href="/app/">Build a document workflow <span aria-hidden="true">→</span></a>
+          <a class="article-card" href="/blog/document-processing.html">
+            <img src="/blog/document-processing.webp" width="900" height="600" alt="" loading="lazy" decoding="async">
+            <div class="article-card-copy"><h3>Build a document processing agent</h3><p>Extract important details from document text and prepare consistent results for review.</p><span class="section-link">Read the guide</span></div>
+          </a>
         </article>
       </div>
     </section>
@@ -117,11 +83,11 @@
       <div class="section-heading"><h2 id="developer-title">From model to client delivery.</h2><p>Build the workflow, validate its behavior and connect the published agent to the software your client already uses.</p></div>
       <div class="developer-grid">
         <ol class="process-list">
-          <li><div><h3>Connect your model</h3><p>Configure Gemini, GPT, Claude, hosted Meta Llama or your own compatible inference endpoint.</p><a href="/app/#/settings?section=ai">Provider settings <span aria-hidden="true">→</span></a></div></li>
-          <li><div><h3>Build a workflow</h3><p>Define inputs, instructions, steps and outputs. Reuse a starter or create your own.</p><a href="/app/#/learn">Workflow guide <span aria-hidden="true">→</span></a></div></li>
-          <li><div><h3>Execute and validate</h3><p>Run a sample input, examine the result and approve the workflow for publishing.</p><a href="/app/#/runner">Open the runner <span aria-hidden="true">→</span></a></div></li>
-          <li><div><h3>Investigate failures</h3><p>Review recorded errors, token usage, estimated costs and request latency.</p><a href="/app/#/observability">Open observability <span aria-hidden="true">→</span></a></div></li>
-          <li><div><h3>Integrate into your app</h3><p>Invoke a published workflow through its scoped API using the TypeScript Agent SDK.</p><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/workflows.md">Workflow API documentation <span aria-hidden="true">↗</span></a></div></li>
+          <li><div><h3>Connect your model</h3><p>Configure Gemini, GPT, Claude, hosted Meta Llama or your own compatible inference endpoint.</p><a href="/app/#/settings?section=ai">Provider settings</a></div></li>
+          <li><div><h3>Build a workflow</h3><p>Define inputs, instructions, steps and outputs. Reuse a starter or create your own.</p><a href="/app/#/learn">Workflow guide</a></div></li>
+          <li><div><h3>Execute and validate</h3><p>Run a sample input, examine the result and approve the workflow for publishing.</p><a href="/app/#/runner">Open the runner</a></div></li>
+          <li><div><h3>Investigate failures</h3><p>Review recorded errors, token usage, estimated costs and request latency.</p><a href="/app/#/observability">Open observability</a></div></li>
+          <li><div><h3>Integrate into your app</h3><p>Invoke a published workflow through its scoped API using the TypeScript Agent SDK.</p><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/workflows.md">Workflow API documentation</a></div></li>
         </ol>
         <div class="sdk-panel">
           <div class="sdk-heading"><h3>Use the Steel Agent SDK</h3><span>JavaScript</span></div>
@@ -133,13 +99,13 @@
 });
 
 <span class="code-keyword">const</span> run = <span class="code-keyword">await</span> agent.run(
-  <span class="code-string">'client-intake'</span>, 1,
-  { request: <span class="code-string">'Triage a support ticket'</span> },
-  <span class="code-string">'client-request-0001'</span>
+  <span class="code-string">'support-chat'</span>, 1,
+  { message: <span class="code-string">'How do I reset my password?'</span> },
+  <span class="code-string">'support-request-0001'</span>
 );
 
 console.log(<span class="code-keyword">await</span> agent.getRun(run.run_id));</code></pre>
-          <div class="sdk-footer"><p>Build the public workspace SDK, publish your workflow and use the scoped API URL and token from your workspace. Approve runs that require review.</p><a href="https://github.com/jordanshadowens/steel-ai">Explore the source code <span aria-hidden="true">↗</span></a></div>
+          <div class="sdk-footer"><p>Build the public workspace SDK and use the ID, version, scoped API URL and token of your published workflow. Approve runs that require review.</p><a href="https://github.com/jordanshadowens/steel-ai">Explore the source code</a></div>
         </div>
       </div>
     </section>
@@ -149,7 +115,7 @@ console.log(<span class="code-keyword">await</span> agent.getRun(run.run_id));</
         <p class="eyebrow">Plan before you quote</p>
         <h2 id="cost-title">Know the cost of a run.</h2>
         <p>Estimate inference by model, token volume and monthly runs before quoting a client. Use observability to compare estimated spend with recorded usage.</p>
-        <a class="btn btn-light" href="/app/#/models">Open the model price calculator <span aria-hidden="true">→</span></a>
+        <a class="btn btn-light" href="/app/#/models">Open the model price calculator</a>
         <p class="cost-note">Steel covers workspace access and usage limits. Your model provider bills inference separately.</p>
       </div>
       <div class="cost-providers">
@@ -160,7 +126,7 @@ console.log(<span class="code-keyword">await</span> agent.getRun(run.run_id));</
           <div><dt>Anthropic</dt><dd>Claude</dd></div>
           <div><dt>Meta / DeepInfra</dt><dd>Llama</dd></div>
         </dl>
-        <a href="/app/#/learn?guide=providers">Self-hosted inference setup <span aria-hidden="true">→</span></a>
+        <a href="/app/#/learn?guide=providers">Self-hosted inference setup</a>
       </div>
     </section>
 
@@ -186,8 +152,8 @@ console.log(<span class="code-keyword">await</span> agent.getRun(run.run_id));</
 
   <footer class="site-footer">
     <div><a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a><p>Built for developers delivering AI workflows.</p></div>
-    <nav aria-label="Footer navigation"><a href="#product">Product</a><a href="#templates">Templates</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a><a href="#pricing">Pricing</a><a href="https://github.com/jordanshadowens/steel-ai">GitHub</a><a href="/app/#/signin">Sign in</a></nav>
+    <nav aria-label="Footer navigation"><a href="#product">Product</a><a href="#blog">Blog</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a><a href="#pricing">Pricing</a><a href="https://github.com/jordanshadowens/steel-ai">GitHub</a><a href="/app/#/signin">Sign in</a></nav>
   </footer>
-  <script src="/landing.js?v=3" defer></script>
+  <script src="/landing.js?v=4" defer></script>
 </body>
 </html>

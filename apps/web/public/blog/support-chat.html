@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn how to build and test a support chat agent with Steel AI using a customer message, approved help instructions and a reviewable response.">
+  <title>Build a support chat agent | Steel AI Blog</title>
+  <link rel="canonical" href="https://steelai.dev/blog/support-chat.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/landing.css?v=4">
+</head>
+<body class="landing-v2">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <a href="/#product">Product</a><a href="/#blog">Blog</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a><a href="/#pricing">Pricing</a><a href="https://github.com/jordanshadowens/steel-ai">GitHub</a>
+    </nav>
+    <div class="header-actions"><a class="sign-in" href="/app/#/signin">Sign in</a><a class="btn btn-primary nav-cta" href="/signup">Start free</a></div>
+  </header>
+  <main id="main" class="blog-page" tabindex="-1">
+    <a class="blog-back" href="/#blog">All project guides</a>
+    <article aria-labelledby="post-title">
+      <p class="eyebrow">Support agent</p>
+      <h1 id="post-title">Build a support chat agent.</h1>
+      <p class="blog-lead">Create a workflow that receives a customer question and drafts a helpful response using approved support instructions. Test its answers before connecting it to a client’s chat application.</p>
+      <img class="blog-cover" src="/blog/support-chat.webp" width="900" height="600" alt="Illustration of a customer and support agent exchanging messages." fetchpriority="high">
+      <div class="blog-content">
+        <h2>What you will build</h2>
+        <p>A small workflow that handles a single message per run. For this exercise, the approved help instruction is fictional and covers password resets. A chat application can send messages to your published workflow after you have validated it.</p>
+        <h2>Set up the workflow</h2>
+        <ol>
+          <li>Open <a href="/app/#/settings?section=ai">provider settings</a>, connect a model you can access, and test the connection.</li>
+          <li>Open <a href="/app/">Workflow Creator</a>, create a workflow named <strong>Support chat</strong> with ID <code>support-chat</code>, and add a required string input called <code>message</code>.</li>
+          <li>Configure the <strong>User input</strong> step with ID <code>message</code> to collect that input. Connect it to a <strong>Run model</strong> step with ID <code>answer</code>.</li>
+          <li>Give the model the help instruction below and set its allowed tools to none. Connect it to a <strong>Set results</strong> step with ID <code>reply</code>. Map a result named <code>reply</code> from <code>answer.conclusion</code>, expose the workflow output from <code>reply.reply</code>, and connect to Finish.</li>
+        </ol>
+        <pre><code>Answer the supplied customer message using this approved instruction: select Forgot password on the sign-in page and check your email. Never request credentials. If the question is outside this instruction, recommend contacting support.</code></pre>
+        <figure class="blog-canvas">
+          <a href="/blog/support-chat-canvas.png"><img src="/blog/support-chat-canvas.png" width="1201" height="159" alt="Actual Steel Creator canvas with Customer message, Draft support reply, Support reply and Finish connected in order."></a>
+          <figcaption>The example configured in Steel's Workflow Creator. Select the image to view the full-size canvas.</figcaption>
+        </figure>
+        <h2>Test a customer question</h2>
+        <p>Save and validate the draft, complete the workflow's publishing approval, and open Test Run. Enter the following fictional customer message and compare the result with the approved instruction.</p>
+        <div class="blog-test"><p><strong>Test input</strong></p><pre><code>{ "message": "I forgot my password. How do I reset it?" }</code></pre><p><strong>Expected behavior</strong></p><p>Explain how to select Forgot password and check email. A question outside the supplied instructions should be referred to support.</p></div>
+        <section class="product-preview" id="product-demo" tabindex="-1" aria-labelledby="preview-title">
+          <div class="preview-header"><div><span class="preview-context">Workflow execution</span><h2 id="preview-title">Support chat test run</h2></div><span class="preview-label">Illustrative demo</span></div>
+          <div class="preview-body">
+            <div class="preview-run-heading"><h3>Compare outcomes</h3><div class="demo-controls" data-demo-controls hidden role="group" aria-label="Choose an illustrative run"><button type="button" data-demo-select="success" aria-pressed="true" aria-controls="demo-success">Successful run</button><button type="button" data-demo-select="failure" aria-pressed="false" aria-controls="demo-failure">Failed run</button></div></div>
+            <div class="preview-input"><span class="field-label">Input</span><p>I forgot my password. How do I reset it?</p></div>
+            <div class="preview-results" aria-live="polite" aria-atomic="true">
+              <div class="demo-panel" id="demo-success" data-demo-panel="success">
+                <div class="result-heading"><span class="run-status run-success"><span aria-hidden="true">✓</span> Completed</span><span class="run-model">GPT-5.4 mini · sample run</span></div>
+                <div class="preview-output"><span class="field-label">Output</span><p>Select Forgot password on the sign-in page, then check your email.</p></div>
+                <dl class="run-metrics"><div><dt>Input tokens</dt><dd>1,000</dd></div><div><dt>Output tokens</dt><dd>250</dd></div><div><dt>Latency</dt><dd>1.2 s</dd></div><div><dt>Est. inference</dt><dd>$0.0019</dd></div></dl>
+              </div>
+              <div class="demo-panel" id="demo-failure" data-demo-panel="failure" hidden>
+                <div class="result-heading"><span class="run-status run-failed"><span aria-hidden="true">!</span> Failed</span><span class="run-model">Model reasoning step · sample error</span></div>
+                <div class="preview-output"><span class="field-label">Recorded error</span><p>Provider HTTP 429. Wait for the rate limit to reset, then retry the workflow.</p></div>
+                <dl class="run-metrics"><div><dt>Input tokens</dt><dd>—</dd></div><div><dt>Output tokens</dt><dd>—</dd></div><div><dt>Latency</dt><dd>0.2 s</dd></div><div><dt>Est. inference</dt><dd>—</dd></div></dl>
+              </div>
+            </div>
+            <p class="preview-caption">Synthetic input, response, status and latency. The estimated cost uses Steel's model price reference. This example sends no inference requests.</p>
+          </div>
+        </section>
+        <h2>Review before client delivery</h2>
+        <p>Try an unrelated question and an incomplete message. Confirm the agent stays within the supplied instructions and never asks for a password. Use <a href="/app/#/observability">Observability</a> to check recorded errors, tokens, cost and latency from your own runs. Estimate the monthly workload in the <a href="/app/#/models">model price calculator</a>.</p>
+        <p>Once the workflow is ready, use its published ID, version and scoped key to connect it to a client chat application through the <a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/workflows.md">workflow API</a>. The client application manages the conversation and determines when a person should review a response.</p>
+        <div class="blog-actions"><a class="btn btn-primary" href="/signup">Build your first agent</a><a class="btn btn-secondary" href="/app/">Open Workflow Creator</a></div>
+        <nav class="related-guides" aria-label="Related project guides"><a href="/blog/lead-qualification.html">Lead qualification guide</a><a href="/blog/document-processing.html">Document processing guide</a></nav>
+      </div>
+    </article>
+  </main>
+  <footer class="site-footer"><div><a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a><p>Built for developers delivering AI workflows.</p></div><nav aria-label="Footer navigation"><a href="/#blog">Blog</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a><a href="/#pricing">Pricing</a><a href="/app/#/signin">Sign in</a></nav></footer>
+  <script src="/landing.js?v=4" defer></script>
+</body>
+</html>
