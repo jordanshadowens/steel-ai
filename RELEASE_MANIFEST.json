@@ -1383,8 +1383,8 @@
     },
     {
       "path": "docs/homepage-review/learning-revision.md",
-      "bytes": 6565,
-      "sha256": "d521187bf2bab2790652fe215e5be790584b2863700e76a0fd059c0826e36548"
+      "bytes": 7038,
+      "sha256": "ffdbc35727ec710d64c04fc355a4ce385bf92b24396ad5ed7f10dc4649a71f0a"
     },
     {
       "path": "docs/homepage-review/learning-shared-smoke.json",
@@ -1459,7 +1459,7 @@
     {
       "path": "package-lock.json",
       "bytes": 96271,
-      "sha256": "d86a4f478d8235f954d1e86ec574b8e19cb352fcfbca8924a3df0b0ebd8bd369"
+      "sha256": "7f95ac855a8e98b17854de56b4120b8663a64e24acd32c1a3aeaf41cd2bbd2ba"
     },
     {
       "path": "package.json",
