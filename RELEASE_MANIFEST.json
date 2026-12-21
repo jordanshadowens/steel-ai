@@ -1253,8 +1253,8 @@
     },
     {
       "path": "apps/web/scripts/homepage-smoke.mjs",
-      "bytes": 14659,
-      "sha256": "396e2cfc3bf508d11921074ab3b52b68173115c792c6e864f335137624107625"
+      "bytes": 14763,
+      "sha256": "fb8ef5c07777cb3a88439214445b2a19f732a209b603731e5783ad192fd4e362"
     },
     {
       "path": "apps/web/scripts/obs-functional-check.mjs",
@@ -1288,8 +1288,8 @@
     },
     {
       "path": "docs/homepage-review/README.md",
-      "bytes": 12097,
-      "sha256": "b594e7af621fba680b84207dce68562d494c9b2d4834b2a53ce8e95f1677861e"
+      "bytes": 12278,
+      "sha256": "7da3169ce1f61a429dd77fe1021221dd099d2144db938bf0a08f8d60b093668b"
     },
     {
       "path": "docs/homepage-review/account-homepage-smoke.json",
@@ -1355,6 +1355,51 @@
       "path": "docs/homepage-review/before-tablet.jpg",
       "bytes": 261602,
       "sha256": "f3bb96950e6bfb1067c58c12001d712cfbaf16306081a3ef167cbab24c127ea4"
+    },
+    {
+      "path": "docs/homepage-review/learning-account-smoke.json",
+      "bytes": 10657,
+      "sha256": "b94c96812e7db65d505d7f832958f344f16522033be4603ece71b29042b97dbc"
+    },
+    {
+      "path": "docs/homepage-review/learning-blog-index.png",
+      "bytes": 434265,
+      "sha256": "c26ee3cdfdd6a85a03a7d0a661ea457062588e6da52f865a31045cf31c5cb968"
+    },
+    {
+      "path": "docs/homepage-review/learning-desktop.png",
+      "bytes": 188660,
+      "sha256": "3ec3f22e18b5f725142f30220ee86909209823e4d0b2e7a71b63f24c752b95b3"
+    },
+    {
+      "path": "docs/homepage-review/learning-full-desktop.jpg",
+      "bytes": 522587,
+      "sha256": "ca7bcd7dfe26d00f8a03ff90f1c8fd42a6edb25c75d138776f3376159c04392e"
+    },
+    {
+      "path": "docs/homepage-review/learning-mobile.png",
+      "bytes": 77681,
+      "sha256": "1a476a45e81c8693db4ae4962ce43ea199e31dffb11cea0833fa06a754f8e267"
+    },
+    {
+      "path": "docs/homepage-review/learning-revision.md",
+      "bytes": 6565,
+      "sha256": "d521187bf2bab2790652fe215e5be790584b2863700e76a0fd059c0826e36548"
+    },
+    {
+      "path": "docs/homepage-review/learning-shared-smoke.json",
+      "bytes": 10720,
+      "sha256": "1851e25f210245f2d3c37b97e6757b51132e6dc860f604052babda4de43099ed"
+    },
+    {
+      "path": "docs/homepage-review/learning-static-verification.json",
+      "bytes": 541,
+      "sha256": "557ca1ae1d95dd7e6ba1a5df93e0005b1e7003b1363fa6476986be6ecd40eeec"
+    },
+    {
+      "path": "docs/homepage-review/learning-support-guide.jpg",
+      "bytes": 414682,
+      "sha256": "dc5094bc0d8428deb6658c32d6990a752e467f2a76a7a1740dcc6030a6e76267"
     },
     {
       "path": "docs/homepage-review/shared-homepage-smoke.json",

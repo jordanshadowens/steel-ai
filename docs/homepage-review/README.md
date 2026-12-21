@@ -1,5 +1,7 @@
 # Steel AI homepage release review
 
+The [learning-focused follow-up review](learning-revision.md) records the latest feedback and deployment. The screenshots and scores below document the original homepage redesign.
+
 This review covers the public homepage on top of `release/tim-production-review` (`fa37809`). The objective is to help Tim, an independent developer and IT consultant beginning to deliver AI agents for clients, understand the platform and start a free workspace. The homepage implementation is `b47e14d`.
 
 - [Shared staging walkthrough](https://steel-portal-staging-yl3vqnwyta-uc.a.run.app/)

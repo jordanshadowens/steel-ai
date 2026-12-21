@@ -114,7 +114,10 @@ try {
     await page.screenshot({ path: join(evidence, `after-${name}.jpg`), fullPage: true, type: 'jpeg', quality: 83 });
     await page.screenshot({ path: join(evidence, `after-${name}-viewport.png`) });
 
-    if (name === 'desktop') await collectLinks(page);
+    if (name === 'desktop') {
+      await collectLinks(page);
+      await page.locator('#blog').screenshot({ path: join(evidence, 'blog-index.png') });
+    }
     // The diagram links to the actual project guide and its read-only demo.
     await page.getByRole('link', { name: 'View support workflow' }).click();
     assert.equal(new URL(page.url()).hash, '#product-demo');
