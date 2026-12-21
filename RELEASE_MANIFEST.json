@@ -1,20 +1,40 @@
 {
-  "source": "Allowlisted public client/SDK only",
+  "source": "Allowlisted public client, SDK, examples and developer tooling",
   "files": [
     {
+      "path": ".env.example",
+      "bytes": 613,
+      "sha256": "38c89871d2b0f9665a0c1c1e6f72a44fb812050c5fcf7cddddd8cb772d6b2985"
+    },
+    {
       "path": ".github/workflows/check.yml",
-      "bytes": 425,
-      "sha256": "772019371bb066df947a4e1c73273175d8ffccedddc935680085bc3d6c310a0c"
+      "bytes": 381,
+      "sha256": "1b607238070e09586d1e3281aae80af120dace9bf9efa65ad028f1861b0c0978"
     },
     {
       "path": ".gitignore",
-      "bytes": 110,
-      "sha256": "ebce9d5e3dc3c5c12843abcff1a1b87004569901c276f843852b76c8a29b20e8"
+      "bytes": 285,
+      "sha256": "2019abb2b5a99b879879c1d12651eb69bc42d3cca3db7a0adb2b140eebd0f025"
+    },
+    {
+      "path": "ACCOUNT_WORKSPACES.md",
+      "bytes": 4083,
+      "sha256": "bfa2143affc1a782e21aca5f1f16b8986ec12a4be8c0a88b83391b95041b8cee"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 484,
+      "sha256": "0547d70f5fe4ed86d9cdcddffacfc81d23705c348ed916b4f8315ad633835b62"
     },
     {
       "path": "CONTRIBUTING.md",
-      "bytes": 283,
+      "bytes": 286,
       "sha256": "5eeb58f46de384c86cca928131badf632048deb0ab8be3a7d528790a884958eb"
+    },
+    {
+      "path": "INSTALL.md",
+      "bytes": 1695,
+      "sha256": "beb932286b87d7de4bc194a614d300b162b8e081d477fc134ab4a71596e4d9ad"
     },
     {
       "path": "LICENSE",
@@ -28,433 +48,1403 @@
     },
     {
       "path": "LICENSING.md",
-      "bytes": 487,
-      "sha256": "6c2c6d35c8ff9cb303fba9870e40bd8dfa392d6dd68ad784b4b5eeabe4ef390c"
+      "bytes": 577,
+      "sha256": "8749324f9567d70b9933a277b3ccace3ac68178b78d82bf83162200aec88fc17"
     },
     {
       "path": "README.md",
-      "bytes": 1692,
-      "sha256": "88adcef1b54e5259c65ebb6557b8ef8f5e06de415bb64c480e8a6b7863808463"
+      "bytes": 863,
+      "sha256": "0753b0a37a4ce14c5c846b5e53de1ef2745dfb58d1cdb43d42ec91a47cbfa599"
     },
     {
-      "path": "UI/client/e2e/creator.spec.ts",
-      "bytes": 1807,
-      "sha256": "ffdbe17a0c2d036c307260f08a6a769295de3da78066f279cd06f464353a346b"
+      "path": "REPOSITORY_LAYOUT.md",
+      "bytes": 1824,
+      "sha256": "95959a6641cf0691fbeb4343683c6f3b6b7172a6af639634d35308ec1b70ca79"
     },
     {
-      "path": "UI/client/e2e/fixtures/p900-scope.json",
+      "path": "apps/developer-cli/index.mjs",
+      "bytes": 613,
+      "sha256": "922473e5d75896145dfa5e3ceac45f740748d6eeda56881543a73cd46e81ffa1"
+    },
+    {
+      "path": "apps/developer-cli/package.json",
+      "bytes": 101,
+      "sha256": "f02cb0e4847ebb4c92bc9f706fe9d4c5cede8f2947c6e19a9d7e4d9afc3ab013"
+    },
+    {
+      "path": "apps/developer-cli/steel-agent.py",
+      "bytes": 9256,
+      "sha256": "5de719de9f841e548b3537eee7f84b283399083bfbbba91b1aca061a38243ca0"
+    },
+    {
+      "path": "apps/developer-cli/test_verified_candidate_client.py",
+      "bytes": 6907,
+      "sha256": "eebbdf4628dd96db02323178e40c5dfef3a6386121733a105c0583d18c02686f"
+    },
+    {
+      "path": "apps/staging-open-runtime/Dockerfile",
+      "bytes": 263,
+      "sha256": "66a06ae0ae538b567436fc4c30a3b64376c5d63ba89690345b1a0bbc19069923"
+    },
+    {
+      "path": "apps/staging-open-runtime/README.md",
+      "bytes": 3149,
+      "sha256": "27209e0c5a9f1fd8e83059d1b6fd2ab8f3773ddc9784aa94248bbe4fbfe2a8fb"
+    },
+    {
+      "path": "apps/staging-open-runtime/agentRunExecution.mjs",
+      "bytes": 5274,
+      "sha256": "02007ca402162bae81349e92bb4fe666938341d029ea35f26d40b884f802cf1f"
+    },
+    {
+      "path": "apps/staging-open-runtime/agentRunExecution.test.mjs",
+      "bytes": 3873,
+      "sha256": "b403b3136aabf30c464c1a699747df3bdcf6fcdf201565b29cc1036900e492ce"
+    },
+    {
+      "path": "apps/staging-open-runtime/agentWorkflowSpecs.json",
+      "bytes": 4854,
+      "sha256": "2fa61782783ee6562e4062656cfd493a896708ac4c887f688d6824f81b5fc076"
+    },
+    {
+      "path": "apps/staging-open-runtime/agentWorkflows.mjs",
+      "bytes": 4155,
+      "sha256": "17eb5f87b09051f8f7aea03a8c5f98e199e896b2aa1330769a0321a1f83ea707"
+    },
+    {
+      "path": "apps/staging-open-runtime/package.json",
+      "bytes": 264,
+      "sha256": "b11eb25d5531dce6688794b8b3a4ebba3eef64f06a8deb45c9b78d9f3bd342eb"
+    },
+    {
+      "path": "apps/staging-open-runtime/server.mjs",
+      "bytes": 17057,
+      "sha256": "32fbb72323e0f1e83370954d938b353e31e0d662d57616569a928ccb0b463bca"
+    },
+    {
+      "path": "apps/staging-open-runtime/server.test.mjs",
+      "bytes": 7749,
+      "sha256": "e4be3798c3afbe9b17dd3230c0b3601a60f2b641b544a8bd9dfedd8c02bae49b"
+    },
+    {
+      "path": "apps/web/assist-provider.d.mts",
+      "bytes": 301,
+      "sha256": "b745511ba3f81fb6b1095051c62da7ed62f88bda7ae13a8e7d7f1dba35f6f476"
+    },
+    {
+      "path": "apps/web/assist-provider.mjs",
+      "bytes": 948,
+      "sha256": "450a9ca8133d70a1edd377b21e8be20936604601ae2e80fd6dbc8fa058a58386"
+    },
+    {
+      "path": "apps/web/client/e2e/creator-local.spec.ts",
+      "bytes": 150929,
+      "sha256": "f4669d67cd108350f677d2006098ca1a70af4951a6cd1dd2c78ec8ce934585e9"
+    },
+    {
+      "path": "apps/web/client/e2e/creator.spec.ts",
+      "bytes": 1856,
+      "sha256": "02f0916281fa53802f9aa447db6672be3a06be9566b96c93311e56b5a2deb6d9"
+    },
+    {
+      "path": "apps/web/client/e2e/designer-narrow.spec.ts",
+      "bytes": 1010,
+      "sha256": "aca120e8f77fe76365be400cfd07501954e0f3e69d5461258ee15d997cede55c"
+    },
+    {
+      "path": "apps/web/client/e2e/designer.spec.ts",
+      "bytes": 10940,
+      "sha256": "18595364e48cc1505a851595669ee2ad6773c6a73c7bb46ed210e8339fe52a6c"
+    },
+    {
+      "path": "apps/web/client/e2e/fixtures/p900-scope.json",
       "bytes": 1202,
       "sha256": "03391f758f42ab2b830a2e648f503d827623eb2332620ea63f0a3f75b44c1e31"
     },
     {
-      "path": "UI/client/e2e/flows.spec.ts",
-      "bytes": 5046,
-      "sha256": "952f6bf30ed03d4ba4fc77e113f0d4b5ca08fc5e1c8604b3ab5a4b4bd6eee4f6"
+      "path": "apps/web/client/e2e/flows.spec.ts",
+      "bytes": 5190,
+      "sha256": "f11b4f515450cd128f1ef0490fa99fd576090b9bdc29a9a86e59c03c9f9f3a26"
     },
     {
-      "path": "UI/client/e2e/perf.spec.ts",
-      "bytes": 2140,
-      "sha256": "f9f9ef2dfeccf0583d1d69af7747901ecd82f82834bbd31700450ebe2f494772"
+      "path": "apps/web/client/e2e/perf.spec.ts",
+      "bytes": 2303,
+      "sha256": "6ece4112aee7870808097274187fe7cf77471e1f458b812acbf46039785d5bb4"
     },
     {
-      "path": "UI/client/e2e/routes.spec.ts",
-      "bytes": 1121,
-      "sha256": "ef0106bd482cba82bff9324267c81420e0b180b5f81bf496b8c1db8e5db9ea8a"
+      "path": "apps/web/client/e2e/routes.spec.ts",
+      "bytes": 1214,
+      "sha256": "4f7c629596ee15ad697ed6451f3e921994cb5c1d3b336dcde4e9d656ddf940e6"
     },
     {
-      "path": "UI/client/e2e/runner.spec.ts",
-      "bytes": 2944,
-      "sha256": "7cb4e9010857280ecb3aa3e59ff27f8031b497ab4f460d3e9769218ec51ee47b"
+      "path": "apps/web/client/e2e/runner.spec.ts",
+      "bytes": 3013,
+      "sha256": "6a01d98726412f7da5999da42a15d086ecc407c7b6e813635359506231f839b5"
     },
     {
-      "path": "UI/client/e2e/steel.spec.ts",
-      "bytes": 1567,
-      "sha256": "348f8a4a75fac02a603451c2dc9bcc1e95fd30668d924039bd4350961e93de88"
+      "path": "apps/web/client/e2e/steel.spec.ts",
+      "bytes": 1617,
+      "sha256": "17bc8c9c4b9795a53ee49f92a68e55bb4c89e21f2afcb8628e4e0f98e634c222"
     },
     {
-      "path": "UI/client/e2e/templates.spec.ts",
-      "bytes": 2180,
-      "sha256": "f8d61e8bf2a8011c1a0ef2666fc54655df411694fea9d8b94fcf8593aab102c8"
-    },
-    {
-      "path": "UI/client/index.html",
+      "path": "apps/web/client/index.html",
       "bytes": 293,
       "sha256": "a7ff3494a4ac8de7024db4d23892fe0cb9dc0eee4b2e66c6219e263c3ee68267"
     },
     {
-      "path": "UI/client/src/api/contracts.ts",
-      "bytes": 5248,
-      "sha256": "4a563c77b506e3fea64e8a67dd7f4f2cb31d7e5b4a52e7735817e39890c966f5"
+      "path": "apps/web/client/public/profile.jpg",
+      "bytes": 178757,
+      "sha256": "99f71135dfbcb82669e11846f1090728dbc94d8f545a20290548d0c6ff29a338"
     },
     {
-      "path": "UI/client/src/api/steelApi.ts",
-      "bytes": 11085,
-      "sha256": "ac93d6d60540b6dea3da7790a750f4f49035546ce29511554cf822c38225ad1f"
+      "path": "apps/web/client/public/steel-logo.png",
+      "bytes": 148260,
+      "sha256": "00008df7e19261c57efb6ee887fcffd05f20754ad09313fe4691fe2901272e85"
     },
     {
-      "path": "UI/client/src/app/App.css",
-      "bytes": 2118,
-      "sha256": "c452c5ace077093b6bf2924b252c0162c4ff6546c0cf38f714186eb0236c1f2e"
+      "path": "apps/web/client/src/api/contracts.ts",
+      "bytes": 45,
+      "sha256": "00d2dc4e92d4f8f96e579c7d8811038f060f577151700a38cfafea80ccf1a41c"
     },
     {
-      "path": "UI/client/src/app/App.tsx",
-      "bytes": 2498,
-      "sha256": "215eb948c173ba2fd751abcb85940bdbbd5a66594ca3493a407e4a7d0b14ef08"
+      "path": "apps/web/client/src/api/runStatus.ts",
+      "bytes": 534,
+      "sha256": "f6099e4d572f8047c92982d91b4065cadbcc726ec7f98cd018f92bad9e332721"
     },
     {
-      "path": "UI/client/src/app/FocusTrap.tsx",
-      "bytes": 2000,
-      "sha256": "630cfa809aaf84e025223f9875cba84ec38cc025a66b783b556b9b7b9db5bc9e"
+      "path": "apps/web/client/src/api/steelApi.ts",
+      "bytes": 28061,
+      "sha256": "0a09bae85a70885fba95d23d1e39f08e37df61700ffb16b3c26ac504aed2e156"
     },
     {
-      "path": "UI/client/src/app/ItemActions.test.tsx",
-      "bytes": 2924,
-      "sha256": "4e9022c3af596eb12dffdbe712a2fb9006930d7f2a36cdb4a6f48551bd18a095"
+      "path": "apps/web/client/src/api/traceFetch.test.ts",
+      "bytes": 1295,
+      "sha256": "c773a2e21cb0c65813240d455eda0bdecb3a26b6861caaab6576a1f2b0371afa"
     },
     {
-      "path": "UI/client/src/app/ItemActions.tsx",
-      "bytes": 5721,
-      "sha256": "7862cec086b1987c874b97d4592c54a1325b05797d71533a9270d6b83470ef3c"
+      "path": "apps/web/client/src/api/traceFetch.ts",
+      "bytes": 1728,
+      "sha256": "1eb213cf744ebdb4f8c978372c573444d31de97bec888f378b69dc1fe94a940e"
     },
     {
-      "path": "UI/client/src/app/router.ts",
-      "bytes": 1469,
-      "sha256": "196f2335b1c976a651db1a56cdc07520e4781c8ac4761ed73dcf30bae15e27f1"
+      "path": "apps/web/client/src/app/App.css",
+      "bytes": 9129,
+      "sha256": "84b09ee118472e867c9f49a179463b6c0d045d42779c339c66bb7bf7c6f2daeb"
     },
     {
-      "path": "UI/client/src/creator/ArtifactStepInspector.tsx",
-      "bytes": 8855,
-      "sha256": "d361112b9ceae7bbabd7bf92b185cb07099089aa9f46748a7626bea399307429"
+      "path": "apps/web/client/src/app/App.tsx",
+      "bytes": 8392,
+      "sha256": "8d8ebcf626bfbcf409f17625defa9e33a64c1da0877c1aa76536dd5c686b40ce"
     },
     {
-      "path": "UI/client/src/creator/CommandBar.autosave.test.tsx",
-      "bytes": 5628,
-      "sha256": "c93413aa52dd5ad7dd56849134ceb8857c423d6c603a3c85fae03f70a5f76f11"
+      "path": "apps/web/client/src/app/FocusTrap.tsx",
+      "bytes": 2241,
+      "sha256": "8f7447021a9195b28369eea7bd7049970cde5e3523459da919ae899f7832a8cb"
     },
     {
-      "path": "UI/client/src/creator/CommandBar.tsx",
-      "bytes": 13844,
-      "sha256": "b2977fe0b554163ba5f0f2f8283626317a97d28c6ea1dfa7b082e6f0f8d89ed1"
+      "path": "apps/web/client/src/app/ItemActions.test.tsx",
+      "bytes": 3165,
+      "sha256": "78cb8e9060c8f389362014f9f21289436a3754e17cb1b244e424b5a89a66698f"
     },
     {
-      "path": "UI/client/src/creator/CreatorPage.tsx",
-      "bytes": 7684,
-      "sha256": "6fc547963108f2d7f1af86ff59abdfbf318726c67ce344738bd052debecf9428"
+      "path": "apps/web/client/src/app/ItemActions.tsx",
+      "bytes": 6386,
+      "sha256": "cd1d9f9cddfd97ba573e994b6081698f9644f0f3605d5ea5e4f8688fed1781f8"
     },
     {
-      "path": "UI/client/src/creator/DocStepInspector.tsx",
-      "bytes": 6105,
-      "sha256": "98574ccfa74b0bae32353fc36faea66f6d3238b73c98a50af32dd01d9c724692"
+      "path": "apps/web/client/src/app/router.test.ts",
+      "bytes": 2187,
+      "sha256": "fbec1f4ba43ac9e1a5934849a21c86eaa5bb05a810ba910edd0661c38971cd91"
     },
     {
-      "path": "UI/client/src/creator/GraphCanvas.tsx",
-      "bytes": 11600,
-      "sha256": "06a30830239fd8082803269dfc1b27cbd2c91dc98c0a60c6ecf92fbc48bbd62a"
+      "path": "apps/web/client/src/app/router.ts",
+      "bytes": 4519,
+      "sha256": "6955f6cda36eea2b8dd576b21eb0a3dfcecee267c4e27a2d6756c9bf6ff9a9f5"
     },
     {
-      "path": "UI/client/src/creator/InputPresentationEditor.tsx",
-      "bytes": 7176,
-      "sha256": "11e180c5545dd5f130ddb89770a714391084ba6528f0435e84a8bb621835b049"
+      "path": "apps/web/client/src/auth/AccountGate.control.test.tsx",
+      "bytes": 3792,
+      "sha256": "86b5f143b39b364af680340f017210bb5bf0b1a3c04f94669690f06452a0d171"
     },
     {
-      "path": "UI/client/src/creator/Inspector.persistence.test.tsx",
-      "bytes": 4816,
-      "sha256": "3b5c63776d5c8e13a61cd5e622a309433cb124bb44f8d3be4e51dcd990893abc"
+      "path": "apps/web/client/src/auth/AccountGate.test.tsx",
+      "bytes": 10961,
+      "sha256": "a15b52f2f735571b5375dd5d7e5e3c7b624c148e5c54e47ca8f03ec223a4591b"
     },
     {
-      "path": "UI/client/src/creator/Inspector.tsx",
-      "bytes": 16155,
-      "sha256": "71d0e3623c141b7dc1f8819075c10a130d8b99acab99c9ac105b41a26c8f5bcd"
+      "path": "apps/web/client/src/auth/AccountGate.tsx",
+      "bytes": 22651,
+      "sha256": "31d8c3124b81bbc151640cef5a0e5979e1a978c1c07867c8ed763ab1ce522621"
     },
     {
-      "path": "UI/client/src/creator/IssueDrawer.tsx",
-      "bytes": 3136,
-      "sha256": "e8b6083d18b53b9aaa8a98372d9d70d23f4448f1f972a70cdad4077f60a321fe"
+      "path": "apps/web/client/src/auth/ProtectedFile.tsx",
+      "bytes": 2252,
+      "sha256": "26cc3b0f28d774a9302c16b4fa20f763be4bf436a5f0d7cbe066c78dfa15d2f7"
     },
     {
-      "path": "UI/client/src/creator/LibraryPanel.tsx",
-      "bytes": 10600,
-      "sha256": "fb9cb0fd4bdddfb1e3dade383eba0b735cb264cce09821aaa292fc88b8c52d52"
+      "path": "apps/web/client/src/auth/session.test.ts",
+      "bytes": 11775,
+      "sha256": "ae7766a7f21361c4420a370c11a8b3bf1ee4ef317e63e7a34b686f1d92491130"
     },
     {
-      "path": "UI/client/src/creator/Palette.tsx",
-      "bytes": 4763,
-      "sha256": "6df2a700ded2286dbc2826755c19bcbb4e4f74cf6e65650738fb7d7700682e6b"
+      "path": "apps/web/client/src/auth/session.ts",
+      "bytes": 18175,
+      "sha256": "0bb91836925fef1fdf6a5cfccd199170041e05a00e7c04bbf1600b01c2785be3"
     },
     {
-      "path": "UI/client/src/creator/SkillStepInspector.tsx",
-      "bytes": 15183,
-      "sha256": "1fd0cf656233ed7c26bbc9bd37618d54232bef3617b044ce7de884071e3ea75b"
+      "path": "apps/web/client/src/auth/sessionStore.test.ts",
+      "bytes": 3425,
+      "sha256": "380284f4d6a5ac5531142978381a9573db9c29fe7ed92b06b24ae42b7704600f"
     },
     {
-      "path": "UI/client/src/creator/adapter.test.ts",
-      "bytes": 5121,
-      "sha256": "c0955fff68ca921331c793fbf7612b14a1278ebe775c7080e6e7307c84204433"
+      "path": "apps/web/client/src/cloud/ApiKeys.identity.test.tsx",
+      "bytes": 1310,
+      "sha256": "e2e9eb2de527a21f75477359ce3917a114413e99dfabe4b7bfa90e1004991c70"
     },
     {
-      "path": "UI/client/src/creator/adapter.ts",
-      "bytes": 12229,
-      "sha256": "fc00e4557d061de3bad3a1c3f19a690d84b2b1ea1515aa2b22603033a44470ca"
+      "path": "apps/web/client/src/cloud/ApiKeys.tsx",
+      "bytes": 13393,
+      "sha256": "e4f5c4e091796686e96685eb794ef977f05f248bd5e516e5fd4a7ede2da8fea5"
     },
     {
-      "path": "UI/client/src/creator/creator.css",
-      "bytes": 17776,
-      "sha256": "c1b46505902a5351bbd7e81c8e3d7f8a51a8321db4699c7e774c81d99887fc8d"
+      "path": "apps/web/client/src/cloud/Billing.test.tsx",
+      "bytes": 1836,
+      "sha256": "ef799fd72cf24847c09a5c46c2104cfd78849f09a8eb808dde41cf7ffb8fb145"
     },
     {
-      "path": "UI/client/src/creator/fields.tsx",
-      "bytes": 4088,
-      "sha256": "57e169dbff9d5e1e329b4b8161f31c992e172d3b95c103e2c1b985b1a3be6fe6"
+      "path": "apps/web/client/src/cloud/Billing.tsx",
+      "bytes": 7405,
+      "sha256": "ba21eb8c51abe061e5797c77bef53c6d95f2bfd4c3f0c72100cba07aa4f9cea7"
     },
     {
-      "path": "UI/client/src/creator/notices.test.tsx",
-      "bytes": 1078,
-      "sha256": "81bf1b449df0153b8f70ed3021ae66a907bf7a6fe31aa247b454dad31fcabfee"
+      "path": "apps/web/client/src/cloud/Billing.walkthrough.test.tsx",
+      "bytes": 1127,
+      "sha256": "199bab26edceec1e8cfce2f145b7e05bfb10b5d67e8f9c67883dfbe00de3b733"
     },
     {
-      "path": "UI/client/src/creator/notices.tsx",
-      "bytes": 2002,
-      "sha256": "b0d0188c8af81f66f67437862ebc5fa7114fd990ed886e6373cce9be669a07ac"
+      "path": "apps/web/client/src/cloud/Connections.test.tsx",
+      "bytes": 3076,
+      "sha256": "3390a54a0f86b2ac6ff91adb9ec41b6bdbae660b740d9d5e04ef47fcbf95e80b"
     },
     {
-      "path": "UI/client/src/creator/preflight.test.ts",
-      "bytes": 3090,
-      "sha256": "45868f743511bb3e0658113adbc64ad92e38978ba15b9eeaa00c460f963cb631"
+      "path": "apps/web/client/src/cloud/Connections.tsx",
+      "bytes": 7942,
+      "sha256": "5ec38c82af8708450478109dc0a04cf1d71c8835cb5fa1e730285effc5a48c42"
     },
     {
-      "path": "UI/client/src/creator/preflight.ts",
-      "bytes": 8659,
-      "sha256": "d58630a9502c109dc2753543bbf7b6ff89e8cb9bac30389998125fa0bac2fe9f"
+      "path": "apps/web/client/src/cloud/Settings.tsx",
+      "bytes": 1879,
+      "sha256": "04f40c625b6dc9e81e6848f05551f388fc6586be044794fbdb0f453718b2d795"
     },
     {
-      "path": "UI/client/src/creator/stepConfigs.tsx",
-      "bytes": 18067,
-      "sha256": "9a1d29ffc614256c9a583090dd390983731bdb86ecab61239f476119da722e29"
+      "path": "apps/web/client/src/cloud/agentWorkflowLibrary.test.ts",
+      "bytes": 1830,
+      "sha256": "43dff5e4313275b6d60e6fec037c9885dc7e380d78fdf195f1c42f5fea882187"
     },
     {
-      "path": "UI/client/src/creator/useFloatingPanel.test.tsx",
-      "bytes": 1482,
-      "sha256": "bcc5be85a1c1338bd2b20e856f7d4a6fb56bd0804da8ca78eee6adc9e62fa81f"
+      "path": "apps/web/client/src/cloud/agentWorkflowLibrary.ts",
+      "bytes": 3349,
+      "sha256": "e1d4298df43f52087737d8f1dc4a48419a416c84fad3ec6b4c212350dc178780"
     },
     {
-      "path": "UI/client/src/creator/useFloatingPanel.ts",
-      "bytes": 3324,
-      "sha256": "c862e257f1ab24dda62cfd23e7971e5aa4b50300a630a4b3cff9cc7f439bc482"
+      "path": "apps/web/client/src/cloud/api-keys.css",
+      "bytes": 4957,
+      "sha256": "9e5d2975e9fcf2174428c520d798a4561b71d032cbdea9f7f06140c48d30778a"
     },
     {
-      "path": "UI/client/src/main.tsx",
-      "bytes": 953,
-      "sha256": "188205243ae4565f9963fa66b7bf2e13439a30be1a0352e5b57108b532e89c3d"
+      "path": "apps/web/client/src/cloud/connectionStatus.ts",
+      "bytes": 2313,
+      "sha256": "13d7b07828ac3e5fff25454f770c5363f0a8e78a7958c1e9ba3b0d87acdcc05c"
     },
     {
-      "path": "UI/client/src/runner/ApprovalsInbox.tsx",
-      "bytes": 5437,
-      "sha256": "e0dd83a3ec2ebb42ad0da8782fd695b2c8a6124afe0d74190a3b11852978d139"
+      "path": "apps/web/client/src/cloud/connectionStatus.walkthrough.test.ts",
+      "bytes": 922,
+      "sha256": "1325145f88dcfbcee258c8739d527eaa32d5744cbda84ae51085cc5b51cbb551"
     },
     {
-      "path": "UI/client/src/runner/DocumentsPanel.tsx",
-      "bytes": 5426,
-      "sha256": "f48ecca548b71fe596624a6a75454ef4d2caeb21f1b28751635b51e58efaf752"
+      "path": "apps/web/client/src/cloud/localWalkthrough.test.ts",
+      "bytes": 2799,
+      "sha256": "d3e6c1cdfb7d82eb5533265123306bc5f6d7a81a235ecdc391f0fe55cb3b851b"
     },
     {
-      "path": "UI/client/src/runner/HistoryPanel.tsx",
-      "bytes": 2533,
-      "sha256": "9af9bbd10d8007b4c4858b57c76913abe8bda46c6e8a4caee99b6accccc66c85"
+      "path": "apps/web/client/src/cloud/localWalkthrough.ts",
+      "bytes": 7116,
+      "sha256": "6c8b34e8957fcec7150b1cae8d54c9d1e435a2968bd0ae0912c919f5880923b0"
     },
     {
-      "path": "UI/client/src/runner/InputForm.tsx",
-      "bytes": 6470,
-      "sha256": "a4c8dda743fce9d683cabf3dc31687f1e5eaec2473379fd46b56aef7c649c696"
+      "path": "apps/web/client/src/cloud/portalApiPaths.test.ts",
+      "bytes": 1239,
+      "sha256": "b0217fe3e84c0112fa6678382389c17613b4d4ba819260533af7d74601dff12b"
     },
     {
-      "path": "UI/client/src/runner/ResultsView.tsx",
-      "bytes": 6286,
-      "sha256": "f6816ed7404c4507bacdf7a3b8d52ceab55ae3e404a834ea46daca1003dbe052"
+      "path": "apps/web/client/src/cloud/portalApiPaths.ts",
+      "bytes": 940,
+      "sha256": "74816427c0ee2b3af5840d33e31352c7fad471d96086737b987831187bead7ef"
     },
     {
-      "path": "UI/client/src/runner/RunMonitor.tsx",
-      "bytes": 2064,
-      "sha256": "8291d885a97c76b5695ad94b8e6328bed6040f693e4563581bcccd344873925a"
+      "path": "apps/web/client/src/cloud/settings.css",
+      "bytes": 1854,
+      "sha256": "d94b25ffd0e23d0d095edb01161fbf6fc4e85ec9876e8dd250549ec77d379b76"
     },
     {
-      "path": "UI/client/src/runner/RunnerPage.tsx",
-      "bytes": 9250,
-      "sha256": "d5450591e367cd251d2d97822f616155c53cfde008a0a9aa3e7b2f336640977c"
+      "path": "apps/web/client/src/creator/CommandBar.autosave.test.tsx",
+      "bytes": 6870,
+      "sha256": "b9c980b5becfe82a307ce37eae90a9bbaf220dd82e38265124942ec0c8ac84bd"
     },
     {
-      "path": "UI/client/src/runner/inputPresentation.test.ts",
-      "bytes": 2330,
-      "sha256": "ac559a22a58dce5b99b5e164a410c13c31d5375df8dac432149edcec4c7d556c"
+      "path": "apps/web/client/src/creator/CommandBar.errors.test.tsx",
+      "bytes": 2747,
+      "sha256": "4c1e462f1bb12a7cbba5ddbfd620e8ca0c56a0eaed72cfc5d4dd3fb330d3b2a4"
     },
     {
-      "path": "UI/client/src/runner/inputPresentation.ts",
-      "bytes": 4593,
-      "sha256": "bbc43dbc03e47f28b4954166cc14bf0857c85f73bc45ce5c1c9d424e8a584981"
+      "path": "apps/web/client/src/creator/CommandBar.message.test.ts",
+      "bytes": 1206,
+      "sha256": "5e63ca6e3846a46c078cb7f0e5774f7d0038bbabc0fd9131c0a25259e1afb489"
     },
     {
-      "path": "UI/client/src/runner/runner.css",
-      "bytes": 221,
-      "sha256": "714c151cfaef478b8f8dae2fa45b0470b57e5644f436634e37e6d9cebce5841c"
+      "path": "apps/web/client/src/creator/CommandBar.tsx",
+      "bytes": 27538,
+      "sha256": "18554bef1e7fa975e3080f2c0aa27b38af23929c5511e9fc5dc5f77da1bfde8f"
     },
     {
-      "path": "UI/client/src/store/hooks.ts",
+      "path": "apps/web/client/src/creator/CreatorPage.tsx",
+      "bytes": 19534,
+      "sha256": "0a4c2848eab666ab2bc840803bf5fd67a0c328b13fb246650f81a7372d8a0181"
+    },
+    {
+      "path": "apps/web/client/src/creator/GraphCanvas.tsx",
+      "bytes": 26251,
+      "sha256": "bc7114c06ead4f71f8e1e4090c663147b2bb779d8c18184f24ec4bb7b38ac33d"
+    },
+    {
+      "path": "apps/web/client/src/creator/Inspector.inputs.test.tsx",
+      "bytes": 8975,
+      "sha256": "0655c58abe9f2eb04904f38b83c0dbbad0c15a2f0ead020a2ef8d6d5b5ea566f"
+    },
+    {
+      "path": "apps/web/client/src/creator/Inspector.persistence.test.tsx",
+      "bytes": 12356,
+      "sha256": "6ea4018a51cf5fc6d3bdd8fb9696a14bc2f2212802c49470cec3f6f8cb16c247"
+    },
+    {
+      "path": "apps/web/client/src/creator/Inspector.tsx",
+      "bytes": 39885,
+      "sha256": "e68b4445f4a93688c0796ed272313f5b87695fefa5c240dab7ed3dd022070c4b"
+    },
+    {
+      "path": "apps/web/client/src/creator/IssueDrawer.tsx",
+      "bytes": 8228,
+      "sha256": "2a42722b38332c40b837bd8ed7c21c543a41a5e83941870394a036d22bcb0e9e"
+    },
+    {
+      "path": "apps/web/client/src/creator/LanguageStepInspector.test.tsx",
+      "bytes": 6539,
+      "sha256": "5667fd863ff9720f91f91c1d7f06a24b44947b4255a906af4d220f920444e94e"
+    },
+    {
+      "path": "apps/web/client/src/creator/LanguageStepInspector.tsx",
+      "bytes": 9931,
+      "sha256": "764ca1ca6261cc4d9c73af8f78a2abc74cabdfea283410531f25671c60be1ba2"
+    },
+    {
+      "path": "apps/web/client/src/creator/LastRunPanel.tsx",
+      "bytes": 14568,
+      "sha256": "41c21435eb56ea505b46ac29219c75a4b9820482cc6b6ac76735af367031f695"
+    },
+    {
+      "path": "apps/web/client/src/creator/LibraryPanel.import.test.tsx",
+      "bytes": 6480,
+      "sha256": "493013e83012423b5db8ef6cf9810615edabe037de4c182731742483f5ea619d"
+    },
+    {
+      "path": "apps/web/client/src/creator/LibraryPanel.tsx",
+      "bytes": 30964,
+      "sha256": "bd5d2e07448e9c798f6b7d7a8dd809e0e4fb4d36f03f6d8d6d1349d925fd7da3"
+    },
+    {
+      "path": "apps/web/client/src/creator/Palette.tsx",
+      "bytes": 9210,
+      "sha256": "cae7ba51cae7dbeec39ebfae900b8732676cdd670d26b73b577bfa2f453355b1"
+    },
+    {
+      "path": "apps/web/client/src/creator/RunPlanSteps.tsx",
+      "bytes": 11461,
+      "sha256": "3b7df28aec037b30485dd4388e2843a905ae046b1bb61b5deed5310ef4811282"
+    },
+    {
+      "path": "apps/web/client/src/creator/SkillStepInspector.tsx",
+      "bytes": 18728,
+      "sha256": "d3983a4dcd966cf5437460c48b9095c705cc27c17f39ffe57a1d23e17f339b34"
+    },
+    {
+      "path": "apps/web/client/src/creator/StudioNav.tsx",
+      "bytes": 10705,
+      "sha256": "39158ab093f5b76e43bf2d5029fb2116b08ff79f60be47ed89128aa22b4f7589"
+    },
+    {
+      "path": "apps/web/client/src/creator/TestRunPanel.tsx",
+      "bytes": 12704,
+      "sha256": "7da513e6584aa06bf5a41eed696a5fe3cfd86e31171ac443368088f407152f8f"
+    },
+    {
+      "path": "apps/web/client/src/creator/VerificationStepInspector.test.tsx",
+      "bytes": 2276,
+      "sha256": "7d220c9043a517c130e92fc7684a32e1f3e2f1d44131e2a986f9ad1e85e84349"
+    },
+    {
+      "path": "apps/web/client/src/creator/VerificationStepInspector.tsx",
+      "bytes": 3500,
+      "sha256": "1b4b0162f330b94b5a96af7c6fa564acf2621ff7b192ba8f1a47c927a44cb70c"
+    },
+    {
+      "path": "apps/web/client/src/creator/WorkflowAssist.tsx",
+      "bytes": 23747,
+      "sha256": "8e0553bcfa19b1b1f7ff2d8e752f604e0cfb99336b099f1b45559948d6caa933"
+    },
+    {
+      "path": "apps/web/client/src/creator/WorkflowVersionCompare.tsx",
+      "bytes": 11063,
+      "sha256": "d41c2882936e4bbaf3d09d8c069208d6c4502aa3f92dcf351e20fba5c36fdfa2"
+    },
+    {
+      "path": "apps/web/client/src/creator/adapter.test.ts",
+      "bytes": 20558,
+      "sha256": "ad95c7a9066bf5bf5bbfb96e7256732c2b3c41d94d3c699b4a512c2e785c7d96"
+    },
+    {
+      "path": "apps/web/client/src/creator/adapter.ts",
+      "bytes": 32512,
+      "sha256": "5b29840ac4cda3ece222d7a0a846000ba42a7cd84af78ec6849b455a35105136"
+    },
+    {
+      "path": "apps/web/client/src/creator/assistSaveRecovery.ts",
+      "bytes": 1362,
+      "sha256": "3deabc2b46751458ad59f3b78d3eaecec9da3ac78090a0a82bf8d24fe5c36f01"
+    },
+    {
+      "path": "apps/web/client/src/creator/creator.css",
+      "bytes": 26536,
+      "sha256": "860a1896af989565bcc7ece928b14a870cd331397f140d4861c370c90b261ccf"
+    },
+    {
+      "path": "apps/web/client/src/creator/fields.tsx",
+      "bytes": 8543,
+      "sha256": "82f93098ce5c60986273fb06edada5f5cdfd44d645bfab06d977673580fb3d29"
+    },
+    {
+      "path": "apps/web/client/src/creator/finishBindings.test.ts",
+      "bytes": 1654,
+      "sha256": "11715dd5e94163c7a0c6424e3de4dcc48ab63f37a32084308f0c14ec97da9171"
+    },
+    {
+      "path": "apps/web/client/src/creator/finishBindings.ts",
+      "bytes": 3065,
+      "sha256": "7ced0a072aa7987a59c31a33886ec1626cdcd7dad2fec55b3cfb23bab3cebfe6"
+    },
+    {
+      "path": "apps/web/client/src/creator/metaRadarExample.json",
+      "bytes": 1215,
+      "sha256": "55874d5dd6e26e0f1259cdb9336db63b360a212b61c3020505b1001dfbaada05"
+    },
+    {
+      "path": "apps/web/client/src/creator/notices.test.tsx",
+      "bytes": 1389,
+      "sha256": "9310602af00281a17941e3d7c88e514e39eb08796e983019156785d9806bc8ca"
+    },
+    {
+      "path": "apps/web/client/src/creator/notices.tsx",
+      "bytes": 2549,
+      "sha256": "a08602a19a295e56769b8dac1cc001459676012ddebf871c160dc3bc9f5e6261"
+    },
+    {
+      "path": "apps/web/client/src/creator/preflight.test.ts",
+      "bytes": 6413,
+      "sha256": "de2c3babbb792cfbde4c269f75667cc44e2251f77fcef50d0fb2eb080cc27684"
+    },
+    {
+      "path": "apps/web/client/src/creator/preflight.ts",
+      "bytes": 14232,
+      "sha256": "bf31b4355f5ba259c7c8f3e4faf3d61f872b6f2f1a613592749529da4195a22d"
+    },
+    {
+      "path": "apps/web/client/src/creator/stepConfigs.tsx",
+      "bytes": 36685,
+      "sha256": "b2330bb7b0fa5781044f94c2f29b6f414dc129e026c11adb682bcebc3b933404"
+    },
+    {
+      "path": "apps/web/client/src/creator/studio.css",
+      "bytes": 11506,
+      "sha256": "249da56fb4f09a6654bd045aa50d09be321373e9063b904e809b8b419b331eb9"
+    },
+    {
+      "path": "apps/web/client/src/creator/useFloatingPanel.test.tsx",
+      "bytes": 1603,
+      "sha256": "7d665f82f4735c56d032f49f0fe113147e7784c28f90e521ba686033e3fa7c43"
+    },
+    {
+      "path": "apps/web/client/src/creator/useFloatingPanel.ts",
+      "bytes": 4509,
+      "sha256": "e13ea42d8834145ea77cdca01941e93d082246ee1ea445dbf5b78d93b429897a"
+    },
+    {
+      "path": "apps/web/client/src/creator/workflow-assist.css",
+      "bytes": 8768,
+      "sha256": "6c2695b9d761e7e1937e11996bac3381cb32a8125bf05fac004b32b2a163991d"
+    },
+    {
+      "path": "apps/web/client/src/creator/workflowErrors.ts",
+      "bytes": 785,
+      "sha256": "b044cb68019e606137507d006e3b8ef01a4fda3283ff4dce52dc9112468f2047"
+    },
+    {
+      "path": "apps/web/client/src/creator/workflowRun.tsx",
+      "bytes": 2580,
+      "sha256": "5cebb116b38b87fed593ac2203511aa80e63e60990a39b01fea883061ffb67e5"
+    },
+    {
+      "path": "apps/web/client/src/designer/DesignerBindingPicker.tsx",
+      "bytes": 3542,
+      "sha256": "e583eea94d9519d4ee5b9f64a7ea7831131f1df0cebc2ed6338cb4621f52c434"
+    },
+    {
+      "path": "apps/web/client/src/designer/DesignerPage.tsx",
+      "bytes": 16477,
+      "sha256": "ea5dc8e62b8cb28bc3abf16aaa008e2ea510239128b8b2c8bf179f62e3da1529"
+    },
+    {
+      "path": "apps/web/client/src/designer/FieldEditor.tsx",
+      "bytes": 16584,
+      "sha256": "1a9202e1acb7bb9f1f21c902eafd48a306a50c170e415ef995fb7933f1243b99"
+    },
+    {
+      "path": "apps/web/client/src/designer/ImportExport.tsx",
+      "bytes": 4559,
+      "sha256": "44c0c56ecd0a58209aac5476e61330832e107a9cf2c4ddf8e9d518dfd65d3650"
+    },
+    {
+      "path": "apps/web/client/src/designer/LinksEditor.tsx",
+      "bytes": 4306,
+      "sha256": "26c7f98dc26a2b53a8d8f67ed17fe96f44018970d51bfc93c376f8026006e4e0"
+    },
+    {
+      "path": "apps/web/client/src/designer/PublishPanel.tsx",
+      "bytes": 10717,
+      "sha256": "5b6519070ce812d55c11f4d6b27f9bfe2686ad7566a70bb974a8a81ed91ceb54"
+    },
+    {
+      "path": "apps/web/client/src/designer/RecordViews.tsx",
+      "bytes": 12397,
+      "sha256": "be3a4269b2bd0139e64500424cb7ca4e66d6e1cf8c89e47c270d8aad089c09cb"
+    },
+    {
+      "path": "apps/web/client/src/designer/RelationshipEditor.tsx",
+      "bytes": 8123,
+      "sha256": "13e6579e78c3e79155befb6fca73795195509689ad942e6e51766636b13f1d49"
+    },
+    {
+      "path": "apps/web/client/src/designer/SchemaCanvas.tsx",
+      "bytes": 15586,
+      "sha256": "1eb0fc127afa1ecaeb4d8211f2760a14edcedb653e3388730d507d9a838351bf"
+    },
+    {
+      "path": "apps/web/client/src/designer/TypeList.tsx",
+      "bytes": 5689,
+      "sha256": "a5bb60d3b4e3376bd4b1222565d5685aaa9c1e784dd0d82f76bb54fb83c054e4"
+    },
+    {
+      "path": "apps/web/client/src/designer/bindings.test.tsx",
+      "bytes": 1801,
+      "sha256": "81c52a22c438d322287ea867ae0ff1844e4affddc2a7761bddf5a0f318da3d4d"
+    },
+    {
+      "path": "apps/web/client/src/designer/canvasAdapter.test.ts",
+      "bytes": 3306,
+      "sha256": "cc199dbbcf8d51eedfcd7d2e39622d36fb71c35b79e24a562dec21c0e1437608"
+    },
+    {
+      "path": "apps/web/client/src/designer/canvasAdapter.ts",
+      "bytes": 4017,
+      "sha256": "c46ea16abd97cade16c802ab390c7ca83c8e67059f3c85d94004eb92e8d975fa"
+    },
+    {
+      "path": "apps/web/client/src/designer/designer.css",
+      "bytes": 3809,
+      "sha256": "7cb705b9f746f97e1640db24ffb1cb99e5327322bebaaa26e1914cf4d24b4e1a"
+    },
+    {
+      "path": "apps/web/client/src/designer/designer.test.tsx",
+      "bytes": 6893,
+      "sha256": "c0ed5c6647df563c60e405b7b5d86c0bb03e97f3174968a92fd0dd427fea1382"
+    },
+    {
+      "path": "apps/web/client/src/designer/valueInputs.ts",
+      "bytes": 2906,
+      "sha256": "7fb730922bb22ec1d4f3d3fa35452eb3d56c72838afdb44c2b07001b33a9a750"
+    },
+    {
+      "path": "apps/web/client/src/landing/landingContent.test.ts",
+      "bytes": 3217,
+      "sha256": "9f55ae2889731ed1c94c039ff10159b8bfc8d8652e10ca8344738a0792d0f37e"
+    },
+    {
+      "path": "apps/web/client/src/learning/LearnPage.tsx",
+      "bytes": 4475,
+      "sha256": "dfffc58b739a55303144d027657cb208f73bfc464387473232998e2c98674046"
+    },
+    {
+      "path": "apps/web/client/src/learning/ModelPrices.tsx",
+      "bytes": 3039,
+      "sha256": "c617db04b0144ed1757d4983ae979c916e74c318154c66edc6680079eb9f8201"
+    },
+    {
+      "path": "apps/web/client/src/learning/learning.css",
+      "bytes": 3771,
+      "sha256": "4a555fcfc48bcbac00a08a276f0c551f2f52b119e2d9ffdd50c438eeb9ebfb65"
+    },
+    {
+      "path": "apps/web/client/src/main.tsx",
+      "bytes": 1089,
+      "sha256": "e27ee04b3aa29b11e8daa69846b9e22363123f2ce76a08ac0c23e33946f5bfbf"
+    },
+    {
+      "path": "apps/web/client/src/observability/AgentActivity.test.tsx",
+      "bytes": 9880,
+      "sha256": "ca6cdcaf7604af641d27f53e35163f555bb3338eb1f43c91740c2c0be6a5f923"
+    },
+    {
+      "path": "apps/web/client/src/observability/AgentActivity.tsx",
+      "bytes": 15086,
+      "sha256": "c11a9802cc551f8be0dc8567b4f2dcbd24d5a3aed838d1323cd9eacaf0fbc5ad"
+    },
+    {
+      "path": "apps/web/client/src/observability/AgentEvaluations.tsx",
+      "bytes": 5799,
+      "sha256": "fb85cdb5818a2a2c33272181722a9f788cc500a4b0a1ab7131143c0bab6011c9"
+    },
+    {
+      "path": "apps/web/client/src/observability/AgentLogs.tsx",
+      "bytes": 3853,
+      "sha256": "41e820077c7262ba2d3b6c5b204659add7978789a9a0cc9fadbe3f3638fa9893"
+    },
+    {
+      "path": "apps/web/client/src/observability/AgentMetrics.tsx",
+      "bytes": 6489,
+      "sha256": "a4f10e021d422f48e86e9a0e16f27cdf03d8d3e90884023274d4fa63edee9328"
+    },
+    {
+      "path": "apps/web/client/src/observability/AgentTrendCharts.tsx",
+      "bytes": 7222,
+      "sha256": "ae7d4e03269c0dec444bedfeace2a686d4f2594054897e50746da2248d75f179"
+    },
+    {
+      "path": "apps/web/client/src/observability/AuditTrail.test.tsx",
+      "bytes": 3491,
+      "sha256": "f32ea7d65cda911bc19b2785de3881361d1ebfd54736d308b68ef16d854da83e"
+    },
+    {
+      "path": "apps/web/client/src/observability/AuditTrail.tsx",
+      "bytes": 22352,
+      "sha256": "e6d01af34c370df97194577c6a4715cf087c905dab9f59859bca4c0e8d344906"
+    },
+    {
+      "path": "apps/web/client/src/observability/EvaluationMonitor.test.tsx",
+      "bytes": 11101,
+      "sha256": "a6f2e6df68a31125640351618874080424ffe17cf08367d2e70614cc649e2155"
+    },
+    {
+      "path": "apps/web/client/src/observability/EvaluationMonitor.tsx",
+      "bytes": 16191,
+      "sha256": "8605c9a47ee92db49dedc0008e75174408cf58e1d83dc1893083dc8e98a6db6d"
+    },
+    {
+      "path": "apps/web/client/src/observability/ExecutionTimeline.tsx",
+      "bytes": 8248,
+      "sha256": "df9f5fdc41a21533b0231aab0b019e90c96d1f55329d8ef3402fd70b52dd13c5"
+    },
+    {
+      "path": "apps/web/client/src/observability/GoldenSignalsSummary.tsx",
+      "bytes": 3649,
+      "sha256": "5c659c41062c6f8f007a2322c7220afb38f3e0016f5cfbb83169874e3290ec61"
+    },
+    {
+      "path": "apps/web/client/src/observability/MemorySimulation.test.tsx",
+      "bytes": 2250,
+      "sha256": "6d1dc9b9812faf9c6154ccbf5aef5759f930c142baeab1a02cb85fc04cda5d81"
+    },
+    {
+      "path": "apps/web/client/src/observability/MemorySimulation.tsx",
+      "bytes": 3753,
+      "sha256": "b66387e34254d7b7d9937ac81c21deb01d0f49a2d081fadededae8514542aa20"
+    },
+    {
+      "path": "apps/web/client/src/observability/Observability.find.test.tsx",
+      "bytes": 6071,
+      "sha256": "cf3fd25725b333406144d8d0b63d64813ea120e55c455e422c8007ba856ee034"
+    },
+    {
+      "path": "apps/web/client/src/observability/Observability.test.tsx",
+      "bytes": 4027,
+      "sha256": "aedcd8f3233c8cdc3b08cb6e8f2b9a7cded128c5f69ca318ec7c3227ca6ddcc0"
+    },
+    {
+      "path": "apps/web/client/src/observability/Observability.tsx",
+      "bytes": 15184,
+      "sha256": "b0e822a2aedc74642bc7e4f19c597623bd5d3fd701bbc00797760402792d8480"
+    },
+    {
+      "path": "apps/web/client/src/observability/Overview.tsx",
+      "bytes": 6484,
+      "sha256": "84e656d00230078c76e3298f7fbe1089a7d5a462d8a61c1ead0083ad4297d690"
+    },
+    {
+      "path": "apps/web/client/src/observability/RunData.test.tsx",
+      "bytes": 833,
+      "sha256": "893f94cfa6bc768ba0537c03226c957f7be1c43a0fa5f5dfbae8b4cfe7823217"
+    },
+    {
+      "path": "apps/web/client/src/observability/RunData.tsx",
+      "bytes": 2531,
+      "sha256": "6db922531d9ae0318fa3521f682c3a2cf6cbb5bdf04e0bb8b66583019ea0598b"
+    },
+    {
+      "path": "apps/web/client/src/observability/RunLogList.test.tsx",
+      "bytes": 1904,
+      "sha256": "ff60e7f1cc4d3b9810830d30070747d762df196cbd44f66591bcb7c50cfbe111"
+    },
+    {
+      "path": "apps/web/client/src/observability/RunLogList.tsx",
+      "bytes": 2859,
+      "sha256": "c52e2ca1191ffaf106ca0934c9759288f8d0db7d28fc2c4b8b610236727207e7"
+    },
+    {
+      "path": "apps/web/client/src/observability/TrafficLog.test.tsx",
+      "bytes": 1563,
+      "sha256": "14857e8a2707d24411384153cd2cb452fd2eef790682b0c80135c8c1ac23075e"
+    },
+    {
+      "path": "apps/web/client/src/observability/TrafficLog.tsx",
+      "bytes": 9111,
+      "sha256": "de196d2cc4d06725155f97b70332a4217550c7ed6ec430e4fbf696cb656bd077"
+    },
+    {
+      "path": "apps/web/client/src/observability/UsageMeter.test.tsx",
+      "bytes": 2016,
+      "sha256": "f55987f018774ad025e801bf5522221982e5d66e9ebf35db51fa1a2a523e9c25"
+    },
+    {
+      "path": "apps/web/client/src/observability/UsageMeter.tsx",
+      "bytes": 9499,
+      "sha256": "08f167e6b701a2cdf1e2a4aaa2364bce1c5bd1c8b184428631f14328dacf868f"
+    },
+    {
+      "path": "apps/web/client/src/observability/WorkflowMap.tsx",
+      "bytes": 9609,
+      "sha256": "c84c22fee63d269573bf5b98e5bcf333bd6e96f98ef3cdc287f21b665da30105"
+    },
+    {
+      "path": "apps/web/client/src/observability/agentActivityApi.ts",
+      "bytes": 3104,
+      "sha256": "829d33346de3ae257494627bdafad5944412c88b1ed78d89062f93f9df307a41"
+    },
+    {
+      "path": "apps/web/client/src/observability/agentTelemetry.css",
+      "bytes": 12013,
+      "sha256": "726341af83f59e53abbc5df8296dd2c0f4076a349230fa60324b9d972f4f876e"
+    },
+    {
+      "path": "apps/web/client/src/observability/auditTrailDemo.ts",
+      "bytes": 6810,
+      "sha256": "ec41170141295cf3a8f9dbbc3daac259132159c8e9a575d321c18bae0fc60523"
+    },
+    {
+      "path": "apps/web/client/src/observability/cloud.css",
+      "bytes": 20076,
+      "sha256": "7b001f4095092d5c91a18d43e5bdfe6d763d2cfcc9a662667ab1fb0d919fa338"
+    },
+    {
+      "path": "apps/web/client/src/observability/cloud.test.ts",
+      "bytes": 1291,
+      "sha256": "29d03c116256f77400bc9433a8d68950c627c2a73652c20981dc09fa815dcb18"
+    },
+    {
+      "path": "apps/web/client/src/observability/cloud.ts",
+      "bytes": 3608,
+      "sha256": "b0ec6ee58541f13aee3c9026dca8a507d3730bccff8c5a9d03340483ccfc8790"
+    },
+    {
+      "path": "apps/web/client/src/observability/evaluationTransactionsApi.test.ts",
+      "bytes": 7167,
+      "sha256": "0989daaaa097284e2cf3335348065ace3aca38beaa2710e088b7347557399ae9"
+    },
+    {
+      "path": "apps/web/client/src/observability/evaluationTransactionsApi.ts",
+      "bytes": 5255,
+      "sha256": "11c302680d255d78d2ed946e7ca68724152181b7fcb8508e39ad65e50ad3438a"
+    },
+    {
+      "path": "apps/web/client/src/observability/metaRadarCapture.json",
+      "bytes": 2850,
+      "sha256": "68df2e3af9628e6b6e84efc7526847b6856f4dfd3f9591c1adff2e5be30f89cf"
+    },
+    {
+      "path": "apps/web/client/src/observability/obsTrafficDemo.ts",
+      "bytes": 3269,
+      "sha256": "156f336ec28b245e1dc5a88a8c4a8fcc15bc0ea0ee48710307a003cbca214d52"
+    },
+    {
+      "path": "apps/web/client/src/observability/obsUsageDemo.ts",
+      "bytes": 2982,
+      "sha256": "e5da051b1bc6a0e0fb3ad8fd1eee67658df1b74a12a3f4e947ccc2a1ae55e5f7"
+    },
+    {
+      "path": "apps/web/client/src/observability/overview.css",
+      "bytes": 1282,
+      "sha256": "5aaac4a7bdd8019fdb8c57bba42fd4e013f5b5143299c42a69e0fb1897d79d26"
+    },
+    {
+      "path": "apps/web/client/src/observability/productionEvidence.test.ts",
+      "bytes": 8194,
+      "sha256": "5d7acace7349c37b3e9603beae59156f065d3e78e1b4c8d938f778d55c5c198d"
+    },
+    {
+      "path": "apps/web/client/src/observability/productionEvidence.ts",
+      "bytes": 10317,
+      "sha256": "c433795c29e223d3204c6acaa178090bc9f2584c702d4ca8619bc226b8d5307a"
+    },
+    {
+      "path": "apps/web/client/src/observability/run-logs.css",
+      "bytes": 1272,
+      "sha256": "991a0edbad9e685249b5fdd82fd37f714c333bddd1849d9a44f59e09273836b2"
+    },
+    {
+      "path": "apps/web/client/src/observability/runtimeTimeline.ts",
+      "bytes": 3843,
+      "sha256": "af548abe8d7f5df7fa2849e9657dcc154bdf6b666daa4a814f390ba5147c7778"
+    },
+    {
+      "path": "apps/web/client/src/observability/transactionMetrics.test.ts",
+      "bytes": 2393,
+      "sha256": "3f185ad4af8556d492c29b70a649e2416b0018af6b0edf7e1d6a027047f35132"
+    },
+    {
+      "path": "apps/web/client/src/observability/transactionMetrics.ts",
+      "bytes": 6606,
+      "sha256": "278bd455a1cac300c89122d28385d2acc0a834c9983b9e75a1b928c81abbcb02"
+    },
+    {
+      "path": "apps/web/client/src/observability/useEvaluationTransactions.ts",
+      "bytes": 998,
+      "sha256": "bd82bc0cf3c997ded2ac9d3634d93424510a3d208dd9b3cad24a16fbd71a2f2c"
+    },
+    {
+      "path": "apps/web/client/src/runner/ApprovalsInbox.tsx",
+      "bytes": 6478,
+      "sha256": "a2e9fa4582b01ba12b0f2b5331af892fb60c1e6e1b0f227c049f0dbcffd9368e"
+    },
+    {
+      "path": "apps/web/client/src/runner/DocumentsPanel.tsx",
+      "bytes": 6259,
+      "sha256": "ddb612b1aa4e9cca25ce9eff5dfa2aac271643b26455ab26152233b261668a32"
+    },
+    {
+      "path": "apps/web/client/src/runner/HistoryPanel.tsx",
+      "bytes": 3015,
+      "sha256": "142c27c68f4acc4f266b3eb75b39a544f013d2d7312c9e37b5327caa371a9ba5"
+    },
+    {
+      "path": "apps/web/client/src/runner/InputForm.tsx",
+      "bytes": 8247,
+      "sha256": "376d229eac566b6e0991ab22f808a498cba1bf358406c5fd1ed35b7d8f26e5ee"
+    },
+    {
+      "path": "apps/web/client/src/runner/RecordPicker.tsx",
+      "bytes": 2871,
+      "sha256": "99068ee739b2cb9f67cf710214bbdb2b56a5b0f400fd83df2e47e26d58484011"
+    },
+    {
+      "path": "apps/web/client/src/runner/ResultsView.tsx",
+      "bytes": 7579,
+      "sha256": "8a6612dd3d3331072765aa3df9f06d9183cdaaa44391f1247a166acf907f8e73"
+    },
+    {
+      "path": "apps/web/client/src/runner/RunMonitor.test.tsx",
+      "bytes": 649,
+      "sha256": "c5e52f260e8d0f8c65f009a1dc08dfb0a92f9113d7239075bc574d391e4809f5"
+    },
+    {
+      "path": "apps/web/client/src/runner/RunMonitor.tsx",
+      "bytes": 2416,
+      "sha256": "b73dd69f3069e21d321c9b21533a3c791c7ce34f2342c408af94c932e7a1e6e8"
+    },
+    {
+      "path": "apps/web/client/src/runner/RunnerLogs.tsx",
+      "bytes": 2734,
+      "sha256": "b8fb40c9c5f27d92a448c0fa0ce40bfa083ab21898266fb4f135373163c67510"
+    },
+    {
+      "path": "apps/web/client/src/runner/RunnerPage.test.tsx",
+      "bytes": 2245,
+      "sha256": "e5f0329fab6403f4453dd3971d7dd6cd962be8ab65e2c9ca46039052a8ca2953"
+    },
+    {
+      "path": "apps/web/client/src/runner/RunnerPage.tsx",
+      "bytes": 14988,
+      "sha256": "283eb1d0e0271b24567489b62e7be10a7c345b7452b374ec7534d1961e2b8281"
+    },
+    {
+      "path": "apps/web/client/src/runner/inputPresentation.test.ts",
+      "bytes": 2510,
+      "sha256": "a9036a4a1bf6726e9f3813344944bd6386ad5b7427b8587db7c221c511b21ba7"
+    },
+    {
+      "path": "apps/web/client/src/runner/inputPresentation.ts",
+      "bytes": 5473,
+      "sha256": "55dc31dd7cb99049117133b51a48052a6d1bf23c0d98fcfc5b7c8efd610766fd"
+    },
+    {
+      "path": "apps/web/client/src/runner/recordPicker.test.tsx",
+      "bytes": 1757,
+      "sha256": "4276156a4fea6ea9fdea553aed798d617ada07bd9c3b6058ecacb752c7ecdaa2"
+    },
+    {
+      "path": "apps/web/client/src/runner/runner.css",
+      "bytes": 2852,
+      "sha256": "aec5cd60b637900982ddc540df8acf40c10f94f13afd7babc4df126016cda199"
+    },
+    {
+      "path": "apps/web/client/src/runner/sourceInput.test.tsx",
+      "bytes": 1466,
+      "sha256": "8ee85e6a21d51fdb1fc319f5d611e48eb4278c90f08996fe4f62ddf6b37ffe24"
+    },
+    {
+      "path": "apps/web/client/src/store/hooks.ts",
       "bytes": 307,
       "sha256": "be7849084283edbd45dbb5a0b7e6875fabd632b63bcb00098849fecad9e0d0fe"
     },
     {
-      "path": "UI/client/src/store/store.ts",
-      "bytes": 1181,
-      "sha256": "334bb98c2e17d0239975e9662847d2c721af23c561730d943b1b1cf9e180d469"
+      "path": "apps/web/client/src/store/store.ts",
+      "bytes": 2588,
+      "sha256": "ef86f008fbe0c77053cf8178a13ab9960f8bd2ea25ff2d423bebcecea7977659"
     },
     {
-      "path": "UI/client/src/store/templateEditor.ts",
-      "bytes": 4043,
-      "sha256": "ef180338623cd1b1642cdb31e8d4606eaf88bae92514d5709356f7378ebbd086"
+      "path": "apps/web/client/src/store/workflowAssist.ts",
+      "bytes": 1795,
+      "sha256": "d2e8a93bfbee68057b1fee2d07f4ede887d4e19c35831a874d4818ed819f8610"
     },
     {
-      "path": "UI/client/src/store/workflowEditor.test.ts",
-      "bytes": 1309,
-      "sha256": "3334ca7974b555e3621643459f4d55963e6fb667119d4a17177de305d1d58706"
+      "path": "apps/web/client/src/store/workflowEditor.test.ts",
+      "bytes": 3071,
+      "sha256": "5ac31adb99a8db5a8c235dd3b2259aa98e1e3113a45023184fe3e3edea37c898"
     },
     {
-      "path": "UI/client/src/store/workflowEditor.ts",
-      "bytes": 6081,
-      "sha256": "f523188d0aea05de3ba3a133a0d97b4ba6c0af370150cd14c21210a98d388870"
+      "path": "apps/web/client/src/store/workflowEditor.ts",
+      "bytes": 8101,
+      "sha256": "5de91870aa659ec948ae2bb8320ace02639679628924cf5018bb3afbea5d7057"
     },
     {
-      "path": "UI/client/src/store/workflowRecovery.test.ts",
-      "bytes": 1700,
-      "sha256": "4e3d236021459a29426d8ba22f457891da743b1d11e90d9f4ad7c1ef73404b7f"
+      "path": "apps/web/client/src/store/workflowRecovery.test.ts",
+      "bytes": 2926,
+      "sha256": "6b135cefbad79d435498103ab76d29019aeca1c4e9fc691a31caa17bfce71fdc"
     },
     {
-      "path": "UI/client/src/store/workflowRecovery.ts",
-      "bytes": 1510,
-      "sha256": "df785670a068cc55f39a5e4e8dd7bdfcfdc78b9c31e0b0d98770044fde6d15b7"
+      "path": "apps/web/client/src/store/workflowRecovery.ts",
+      "bytes": 2555,
+      "sha256": "d808d93b3c2e8e3bcc991e78d228ed083ddafcf66502c22ff3f13fd4cc1aacd7"
     },
     {
-      "path": "UI/client/src/styles/tokens.css",
+      "path": "apps/web/client/src/styles/light-theme.css",
+      "bytes": 6255,
+      "sha256": "a7098dd96c855e94d1833e401670fe26fa4b12df1504aa662817674ef183d51e"
+    },
+    {
+      "path": "apps/web/client/src/styles/tokens.css",
       "bytes": 6817,
-      "sha256": "9a0aa3b81a281617cfaca9d3974f6ef91d0345c454464afe7237f774e9137049"
+      "sha256": "6e507ce4592bbaf3843ee8712f65a7e082fae0c05d25e7a6175efc0f20ff7083"
     },
     {
-      "path": "UI/client/src/templates/NlDraftPanel.tsx",
-      "bytes": 5278,
-      "sha256": "b029f848f565ddb2fab78844f5f9b9216729bc14a441918ac78f7cb0ebe71903"
+      "path": "apps/web/designer_postgres.py",
+      "bytes": 19237,
+      "sha256": "10a2b4740507c35becb5973b1439785052bbbcc43d07da5f1edde03a302ad80b"
     },
     {
-      "path": "UI/client/src/templates/RevisePanel.tsx",
-      "bytes": 6902,
-      "sha256": "a26f0b6674514c3a285d6674a6bf85009981b2a4853b7d2d1ccb233165a8ed2d"
+      "path": "apps/web/hosting-landing/index.html",
+      "bytes": 6808,
+      "sha256": "7a5dfcc0c9f8d0fac1776e1f604859e48ead66a59bb1aa690449e7b97493108d"
     },
     {
-      "path": "UI/client/src/templates/SamplePreview.tsx",
-      "bytes": 3824,
-      "sha256": "6cfc89dec098dc505e51c356e3de894d1dbaf89b11c9ea0f4a5d34935a5426bb"
+      "path": "apps/web/hosting-landing/landing.css",
+      "bytes": 7619,
+      "sha256": "75dbafde969e2cca36bd823f1192a774709167e235f7697862e1c9ea2e2d0ceb"
     },
     {
-      "path": "UI/client/src/templates/SectionEditors.tsx",
-      "bytes": 17447,
-      "sha256": "dbe28d9bfa6bbfb9d64440f670d781c0ca371513760d4526d94c8942c9be84e1"
+      "path": "apps/web/hosting-landing/landing.js",
+      "bytes": 2048,
+      "sha256": "414ebc7f3857b921f5d551bffd49e30c7d7e7b0a1b36ea78571eefb1df12c3a8"
     },
     {
-      "path": "UI/client/src/templates/SegmentEditor.tsx",
-      "bytes": 3663,
-      "sha256": "59fa4d2fa87225c50283d212e1aabdb44a31852257c091cfa0dfb5246909bbfc"
+      "path": "apps/web/hosting-redirects/billing/index.html",
+      "bytes": 2130,
+      "sha256": "f2d4adac59ba1127307c9dd9836e121f7cb07dd6769ba15807dd2cde50a3e457"
     },
     {
-      "path": "UI/client/src/templates/SheetEditor.tsx",
-      "bytes": 10371,
-      "sha256": "0fe3d7775c6151870344b6668940d847221c66b6f72ec8d50eb88a4e4ac73a5d"
+      "path": "apps/web/hosting-redirects/signup/index.html",
+      "bytes": 5848,
+      "sha256": "673c7a4fbcc4f87648066bc990c21276005deb601fec7c8bcd01108e606fe5c1"
     },
     {
-      "path": "UI/client/src/templates/SlideEditor.tsx",
-      "bytes": 7967,
-      "sha256": "948c24d8d0e8a6e092793551bf7c8ceabe791089f9dd2b5f7ccc6f9af5c9ca8c"
+      "path": "apps/web/local-designer.mts",
+      "bytes": 2787,
+      "sha256": "ff7bc868ad151686f2c196acd1eff940b35a380b0fcdc481fcb1cab6061efeba"
     },
     {
-      "path": "UI/client/src/templates/SpecEditor.tsx",
-      "bytes": 9435,
-      "sha256": "e42eb27b3a31fdda3767e9a029d1f0a0107e068b4778289a17b0c725f341e151"
+      "path": "apps/web/local-obs-demo.mts",
+      "bytes": 16649,
+      "sha256": "f1b3bea9f9fbf094e0b57060f2091aa6b4d62fe43a5f3925d63256b459ddcc80"
     },
     {
-      "path": "UI/client/src/templates/TemplateLibrary.tsx",
-      "bytes": 9933,
-      "sha256": "6ab4f2883713f6a4dfedf528697854148cd6f3cb2c5ae30babd6d02a00475c82"
+      "path": "apps/web/local-obs-demo.test.mts",
+      "bytes": 5025,
+      "sha256": "64afd9b6992c0b1d03d63803fffcde1cefec19f37f2536a24d3d502d49dca321"
     },
     {
-      "path": "UI/client/src/templates/TemplatesPage.tsx",
-      "bytes": 18734,
-      "sha256": "2c2ab90b90e0252ed108158bcd162a2ee715cd20c018da2e85ae24a4679ef113"
+      "path": "apps/web/local-obs-store.mts",
+      "bytes": 29634,
+      "sha256": "2198d73ecc71ecd65b0c81b4047269c4701f8aaf3efebdbf9025f4e4f219b48f"
     },
     {
-      "path": "UI/client/src/templates/revise.test.tsx",
-      "bytes": 5156,
-      "sha256": "100d7dcf7c00d419bd1599ad873441b47f5f7d5f055712f7465bef9e3b4fb4c0"
+      "path": "apps/web/local-session.mts",
+      "bytes": 8613,
+      "sha256": "404eddb9f3a42a93e5b6b0bbf83f7279b7b7b32ec7f320f6588548c58e67e837"
     },
     {
-      "path": "UI/client/src/templates/specEdit.test.ts",
-      "bytes": 2460,
-      "sha256": "16b5fcbb0d43c06ff5c385c749d2f4ddf8ec117482ebd8d6e5dac4d21c5c57b0"
+      "path": "apps/web/package.json",
+      "bytes": 1160,
+      "sha256": "6d75ca8fbce9cf94904b5f540ea816fa683a1d8ce753e20a2039435686c33f88"
     },
     {
-      "path": "UI/client/src/templates/specEdit.ts",
-      "bytes": 4863,
-      "sha256": "eacf3f0ff17b62e2f4c824d0df6abb0ec1988f6531372c52026909547e1a19df"
+      "path": "apps/web/playwright.creator.config.ts",
+      "bytes": 447,
+      "sha256": "1ba330304ef7c175835cf6414003e3a16db463f921fd4930c10bf984c466db30"
     },
     {
-      "path": "UI/client/src/templates/templates.css",
-      "bytes": 2832,
-      "sha256": "22d6863ce90e1578bc5fadddea3d6c07b72fee8ac6cde0f8880df2070de3bd4c"
+      "path": "apps/web/public/billing/index.html",
+      "bytes": 2130,
+      "sha256": "f2d4adac59ba1127307c9dd9836e121f7cb07dd6769ba15807dd2cde50a3e457"
     },
     {
-      "path": "UI/package-lock.json",
-      "bytes": 93040,
-      "sha256": "434a21e240e9b727ee201dfa0230c74f8a62dd80564a4e02103ba3fdd43d8190"
+      "path": "apps/web/public/index.html",
+      "bytes": 6808,
+      "sha256": "7a5dfcc0c9f8d0fac1776e1f604859e48ead66a59bb1aa690449e7b97493108d"
     },
     {
-      "path": "UI/package.json",
-      "bytes": 1094,
-      "sha256": "80f7c6ebef996ba1f2ee85eba688acc2ed708ca6941a48ea3b797a92dd12ed63"
+      "path": "apps/web/public/landing.css",
+      "bytes": 7619,
+      "sha256": "75dbafde969e2cca36bd823f1192a774709167e235f7697862e1c9ea2e2d0ceb"
     },
     {
-      "path": "UI/tsconfig.client-react.json",
-      "bytes": 357,
-      "sha256": "778fa6530aeef2e13d1887ac6052c0f056e553830eb1c824d4cf64a6a395b171"
+      "path": "apps/web/public/landing.js",
+      "bytes": 2048,
+      "sha256": "414ebc7f3857b921f5d551bffd49e30c7d7e7b0a1b36ea78571eefb1df12c3a8"
     },
     {
-      "path": "UI/vite.config.ts",
-      "bytes": 600,
-      "sha256": "b39c31e795d4f7f457af08c3572a6db7568ed7bd7b9bc902051673216a0a9057"
+      "path": "apps/web/public/signup/index.html",
+      "bytes": 5848,
+      "sha256": "673c7a4fbcc4f87648066bc990c21276005deb601fec7c8bcd01108e606fe5c1"
+    },
+    {
+      "path": "apps/web/requirements-designer.txt",
+      "bytes": 42,
+      "sha256": "95dafc2f459ba5cff88bf7fb37a8cc31b89bc8ec824e720160fd9807d755f09d"
+    },
+    {
+      "path": "apps/web/runtime-target.d.mts",
+      "bytes": 197,
+      "sha256": "741bf2cd305ae92be31c0215daa5faa4c6a31a4d774997bbc679cec39b188ec2"
+    },
+    {
+      "path": "apps/web/runtime-target.mts",
+      "bytes": 762,
+      "sha256": "6cfc78a7f83a097da5d0a4822f4153404974f20eca3d5afcca787a96a83f5592"
+    },
+    {
+      "path": "apps/web/runtime-target.test.mts",
+      "bytes": 1029,
+      "sha256": "92165d0bea493d81e1e4fcd261cfbe34a308e2ee25f7ae6821e94cb90fb1360b"
+    },
+    {
+      "path": "apps/web/scripts/obs-functional-check.mjs",
+      "bytes": 6588,
+      "sha256": "9a9684c6efc913d3a42f2c0f63c3a26c60f811b29f0d470a1ec10ad9209d48d2"
+    },
+    {
+      "path": "apps/web/tsconfig.client-react.json",
+      "bytes": 540,
+      "sha256": "31cb163c16fcea88bbe53e50ccf4388381ab3c9adf50398b50c3e1e818297865"
+    },
+    {
+      "path": "apps/web/vite.config.ts",
+      "bytes": 5479,
+      "sha256": "813fa14cf89ddd8d708997a61fa3e0871c339d6c5e4aeefa42eca1ef5275e967"
+    },
+    {
+      "path": "apps/web/workflow-assist.mts",
+      "bytes": 14470,
+      "sha256": "6a7cfb124a6b3523922a6a9820d7bd0d15c2aeed4725f8908e122b9fcb56a9fa"
+    },
+    {
+      "path": "apps/web/workflow-assist.test.mts",
+      "bytes": 7034,
+      "sha256": "f3a0e4b476677e341e6e0001e56727f319f67abd4b72a3f400e7595f23278aca"
+    },
+    {
+      "path": "docs/authentication.md",
+      "bytes": 4442,
+      "sha256": "21f1ce6a8f2628d1b11d43fbead527098784402645ce8abdeec8f790e00b252f"
+    },
+    {
+      "path": "docs/providers.md",
+      "bytes": 4430,
+      "sha256": "74277869e51b40c730b8446e7dceb1b8912ffd425b4ab4599c7dd711da8ce832"
+    },
+    {
+      "path": "docs/quickstart.md",
+      "bytes": 1152,
+      "sha256": "553a9b02c2c72f7cbb968be95ef12fb0825552ca1034f12d794d6b3be3136924"
+    },
+    {
+      "path": "docs/staging-authz-deploy.md",
+      "bytes": 13117,
+      "sha256": "b749ccd0822478b286ca71549264557cb820c9f6e2e5c2da38611a782883dbda"
+    },
+    {
+      "path": "docs/workflows.md",
+      "bytes": 718,
+      "sha256": "59f78605933fe9a01011207a4bc1c79b13348945dd680e47d0dc72caa8e56ed6"
+    },
+    {
+      "path": "examples/custom-workflow/README.md",
+      "bytes": 459,
+      "sha256": "e22c735753ecc2ddfb40989675e2995ad0be75a33b391247b55c11d5a9cd6a12"
+    },
+    {
+      "path": "examples/custom-workflow/inputs.json",
+      "bytes": 68,
+      "sha256": "c4565ebfb24cb46d1fb2c07ef529ba1ff514983a97cf78c8f4b74aabf772d12d"
+    },
+    {
+      "path": "examples/hello-world/README.md",
+      "bytes": 527,
+      "sha256": "90858ce4eba0c5474ae6b2ee17d68145ad00e5226708070c65b8d64774247d6f"
+    },
+    {
+      "path": "examples/hello-world/inputs.json",
+      "bytes": 22,
+      "sha256": "c48c2ef4bdd454a5f70cdb30983ea7c4cff155577980f33415af3b8d296762c8"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 96271,
+      "sha256": "d86a4f478d8235f954d1e86ec574b8e19cb352fcfbca8924a3df0b0ebd8bd369"
     },
     {
       "path": "package.json",
-      "bytes": 366,
-      "sha256": "1826181f9924b9bf034d41edb14985e1eeb8f0f8d18b6ad3e6d64d03344d56d6"
+      "bytes": 1430,
+      "sha256": "1a34749c78f4de6f64c5ab4b60f5f36df6f58533c279fe20312582c7f8359356"
+    },
+    {
+      "path": "packages/connector/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "packages/connector/MUSE_PROVIDER.md",
+      "bytes": 5097,
+      "sha256": "6a25386cd35bb53b174f7c6766c9d81962fa173da35e4be98cb0ee49ac288238"
+    },
+    {
+      "path": "packages/connector/NOTICE",
+      "bytes": 562,
+      "sha256": "0d39611c9ae54c6a86335934ace5e3283dd641a47752e4006ef93cc122833098"
+    },
+    {
+      "path": "packages/connector/PROTOCOL.md",
+      "bytes": 7991,
+      "sha256": "2781062d00973cbe3e3606b2778a10e94b1c812bbcfaf7266231e32f747b5fdb"
+    },
+    {
+      "path": "packages/connector/README.md",
+      "bytes": 4429,
+      "sha256": "feb0376ff9c82b4e1c6c663549c146070dd6d1284369b9b85788dcf3bcf7fc1c"
+    },
+    {
+      "path": "packages/connector/SECURITY.md",
+      "bytes": 3413,
+      "sha256": "68b5ad3468951d2b9764025582600974ea368b1bcb2e93fe2441a5dc8102a23c"
+    },
+    {
+      "path": "packages/connector/examples/custom-adapter.mts",
+      "bytes": 3669,
+      "sha256": "4be21b9523cc6711050aea6700056fc2bc33ccab144e67ac381434fc16d5eba3"
+    },
+    {
+      "path": "packages/connector/package.json",
+      "bytes": 1068,
+      "sha256": "5260e186502c1972a3447a9877b387b3ac9ad40986080423e5877062607d1829"
+    },
+    {
+      "path": "packages/connector/scripts/start.ps1",
+      "bytes": 1332,
+      "sha256": "3650f2c127c719e8ef112f2ebe000c117122fd63968083462b06870cd2061067"
+    },
+    {
+      "path": "packages/connector/scripts/start.sh",
+      "bytes": 957,
+      "sha256": "31b6ee5e3c43b5c5747dc3d51b4b6d444221af5b1354011577865d76bc119cce"
+    },
+    {
+      "path": "packages/connector/scripts/stop.ps1",
+      "bytes": 776,
+      "sha256": "28d2f3776f636da534ebe154b18dea0197cf37333dd19048a0b7e68d484c7dc5"
+    },
+    {
+      "path": "packages/connector/scripts/stop.sh",
+      "bytes": 535,
+      "sha256": "8326c65a90279efdf7afab00c5a4af08f7e0771038ba11f30587ed51a91f3bce"
+    },
+    {
+      "path": "packages/connector/src/cli.ts",
+      "bytes": 11121,
+      "sha256": "26198e0baa308011a0fee7852aaefc6f453a4bea4ad3769c3546e0fd3f8a88bc"
+    },
+    {
+      "path": "packages/connector/src/config.ts",
+      "bytes": 7719,
+      "sha256": "dea8e50c53f31e4e93a86aa273afc724536f73150ac7db6f01642f4d2242e4a6"
+    },
+    {
+      "path": "packages/connector/src/connector.ts",
+      "bytes": 10498,
+      "sha256": "2a4f41948c1040fedd5a18805e8b951e0c8b3a3350a24f862a97367b71d27a0c"
+    },
+    {
+      "path": "packages/connector/src/model-catalog.json",
+      "bytes": 1275,
+      "sha256": "f530c5152f33783b272a2c9e0ad9021f9e4c351d8e93bc6947ff2338fa1812b5"
+    },
+    {
+      "path": "packages/connector/src/modelPricing.ts",
+      "bytes": 686,
+      "sha256": "f6801403779cd2c26b0cb1e8575064d8474f5dbca649066650b2cc74ef8ea172"
+    },
+    {
+      "path": "packages/connector/src/protocol.ts",
+      "bytes": 5720,
+      "sha256": "a1654fab960d2629f39df33a5f9b43daa120750e927da51e3a6edddc13d2ae55"
+    },
+    {
+      "path": "packages/connector/src/provider.ts",
+      "bytes": 8330,
+      "sha256": "d40046a2f00e6fb185237f8451f6a61a14e109835aeb4e0197b446fcb1c1b173"
+    },
+    {
+      "path": "packages/connector/src/sdk.ts",
+      "bytes": 716,
+      "sha256": "b76499e8ca1d1ecb16901ccc94d314d073a2f65c45d88d4c9fbe8ba858b381a2"
+    },
+    {
+      "path": "packages/connector/src/trace.ts",
+      "bytes": 885,
+      "sha256": "e5f36a97c552a893ff579fe1d138b8263467a29c0f184e894916da3310e1c8d0"
+    },
+    {
+      "path": "packages/connector/test/fixtures.mts",
+      "bytes": 22765,
+      "sha256": "f19e3064d8345e0d2470d7dcff2725bd1fb030de07d929c1edac33ef26242873"
+    },
+    {
+      "path": "packages/connector/test/model-providers.test.mts",
+      "bytes": 3165,
+      "sha256": "915ae680ac0668c55d4863d250aaf23813a897f32da90df6ad575e273936399c"
+    },
+    {
+      "path": "packages/connector/test/test_connector_protocol.mts",
+      "bytes": 22422,
+      "sha256": "9ac853de4018be67938a8a1a6860bd3de4e7ac8c0a6dabb12bfdf31c283efce5"
+    },
+    {
+      "path": "packages/connector/tsconfig.json",
+      "bytes": 377,
+      "sha256": "6af935e61250577669a587db00c1b18a9515e8fcb072b5345160b2b7c1cbb63e"
+    },
+    {
+      "path": "packages/sdk/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "packages/sdk/README.md",
+      "bytes": 1556,
+      "sha256": "2e19c767dde54d7cb260ac9f42d6c91f116e8ef91986e37e87f7a28a24f26e05"
     },
     {
       "path": "packages/sdk/contracts.ts",
-      "bytes": 5248,
-      "sha256": "4a563c77b506e3fea64e8a67dd7f4f2cb31d7e5b4a52e7735817e39890c966f5"
+      "bytes": 45,
+      "sha256": "00d2dc4e92d4f8f96e579c7d8811038f060f577151700a38cfafea80ccf1a41c"
     },
     {
-      "path": "packages/sdk/index.d.ts",
-      "bytes": 612,
-      "sha256": "d640e585f5b87957b1184d598bfeb4b0d72955928020c80bbbee9e62478121e9"
+      "path": "packages/sdk/index.test.ts",
+      "bytes": 2334,
+      "sha256": "c8b3c04608b7170d8573893b66473d50a1b696b82620a0052f197f63279862bb"
     },
     {
-      "path": "packages/sdk/index.js",
-      "bytes": 1136,
-      "sha256": "05e82b6404e38fa23c05ebf0bc72e0a8e6f4994b59495e5d78e598b354d1153f"
-    },
-    {
-      "path": "packages/sdk/index.test.js",
-      "bytes": 973,
-      "sha256": "96fe420f2b10fb437467b626a3c0ebe741afee5b4f80b0525bca1d4b3ac1496b"
+      "path": "packages/sdk/index.ts",
+      "bytes": 5126,
+      "sha256": "eb26f421672287ab78d8d927b513b24fe40df08527a8f55214bdf0fd1e4dc548"
     },
     {
       "path": "packages/sdk/package.json",
-      "bytes": 233,
-      "sha256": "6b61e94cccb1da675b7d77f16c28524b5f01593af5da65bf917bff90727ab294"
+      "bytes": 539,
+      "sha256": "6e287424c8d014f33575c190ab21a1f57ad570e2ececa691892d98ccdcfddf9b"
+    },
+    {
+      "path": "packages/sdk/tsconfig.json",
+      "bytes": 340,
+      "sha256": "76817323d193879cbf22b8168925c7b8d78acdbf4e6eb16d2f3f829c8f00be03"
+    },
+    {
+      "path": "packages/shared-types/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "packages/shared-types/index.ts",
+      "bytes": 9591,
+      "sha256": "d3ac0a6336e4245c327901459be01e4a1ef837f92c3937b40827ef3fe3d3b2e0"
+    },
+    {
+      "path": "packages/shared-types/package.json",
+      "bytes": 221,
+      "sha256": "e455a885378448abfa4a7d5451695a062f53705fbdcf1097c264d9ca7988be61"
+    },
+    {
+      "path": "scripts/staging-authz-gate.mjs",
+      "bytes": 2455,
+      "sha256": "aab92e25d65c61f53ec94eaaa59a1d57aa1562d9642a2982fa56c3fe86e9ef6e"
+    },
+    {
+      "path": "scripts/staging-authz-gate.test.mjs",
+      "bytes": 2667,
+      "sha256": "f311f89350d1979d4f45744858b815f783bd247806a34eb4e2877b23998a1813"
+    },
+    {
+      "path": "scripts/staging-authz-smoke.mjs",
+      "bytes": 3105,
+      "sha256": "3352f4a190dc3c6b8ba50b6789a255600856a3991f7336ab2c9983b8c7229983"
+    },
+    {
+      "path": "tsconfig.migration.json",
+      "bytes": 701,
+      "sha256": "ace2eece7b692a0d71ca50c7fab8af9022baebca86c6ecd6f12ffdf46f89e588"
     }
   ]
 }

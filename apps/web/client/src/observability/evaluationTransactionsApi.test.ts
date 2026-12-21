@@ -169,6 +169,8 @@ it('mode=local uses walkthrough samples only when the response is not OK', async
   expect(rows.length).toBeGreaterThan(0);
   expect(rows[0].provider).toBe('staging-local');
   expect(rows[0].task_id).toBe('staging-walkthrough');
+  await expect(fetchEvaluationTransactions(undefined, { allowWalkthrough: false }))
+    .rejects.toThrow('Workspace session is unavailable.');
 });
 
 it('refuses unsigned account sessions before calling the portal transactions path', async () => {

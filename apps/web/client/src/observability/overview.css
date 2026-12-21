@@ -1,0 +1,13 @@
+.overview-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; color: #526056; font-size: 12px; }
+.overview-notice { padding: 10px 12px; background: #f4e4cf; color: #624321; font-size: 13px; border-radius: 4px; }
+.overview-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 24px; }
+.overview-cards article { padding: 17px; border: 1px solid #d9dcd2; border-radius: 6px; background: white; min-width: 0; }
+.overview-cards h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; }
+.overview-cards strong { display: block; font-size: clamp(18px,2.8vw,30px); letter-spacing: -.045em; overflow-wrap: anywhere; margin-bottom: 8px; }
+.overview-cards small { font-size: 11px; color: #526056; line-height: 1.4; }
+.overview-success { color: #28614e; font-weight: 600; }
+.overview-error, .overview-failed { color: #a12f2c; font-weight: 600; }
+.overview-links { display: flex; flex-wrap: wrap; gap: 22px; padding-top: 20px; font-weight: 600; }
+.overview-links a { color: #276253; }
+@media (max-width: 750px) { .overview-cards {grid-template-columns: repeat(2,minmax(0,1fr));} }
+@media (max-width: 420px) { .overview-cards article {padding: 11px;} .overview-tools {align-items:flex-start;} }

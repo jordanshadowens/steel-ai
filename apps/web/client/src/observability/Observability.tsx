@@ -8,9 +8,11 @@ import { AgentMetrics } from './AgentMetrics';
 import { AgentEvaluations } from './AgentEvaluations';
 import { AuditTrail } from './AuditTrail';
 import { EvaluationMonitor } from './EvaluationMonitor';
+import { Overview } from './Overview';
 import { TrafficLog } from './TrafficLog';
 import { UsageMeter } from './UsageMeter';
 import { ExecutionTimeline, Timestamp, title } from './ExecutionTimeline';
+import { isLocalWalkthrough } from '../cloud/localWalkthrough';
 import { fetchEvaluationTransactions } from './evaluationTransactionsApi';
 import {
   findMatchingTransaction,
@@ -135,7 +137,7 @@ type ObsView =
 
 function currentView(search: URLSearchParams): ObsView {
   if (search.get('run') || search.get('view') === 'workflow-runs') return 'workflow-runs';
-  if (search.get('agent') || search.get('view') === 'executions') return 'executions';
+  if (search.get('agent') || search.get('execution') || search.get('view') === 'execution-history') return 'executions';
   if (search.get('view') === 'fleet' || search.get('view') === 'agents') return 'fleet';
   if (search.get('view') === 'traffic') return 'traffic';
   if (search.get('view') === 'usage') return 'usage';
@@ -143,10 +145,7 @@ function currentView(search: URLSearchParams): ObsView {
   if (search.get('view') === 'metrics') return 'metrics';
   if (search.get('view') === 'evaluations') return 'evaluations';
   if (search.get('view') === 'trail' || search.get('view') === 'audit') return 'trail';
-  // Default to eval monitor so Evaluation nav opens production-adjacent eval first.
-  if (search.get('view') === 'eval-monitor' || search.get('view') === 'transactions' || !search.get('view')) {
-    return 'eval-monitor';
-  }
+  // Agent runs is the default, including existing transactions and executions aliases.
   return 'eval-monitor';
 }
 
@@ -165,6 +164,7 @@ export function Observability() {
   const agent = search.get('agent');
   const selection: AgentSelection | undefined = agent ? {agentId:agent, runId:search.get('execution') ?? undefined} : undefined;
   const view = currentView(search);
+  const overview = !search.get('view') && !search.get('task') && !search.get('run') && !search.get('agent') && !search.get('execution');
   function openWorkflow(id: string) {navigate('observability', new URLSearchParams({run:id}));}
   function openAgent(value: AgentSelection) {
     const query = new URLSearchParams({agent:value.agentId});
@@ -200,10 +200,10 @@ export function Observability() {
   }
   // Grouped tabs from #23 landing UX; find form above keeps #24 production-evidence search.
   const evaluationTabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
-    { id: 'eval-monitor', label: 'Eval monitor', query: new URLSearchParams({ view: 'eval-monitor' }) },
+    { id: 'eval-monitor', label: 'Agent runs', query: new URLSearchParams({ view: 'executions' }) },
     { id: 'evaluations', label: 'Evaluations', query: new URLSearchParams({ view: 'evaluations' }) },
     { id: 'workflow-runs', label: 'Workflow Runs', query: new URLSearchParams({ view: 'workflow-runs' }) },
-    { id: 'executions', label: 'Executions', query: new URLSearchParams({ view: 'executions' }) },
+    { id: 'executions', label: 'Execution history', query: new URLSearchParams({ view: 'execution-history' }) },
   ];
   const productionTabs: { id: ObsView; label: string; query?: URLSearchParams }[] = [
     { id: 'trail', label: 'Audit trail', query: new URLSearchParams({ view: 'trail' }) },
@@ -213,20 +213,37 @@ export function Observability() {
     { id: 'logs', label: 'Logs', query: new URLSearchParams({ view: 'logs' }) },
     { id: 'metrics', label: 'Metrics', query: new URLSearchParams({ view: 'metrics' }) },
   ];
-  return <section id="observability" className="operations" aria-label="Evaluation and Observability">
-    <form className="obs-find" role="search" aria-label="Find production or evaluation activity" onSubmit={event => void findActivity(event)}>
-      <label>Find a run, execution, or task
-        <input
-          value={findQuery}
-          onChange={event => setFindQuery(event.target.value)}
-          placeholder="run ID, execution ID, or task_id"
-          autoComplete="off"
-        />
-      </label>
-      <button type="submit" className="run-link" disabled={finding}>{finding ? 'Finding…' : 'Find'}</button>
-      {findStatus && <p role="status">{findStatus}</p>}
-    </form>
+  const walkthrough = isLocalWalkthrough();
+  const telemetry = view === 'eval-monitor';
+  if (overview) return <Overview />;
+  return <section id="observability" className={'operations' + (telemetry ? ' agent-operations' : '')} aria-label="Evaluation and Observability">
+    <div className="obs-page-heading">
+      <header className="obs-intro">
+        <h1>{telemetry ? 'Agent observability' : 'Evaluation'}</h1>
+        {!telemetry && <p className="obs-lede">
+          Prove runs here — evaluation transactions and production activity in one place. Find by run, execution, or task ID.
+        </p>}
+        {walkthrough && !telemetry && (
+          <p className="obs-walkthrough-note" role="status">
+            Staging walkthrough: views may show sample or stub data. This is not live production telemetry.
+          </p>
+        )}
+      </header>
+      <form className="obs-find" role="search" aria-label="Find production or evaluation activity" onSubmit={event => void findActivity(event)}>
+        <label>Find a run, execution, or task
+          <input
+            value={findQuery}
+            onChange={event => setFindQuery(event.target.value)}
+            placeholder="run ID, execution ID, or task_id"
+            autoComplete="off"
+          />
+        </label>
+        <button type="submit" className="run-link" disabled={finding}>{finding ? 'Finding…' : 'Find'}</button>
+        {findStatus && <p role="status">{findStatus}</p>}
+      </form>
+    </div>
     <nav className="obs-toolbar obs-nav" aria-label="Observability views">
+      <a className="run-link" href={routeHref('observability')}>Overview</a>
       <div className="obs-nav-group" role="group" aria-label="Evaluation">
         {evaluationTabs.map(tab => <button
           key={tab.id}

@@ -1,0 +1,45 @@
+{
+  "taskId": "run-e6e19f51",
+  "task": "control frontend",
+  "date": "2026-12-19",
+  "status": "complete",
+  "branch": "cursor/control-frontend-e6e19f51",
+  "userProblem": "Create workspace jumped from light landing-v2 into a dark navy /signup bridge, breaking brand and visual continuity at conversion.",
+  "proposedSolution": "Control condition: align /signup and /billing static bridges to landing-v2 light industrial tokens and AccountGate patterns without redesigning the landing.",
+  "designDecisions": [
+    "Reuse landing-v2 CSS variables (#e6edf5 plate, #1f6fbf accent, Archivo + Source Sans 3)",
+    "Surface Steel AI brand on the signup bridge",
+    "Add skip link, status region, focus-visible, reduced-motion, 44px CTA",
+    "Keep location.replace('/app/#/signup') behavior and BASIC copy",
+    "Point Sign in to /app/ to match landing nav CTA routing"
+  ],
+  "components": [
+    "apps/web/hosting-redirects/signup/index.html",
+    "apps/web/hosting-redirects/billing/index.html",
+    "apps/web/public/signup/index.html",
+    "apps/web/public/billing/index.html",
+    "apps/web/client/src/landing/landingContent.test.ts"
+  ],
+  "acceptanceCriteria": [
+    "Signup bridge uses light color-scheme and landing-v2 tokens",
+    "Signup bridge keeps redirect to /app/#/signup",
+    "Signup bridge exposes skip link, brand, status, and 44px continue CTA",
+    "Billing bridge remains a readable deep-link hop with status",
+    "Landing content unit tests cover bridge continuity",
+    "No unrelated feature redesign"
+  ],
+  "accessibility": {
+    "labVerified": true,
+    "wcagClaim": "Targeted AA intent on structure/contrast for the bridge; not a full audit pass"
+  },
+  "performance": {
+    "lab": "Static HTML bridge; immediate redirect; no SPA boot on /signup itself",
+    "coreWebVitals": "Not measured with RUM; laboratory only"
+  },
+  "knownLimitations": [
+    "Portal host must republish public/signup and public/billing",
+    "Staging login-off still routes AccountGate to shared walkthrough copy after redirect",
+    "Prior open PR #32 covered the same control intent; this task re-ships against current main with task id run-e6e19f51",
+    "Do not treat as production release recommendation"
+  ]
+}

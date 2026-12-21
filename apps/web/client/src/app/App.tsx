@@ -14,14 +14,31 @@ const RunnerPage = lazy(() => import('../runner/RunnerPage').then(({ RunnerPage 
 const Settings = lazy(() => import('../cloud/Settings').then(({ Settings }) => ({ default: Settings })));
 const Observability = lazy(() => import('../observability/Observability').then(({ Observability }) => ({ default: Observability })));
 const DesignerPage = lazy(() => import('../designer/DesignerPage').then(({ DesignerPage }) => ({ default: DesignerPage })));
+const LearnPage = lazy(() => import('../learning/LearnPage').then(({ LearnPage }) => ({ default: LearnPage })));
+const ModelPrices = lazy(() => import('../learning/ModelPrices').then(({ ModelPrices }) => ({ default: ModelPrices })));
 
-const DESTINATIONS: Array<{ route: Route; label: string; compact?: string }> = [
-  { route: 'creator', label: 'Workflow Creator', compact: 'Creator' },
-  { route: 'runner', label: 'Workflow Runner', compact: 'Runner' },
-  { route: 'designer', label: 'Data Designer', compact: 'Data' },
-  { route: 'observability', label: 'Evaluation', compact: 'Eval' },
-  { route: 'settings', label: 'Settings' },
+const DESTINATIONS: Array<{ route: Route; label: string; short: string; icon: string }> = [
+  { route: 'learn', label: 'Learn', short: 'Learn', icon: 'book' },
+  { route: 'creator', label: 'Workflow Creator', short: 'Build', icon: 'build' },
+  { route: 'runner', label: 'Workflow Runner', short: 'Run', icon: 'play' },
+  { route: 'designer', label: 'Data Designer', short: 'Data', icon: 'data' },
+  { route: 'observability', label: 'Observability', short: 'Observe', icon: 'chart' },
+  { route: 'models', label: 'Model prices', short: 'Models', icon: 'model' },
+  { route: 'settings', label: 'Settings', short: 'Settings', icon: 'settings' },
 ];
+
+function DestinationIcon({ icon }: { icon: string }) {
+  const paths: Record<string, string> = {
+    book: 'M12 5v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v14h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z',
+    build: 'M4 4h7v7H4zM13 13h7v7h-7zM11 7h5v6M7 11v5h6',
+    play: 'M8 4l12 8-12 8z',
+    data: 'M4 5c0-4 16-4 16 0v14c0 4-16 4-16 0zM4 5c0 4 16 4 16 0M4 12c0 4 16 4 16 0',
+    chart: 'M3 3v18h18M7 15l4-6 4 4 5-7',
+    model: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5',
+    settings: 'M4 7h16M4 17h16M8 4v6M16 14v6',
+  };
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[icon]} /></svg>;
+}
 
 function followRoute(event: MouseEvent<HTMLAnchorElement>, route: Route) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -71,17 +88,12 @@ function WorkspaceApp() {
     await signOutAccount();
   }
 
-  return (
-    <div className="shell">
-      <a className="shell-skip" href="#workspace-content" onClick={event => {
-        event.preventDefault();
-        document.getElementById('workspace-content')?.focus();
-      }}>Skip to workspace</a>
-      <header className={import.meta.env.VITE_STEEL_CLOUD === '1' ? 'shell-nav shell-nav-cloud' : 'shell-nav'}>
+  const navigation = (
+    <>
         <div className="shell-identity">
-          <a className="shell-brand" href={routeHref('creator')} onClick={event => followRoute(event, 'creator')}>
+          <a className="shell-brand" aria-label="Steel AI home" href={routeHref('learn')} onClick={event => followRoute(event, 'learn')}>
             <span className="shell-mark" aria-hidden="true"><span /></span>
-            {import.meta.env.VITE_STEEL_CLOUD === '1' ? 'Steel Cloud' : 'Steel AI'}
+            <span className="shell-brand-name">Steel AI</span>
           </a>
           {import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging' && (
             <span className="shell-environment" title="Temporary test data">Staging</span>
@@ -98,15 +110,12 @@ function WorkspaceApp() {
                   : 'shell-link'
               }
               aria-current={route === d.route ? 'page' : undefined}
-              aria-label={d.compact ? d.label : undefined}
+              aria-label={d.label}
+              title={d.label}
               onClick={(event) => followRoute(event, d.route)}
             >
-              {d.compact ? (
-                <>
-                  <span className="shell-link-full">{d.label}</span>
-                  <span className="shell-link-short">{d.compact}</span>
-                </>
-              ) : d.label}
+              <DestinationIcon icon={d.icon} />
+              <span>{d.short}</span>
             </a>
           ))}
         </nav>
@@ -120,9 +129,31 @@ function WorkspaceApp() {
                 Sign out
               </button>
             </>
-          ) : <span className="shell-account">Local workspace</span>}
+          ) : (
+            <span
+              className="shell-account"
+              title={
+                import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging'
+                  ? 'Shared staging walkthrough — login-off; not a private workspace'
+                  : 'Local development workspace'
+              }
+            >
+              {import.meta.env.VITE_STEEL_ENVIRONMENT === 'staging'
+                ? 'Shared walkthrough'
+                : 'Local workspace'}
+            </span>
+          )}
         </div>
-      </header>
+    </>
+  );
+  return (
+    <div className={'shell' + (route === 'creator' ? ' shell-creator' : '')}>
+      <a className="shell-skip" href="#workspace-content" onClick={event => {
+        event.preventDefault();
+        document.getElementById('workspace-content')?.focus();
+      }}>Skip to workspace</a>
+      {route !== 'creator' && <aside className="workspace-sidebar" aria-label="Workspace sidebar">{navigation}</aside>}
+      <div className="shell-workspace">
       {health.isError && (
         <div className="shell-offline" role="alert">
           <span>Can’t reach the Steel server. Saving, starting runs, and approvals are unavailable.</span>
@@ -144,20 +175,23 @@ function WorkspaceApp() {
                 ? 'Workflow Creator'
                 : route === 'runner'
                   ? 'Workflow Runner'
-                  : route === 'observability' ? 'Evaluation and Observability' : route === 'settings' ? 'Settings' : 'Data Designer'
+                  : route === 'observability' ? 'Evaluation and Observability' : route === 'settings' ? 'Settings' : route === 'learn' ? 'Learn' : route === 'models' ? 'Model prices' : 'Data Designer'
             }
           >
             <WorkspaceViewBoundary>
-            {route === 'creator' && <CreatorPage />}
+            {route === 'creator' && <CreatorPage navigation={navigation} />}
             <Suspense fallback={<p role="status">Loading page...</p>}>
               {route === 'runner' && <RunnerPage />}
               {route === 'designer' && <DesignerPage />}
               {route === 'observability' && <Observability />}
               {route === 'settings' && <Settings />}
+              {route === 'learn' && <LearnPage />}
+              {route === 'models' && <ModelPrices />}
             </Suspense>
             </WorkspaceViewBoundary>
           </div>
       </main>
+      </div>
     </div>
   );
 }

@@ -35,3 +35,5 @@ npm run dev
 ```
 
 Open the `/app/` URL printed in your terminal and sign in.
+
+Open **Learn** in the sidebar for the client intake starter. Connect your model in Settings before moving to a model-powered workflow. See [provider setup](providers.md) for Gemini, GPT, Claude, Meta Llama and self-hosted inference.

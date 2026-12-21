@@ -1,249 +1,78 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Steel AI — AI workflow workspace for operators</title>
-    <meta
-      name="description"
-      content="Author workflows, design data, run with approvals, and evaluate results in one hosted workspace. Bring your own model provider. Start free."
-    />
-    <link rel="canonical" href="/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/landing.css" />
-  </head>
-  <body class="landing-v2">
-    <a class="skip-link" href="#main">Skip to content</a>
-
-    <header class="site-nav">
-      <a class="brand" href="/" aria-label="Steel AI home">
-        <span class="brand-mark" aria-hidden="true"><span></span></span>
-        <span class="brand-name">Steel AI</span>
-      </a>
-      <nav class="site-links" aria-label="Primary">
-        <a href="#how-it-works">Product</a>
-        <a href="#pricing">Pricing</a>
-        <a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a>
-        <a class="nav-signin" data-cta="signin" href="/app/">Sign in</a>
-      </nav>
-      <a class="btn btn-primary nav-cta" data-cta="primary" href="/signup">Create workspace</a>
-    </header>
-
-    <main id="main">
-      <!--
-        Composition: light steel plate (copy) over a full-bleed product plane.
-        Intentionally not the prior navy two-column SaaS hero.
-      -->
-      <section class="hero" aria-labelledby="hero-brand">
-        <div class="hero-plate">
-          <p class="hero-brand" id="hero-brand">Steel AI</p>
-          <h1 id="hero-title">AI workflows you can author, run, and prove.</h1>
-          <p class="hero-sub">
-            One workspace for workflow graphs, data models, approved runs, and evaluation — plus scoped keys for the agents and CLI that call them.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" data-cta="primary" href="/signup">Create workspace</a>
-            <a class="btn btn-secondary" href="#how-it-works">See how it works</a>
-          </div>
-          <p class="hero-note">Free BASIC plan · Upgrade to Developer when you need full observability</p>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Learn to build your first client AI agent, test workflows, and compare model costs with Steel AI." />
+  <title>Steel AI — Learn to build client-ready agents</title>
+  <link rel="canonical" href="https://steelai.dev/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/landing.css" />
+</head>
+<body class="landing-v2">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="Steel AI home"><span class="brand-mark" aria-hidden="true"><span></span></span>Steel AI</a>
+    <a class="sign-in" data-cta="signin" href="/app/">Sign in →</a>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">For developers building AI for clients</p>
+        <h1>Build your first <em>client-ready agent.</em></h1>
+        <p class="hero-sub">Learn by doing. Create a workflow, run it against a sample client request, and see how much it costs. Start with the model you already know.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" data-cta="primary" href="/signup">Create workspace <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#how-it-works">Explore the first project ↓</a>
         </div>
-
-        <div class="hero-plane" aria-hidden="true">
-          <svg class="hero-plane-art" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" role="img">
-            <defs>
-              <pattern id="steelGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M40 0 H0 V40" fill="none" stroke="#2a3a52" stroke-width="1" />
-              </pattern>
-              <linearGradient id="planeShade" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#0f1724" />
-                <stop offset="55%" stop-color="#162235" />
-                <stop offset="100%" stop-color="#1b2c44" />
-              </linearGradient>
-            </defs>
-            <rect width="1440" height="520" fill="url(#planeShade)" />
-            <rect width="1440" height="520" fill="url(#steelGrid)" opacity="0.55" />
-            <g class="plane-edges" fill="none" stroke="#3d9cf0" stroke-width="3" stroke-linecap="round">
-              <path class="edge edge-a" d="M120 160 C280 160, 320 280, 480 280" />
-              <path class="edge edge-b" d="M640 280 C820 280, 860 150, 1040 150" />
-              <path class="edge edge-c" d="M640 280 C820 280, 880 390, 1080 390" />
-            </g>
-            <g font-family="Source Sans 3, sans-serif">
-              <g transform="translate(80,100)">
-                <rect width="220" height="96" rx="4" fill="#1c2a3d" stroke="#5aa8ef" stroke-width="2" />
-                <text x="22" y="36" fill="#8ec8f5" font-size="14">Trigger</text>
-                <text x="22" y="64" fill="#f4f7fc" font-size="22" font-weight="700">Webhook in</text>
-              </g>
-              <g transform="translate(460,220)">
-                <rect width="220" height="96" rx="4" fill="#1c2a3d" stroke="#5ee0a8" stroke-width="2" />
-                <text x="22" y="36" fill="#8ec8f5" font-size="14">Model</text>
-                <text x="22" y="64" fill="#f4f7fc" font-size="22" font-weight="700">Assist draft</text>
-              </g>
-              <g transform="translate(980,90)">
-                <rect width="200" height="96" rx="4" fill="#1c2a3d" stroke="#7a92b0" stroke-width="2" />
-                <text x="22" y="36" fill="#8ec8f5" font-size="14">Approve</text>
-                <text x="22" y="64" fill="#f4f7fc" font-size="22" font-weight="700">Human gate</text>
-              </g>
-              <g transform="translate(1020,330)">
-                <rect width="200" height="96" rx="4" fill="#1c2a3d" stroke="#7a92b0" stroke-width="2" />
-                <text x="22" y="36" fill="#8ec8f5" font-size="14">Eval</text>
-                <text x="22" y="64" fill="#f4f7fc" font-size="22" font-weight="700">Monitor</text>
-              </g>
-            </g>
-            <text x="48" y="48" fill="#9ad7fc" font-family="Archivo, sans-serif" font-size="18" font-weight="600" letter-spacing="0.12em">WORKFLOW CREATOR</text>
-          </svg>
-        </div>
-      </section>
-
-      <section class="band how" id="how-it-works" aria-labelledby="how-title">
-        <div class="band-inner">
-          <h2 id="how-title">From blank canvas to a run you can inspect</h2>
-          <ol class="steps">
-            <li>
-              <span class="step-index">01</span>
-              <div>
-                <h3>Author</h3>
-                <p>Design steps in Workflow Creator; use AI Assist when you want a draft.</p>
-              </div>
-            </li>
-            <li>
-              <span class="step-index">02</span>
-              <div>
-                <h3>Shape data</h3>
-                <p>Define types and records in Data Designer so runs have structure.</p>
-              </div>
-            </li>
-            <li>
-              <span class="step-index">03</span>
-              <div>
-                <h3>Execute</h3>
-                <p>Launch in Workflow Runner, supply inputs, handle approvals when a run waits.</p>
-              </div>
-            </li>
-            <li>
-              <span class="step-index">04</span>
-              <div>
-                <h3>Evaluate</h3>
-                <p>Open Evaluation and Observability — traces, usage, and the evaluation monitor.</p>
-              </div>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="band features" aria-labelledby="features-title">
-        <div class="band-inner">
-          <h2 id="features-title">Launch surfaces in one shell</h2>
-          <p class="band-sub">Deep links open the real product. Staging walkthrough may skip login; production still requires an account.</p>
-          <div class="feature-list">
-            <a class="feature-row" id="creator" data-cta="surface" data-surface="creator" href="/app/">
-              <h3>Compose workflows on a live graph</h3>
-              <p>Palette, inspector, versions, and AI Assist in one creator — not a pile of disconnected prompts.</p>
-              <span>Open Workflow Creator</span>
-            </a>
-            <a class="feature-row" id="runner" data-cta="surface" data-surface="runner" href="/app/#/runner">
-              <h3>Run published workflows with a clear path</h3>
-              <p>Select → inputs → review → execution → results, with history and an approvals inbox when a run needs a human.</p>
-              <span>Open Workflow Runner</span>
-            </a>
-            <a class="feature-row" id="designer" data-cta="surface" data-surface="designer" href="/app/#/designer">
-              <h3>Design the data your workflows depend on</h3>
-              <p>Types, fields, and records live beside the workflows that use them — publish when the model is ready.</p>
-              <span>Open Data Designer</span>
-            </a>
-            <a class="feature-row" id="observability" data-cta="surface" data-surface="observability" href="/app/#/observability?view=eval-monitor">
-              <h3>See what agents and workflows actually did</h3>
-              <p>Evaluation monitor, run evidence, traffic, usage, and audit views so “it worked” is a claim you can check.</p>
-              <span>Open Evaluation</span>
-            </a>
-            <a class="feature-row" id="keys" data-cta="surface" data-surface="tokens" href="/app/#/settings?section=tokens">
-              <h3>Scoped access for agents and integrations</h3>
-              <p>Issue personal access tokens and workflow-scoped developer credentials so machines only run what you allow.</p>
-              <span>Manage API keys</span>
-            </a>
-            <a class="feature-row" id="provider" data-cta="surface" data-surface="ai" href="/app/#/settings?section=ai">
-              <h3>Bring your own model endpoint</h3>
-              <p>Point Steel at an OpenAI-compatible provider for AI Assist and workflow context — your key, your model ID.</p>
-              <span>Connect provider</span>
-            </a>
-            <a class="feature-row" id="database" data-cta="surface" data-surface="database" href="/app/#/settings?section=database">
-              <h3>Workspace storage that fits the job</h3>
-              <p>Start on managed SQLite; connect PostgreSQL when your workspace needs it.</p>
-              <span>Configure database</span>
-            </a>
-            <a class="feature-row" id="signup" data-cta="primary" href="/signup">
-              <h3>Start with an email link</h3>
-              <p>Create your workspace account and open the shell — no credit card required on BASIC.</p>
-              <span>Create workspace</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section class="band trust" aria-labelledby="trust-title">
-        <div class="band-inner">
-          <h2 id="trust-title">Control without a second console</h2>
-          <ul class="trust-list">
-            <li>Scoped keys expire and never outlive the account that issued them.</li>
-            <li>Handle pending approvals before the run continues.</li>
-            <li>Platform Observability and detailed execution logs ship with Developer.</li>
-            <li>Bring your own OpenAI-compatible provider — your key, your model ID.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="band pricing" id="pricing" aria-labelledby="pricing-title">
-        <div class="band-inner">
-          <h2 id="pricing-title">Simple workspace plans</h2>
-          <div class="plan-grid">
-            <article class="plan">
-              <h3>BASIC</h3>
-              <p class="plan-price">Free</p>
-              <p>Workflow authoring and execution, scoped agent tokens, managed SQLite and custom database connections, 1 GiB storage.</p>
-              <a class="btn btn-primary" data-cta="primary" href="/signup">Get started on BASIC</a>
-            </article>
-            <article class="plan plan-featured">
-              <h3>Developer</h3>
-              <p class="plan-price">$29.99<span>/mo</span></p>
-              <p>Higher storage and API allowances, Platform Observability and detailed execution logs.</p>
-              <a class="btn btn-primary" data-cta="billing" href="/billing">Create your account</a>
-            </article>
-          </div>
-          <p class="plan-footnote">Usage warnings at 80% and 95%. Automatic overage billing is disabled.</p>
-        </div>
-      </section>
-
-      <section class="band final" aria-labelledby="final-title">
-        <div class="band-inner final-inner">
-          <p class="final-brand">Steel AI</p>
-          <h2 id="final-title">Open a workspace. Ship a workflow you can trust.</h2>
-          <div class="hero-actions">
-            <a class="btn btn-primary" data-cta="primary" href="/signup">Create workspace</a>
-            <a class="btn btn-secondary" data-cta="signin" href="/app/">Sign in</a>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <p><strong>Steel AI</strong> — AI workflow workspace for operators</p>
-        <nav aria-label="Footer">
-          <a href="#pricing">Pricing</a>
-          <a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Documentation</a>
-          <a data-cta="signin" href="/app/">Sign in</a>
-        </nav>
+        <p class="hero-note">Free to start · Bring your own model API key</p>
       </div>
-    </footer>
-
-    <div class="mobile-cta" role="region" aria-label="Create workspace">
-      <a class="btn btn-primary" data-cta="primary" href="/signup">Create workspace</a>
-    </div>
-
-    <script src="/landing.js" defer></script>
-  </body>
+      <div class="exercise" aria-label="Example client intake project">
+        <div class="exercise-head"><span>Practice project</span><span class="exercise-tag">Client intake</span></div>
+        <div class="exercise-body">
+          <div class="exercise-step"><span>01</span><div><h3>Receive a request</h3><p>“We need help triaging support tickets.”</p></div></div>
+          <div class="exercise-step"><span>02</span><div><h3>Give the agent an instruction</h3><p>Summarize the need, flag urgency, propose a next step.</p></div></div>
+          <div class="exercise-step"><span>03</span><div><h3>Review the result</h3><p>Request summarized. Next step: define ticket priority rules.</p></div></div>
+          <div class="exercise-result">
+            <div><small>Input</small><strong>1,000</strong><span>tokens</span></div>
+            <div><small>Output</small><strong>250</strong><span>tokens</span></div>
+            <div><small>Estimate</small><strong>$0.0019</strong><span>GPT-5.4 mini</span></div>
+          </div>
+          <p class="exercise-caption">Illustrative practice examples and standard token price estimates.</p>
+        </div>
+        <a href="/app/#/learn" class="exercise-link" data-cta="surface" data-surface="learn">Start the guided lesson <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="section" id="how-it-works">
+      <div class="section-heading"><h2>Learn a workflow, step by step.</h2><p>A complete path from a first experiment to an agent you can share with a client.</p></div>
+      <ol class="lesson-list">
+        <li><span class="lesson-count">01</span><div><h3>Connect a model</h3><p>Use Gemini, GPT, Claude, Meta Llama, or your own inference endpoint. Test the connection before building.</p><a data-surface="ai" data-cta="surface" href="/app/#/settings?section=ai">Connect a provider →</a></div></li>
+        <li><span class="lesson-count">02</span><div><h3>Build the workflow</h3><p>Give the agent a clear input, instructions, and output. Start from a guided project and adjust it to your client's task.</p><a data-surface="learn" data-cta="surface" href="/app/#/learn">Open the learning guide →</a></div></li>
+        <li><span class="lesson-count">03</span><div><h3>Test, troubleshoot, and improve</h3><p>Run an example, inspect failures, check input and output tokens, and see latency and estimated model cost.</p><a data-surface="observability" data-cta="surface" href="/app/#/observability">Open observability →</a></div></li>
+      </ol>
+    </section>
+    <section class="cost-band">
+      <div class="cost-copy"><p class="eyebrow">Before you quote a project</p><h2>Know the cost of a run.</h2><p>Compare the same workload across model families. Adjust token counts and monthly volume to plan a client's operating costs.</p><a class="btn btn-light" href="/app/#/models">Open the model price calculator →</a></div>
+      <div class="cost-list">
+        <p>Model families</p><div><span>Google</span><strong>Gemini</strong></div><div><span>OpenAI</span><strong>GPT</strong></div><div><span>Anthropic</span><strong>Claude</strong></div><div><span>Meta / DeepInfra</span><strong>Llama</strong></div>
+      </div>
+    </section>
+    <section class="section project-links">
+      <div><h2>Take it to your own code.</h2><p>Use an expiring workflow token to run published agents from your apps, and explore the public TypeScript SDK and connector.</p></div>
+      <div><a href="https://github.com/jordanshadowens/steel-ai">Public repository ↗</a><a href="https://github.com/jordanshadowens/steel-ai/blob/main/docs/quickstart.md">Developer quickstart ↗</a><a href="/app/#/learn?guide=providers">Provider and self-hosting guide ↗</a></div>
+    </section>
+    <section class="section pricing" id="pricing">
+      <div class="section-heading"><h2>Start free. Upgrade when you need more.</h2><p>Model providers bill your inference separately. Steel plans cover your workspace.</p></div>
+      <div class="plans">
+        <article class="plan"><h3>BASIC</h3><p class="plan-price">Free</p><p>5,000 standard API requests per month, 60 workspace requests per minute, 1 GiB storage, and workflow tools.</p><a class="btn btn-secondary" data-cta="primary" href="/signup">Create workspace</a></article>
+        <article class="plan developer"><h3>Developer</h3><p class="plan-price">$29.99<span>/month</span></p><p>100,000 standard workspace API requests per month, more storage, detailed observability and execution logs.</p><a class="btn btn-primary" data-cta="billing" href="/billing">View billing</a></article>
+      </div>
+      <p class="plan-footnote">Usage warnings at 80% and 95%. Automatic overage billing is disabled.</p>
+    </section>
+  </main>
+  <footer><a class="brand" href="/">Steel AI</a><div><a href="#how-it-works">Learn</a><a href="#pricing">Plans</a><a href="https://github.com/jordanshadowens/steel-ai">GitHub</a></div></footer>
+  <script src="/landing.js" defer></script>
+</body>
 </html>

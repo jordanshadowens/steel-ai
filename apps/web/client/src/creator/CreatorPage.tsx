@@ -14,7 +14,7 @@ import {
   undo,
   updateDraft,
 } from '../store/workflowEditor';
-import { END_NODE_ID, blankDefinition, withPositions, workflowCheckKey } from './adapter';
+import { END_NODE_ID, blankDefinition, clientIntakeDefinition, withPositions, workflowCheckKey } from './adapter';
 import { CommandBar } from './CommandBar';
 import type { ValidationReport } from './CommandBar';
 import { GraphCanvas, graphViewPadding } from './GraphCanvas';
@@ -28,7 +28,11 @@ import { useListSkillsQuery } from '../api/steelApi';
 import { findStep } from './stepConfigs';
 import { runPreflight } from './preflight';
 import type { PreflightIssue } from './preflight';
+import { WorkflowRunProvider, useWorkflowRun } from './workflowRun';
+import { StudioNav, StudioSectionView } from './StudioNav';
+import { TestRunPanel } from './TestRunPanel';
 import './creator.css';
+import './studio.css';
 
 const LibraryPanel = lazy(() => import('./LibraryPanel').then(
   ({ LibraryPanel }) => ({ default: LibraryPanel }),
@@ -53,18 +57,20 @@ function UnavailableLibrary({ onClose }: { onClose: () => void }) {
 
 // Full-screen Creator: the canvas is the base layer; the command bar sits
 // above it and every utility overlays it. No document-level scrolling.
-export function CreatorPage() {
+export function CreatorPage({ navigation }: { navigation?: React.ReactNode }) {
   const [noticeTarget, setNoticeTarget] = useState<HTMLDivElement | null>(null);
   return (
     <NoticeProvider target={noticeTarget}>
-      <ReactFlowProvider>
-        <CreatorWorkspace setNoticeTarget={setNoticeTarget} />
-      </ReactFlowProvider>
+      <WorkflowRunProvider>
+        <ReactFlowProvider>
+          <CreatorWorkspace setNoticeTarget={setNoticeTarget} navigation={navigation} />
+        </ReactFlowProvider>
+      </WorkflowRunProvider>
     </NoticeProvider>
   );
 }
 
-function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLDivElement | null) => void }) {
+function CreatorWorkspace({ setNoticeTarget, navigation }: { setNoticeTarget: (target: HTMLDivElement | null) => void; navigation?: React.ReactNode }) {
   const dispatch = useAppDispatch();
   const flow = useReactFlow();
   const canvas = useRef<HTMLDivElement>(null);
@@ -286,6 +292,40 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
     needsSetup,
   ]);
 
+  const { section, testRunOpen } = useWorkflowRun();
+  const orchestrating = section === 'orchestrate';
+
+  // Opening Test Run puts a panel over the canvas. Fit the workflow into the
+  // part of the canvas that stays visible so every step remains in view beside
+  // the run. Closing the panel restores the view from before Test Run opened.
+  const testRunWasOpen = useRef(testRunOpen);
+  const viewportBeforeTestRun = useRef<ReturnType<typeof flow.getViewport> | null>(null);
+  useEffect(() => {
+    if (testRunWasOpen.current === testRunOpen) return;
+    testRunWasOpen.current = testRunOpen;
+    if (!draft) return;
+    if (testRunOpen) viewportBeforeTestRun.current = flow.getViewport();
+    const restore = testRunOpen ? null : viewportBeforeTestRun.current;
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => {
+        if (restore) {
+          void flow.setViewport(restore, { duration: 180 });
+          return;
+        }
+        void flow.fitView({
+          padding: graphViewPadding(canvas.current),
+          maxZoom: 1,
+          duration: 180,
+        });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
+  }, [testRunOpen, draft, flow]);
+
   const inspectorVisible =
     panel === 'inspector' ||
     panel === 'settings' ||
@@ -339,8 +379,10 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
   }
 
   return (
-    <div className="creator">
-      {draft && (
+    <div className="creator studio-shell">
+      <StudioNav navigation={navigation} />
+      <div className="studio-main">
+      {draft && orchestrating && (
         <CommandBar
           key={openSequence}
           assistDockRef={setAssistDock}
@@ -358,7 +400,8 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
           }}
         />
       )}
-      <div className="creator-canvas" ref={attachCanvas} {...(needsSetup ? {} : drop)}>
+      {!orchestrating && <StudioSectionView />}
+      <div className="creator-canvas" ref={attachCanvas} hidden={!orchestrating} {...(needsSetup || !orchestrating ? {} : drop)}>
         {draft ? (
           needsSetup ? (
             <div className="canvas-empty setup-message">
@@ -377,7 +420,20 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
           <div className="canvas-empty creator-start">
             <div className="creator-start-card">
               <h1>Workflow Creator</h1>
+              <p className="creator-start-guide">
+                Create a workflow or open one you saved. Add steps on the canvas, select a step to edit it, then use Test Run to see the response and estimated cost.
+              </p>
+              <ol className="creator-start-steps">
+                <li>Set up the workflow.</li>
+                <li>Add inputs and steps.</li>
+                <li>Test the run and check its cost.</li>
+              </ol>
               <div className="creator-start-actions">
+                {routeSearch().get('lesson') === 'client-intake' && (
+                  <button type="button" className="btn btn-primary" onClick={() => dispatch(openDefinition({
+                    workflowId: '', version: null, status: 'new', definition: clientIntakeDefinition(),
+                  }))}>Use client intake starter</button>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -430,6 +486,7 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
           onGoToInput={openSettings}
           onGoToOutput={(name) => goToStep(END_NODE_ID, undefined, name)}
         />
+        {testRunOpen && draft && orchestrating && <TestRunPanel />}
         {issueCount > 0 && !issuesOpen && !needsSetup && (
           <button
             ref={issuesButton}
@@ -440,6 +497,7 @@ function CreatorWorkspace({ setNoticeTarget }: { setNoticeTarget: (target: HTMLD
             Issues ({issueCount})
           </button>
         )}
+      </div>
       </div>
     </div>
   );

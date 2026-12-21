@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const runs = [
@@ -83,9 +83,10 @@ afterEach(() => {
   vi.mocked(loadProductionCatalog).mockReset();
 });
 
-it('finds a known staging task_id and opens Eval monitor with that transaction selected', async () => {
+it('finds a known staging task_id and opens agent runs with that transaction selected', async () => {
   vi.mocked(fetchEvaluationTransactions).mockResolvedValue([stagingTransaction]);
   vi.mocked(loadProductionCatalog).mockResolvedValue({ runs: [], agents: [], traffic: [], usage: [], failedSources: [] });
+  window.history.replaceState(null, '', '/observability?view=eval-monitor');
   render(<Observability />);
 
   fireEvent.change(screen.getByLabelText('Find a run, execution, or task'), {
@@ -93,9 +94,10 @@ it('finds a known staging task_id and opens Eval monitor with that transaction s
   });
   fireEvent.click(screen.getByRole('button', { name: 'Find' }));
 
-  await waitFor(() => expect(screen.getByRole('heading', { name: 'Evaluation transactions' })).toBeTruthy());
-  expect(screen.getByRole('heading', { name: 'cursor · default' })).toBeTruthy();
-  expect(screen.getByText('Inventory staging.')).toBeTruthy();
+  const details = await screen.findByLabelText('Run details');
+  expect(screen.getByRole('heading', { name: 'Agent runs' })).toBeTruthy();
+  expect(within(details).getByRole('heading', { name: 'cursor · default' })).toBeTruthy();
+  expect(within(details).getByText('Inventory staging.')).toBeTruthy();
   expect(window.location.search).toContain('task=run-977d7ffc-infra-inventory-01');
 });
 

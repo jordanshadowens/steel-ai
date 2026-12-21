@@ -256,7 +256,7 @@ export function findObservabilityTarget(
   if (transaction) {
     return {
       view: 'eval-monitor',
-      label: 'Eval monitor · ' + transaction.task_id,
+      label: 'Agent run · ' + transaction.task_id,
       query: new URLSearchParams({
         view: 'eval-monitor',
         task: transaction.task_id,

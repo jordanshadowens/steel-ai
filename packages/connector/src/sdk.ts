@@ -26,5 +26,6 @@ export {
   PROVIDER_KEY_FILE,
 } from './config.ts';
 
-export { chatCompletions, probeProvider } from './provider.ts';
+export { chatCompletions, completeProvider, probeProvider } from './provider.ts';
+export { modelCatalog, estimateModelCost } from './modelPricing.ts';
 export { Connector } from './connector.ts';

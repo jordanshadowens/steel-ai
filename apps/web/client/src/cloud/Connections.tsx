@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { connectionRequest, useConnectionStatus, type ConnectionStatus } from './connectionStatus';
 import { isLocalWalkthrough } from './localWalkthrough';
+import catalog from '../../../../../packages/connector/src/model-catalog.json';
 import './api-keys.css';
 
 type Kind = 'ai' | 'database';
@@ -26,10 +27,10 @@ export function Connections({section}: {section: Kind}) {
     }
     try {
       await connectionRequest('/' + kind, form ? (test ? 'POST' : 'PUT') : 'DELETE', body);
-      if (test) { setNotice('Connection test passed.'); return; }
+      if (test) { setNotice(walkthrough ? 'Walkthrough input accepted. Connect from a private workspace to test a live provider.' : 'Connection test passed.'); return; }
       const secretInput = form?.querySelector<HTMLInputElement>('input[type="password"]');
       if (secretInput) secretInput.value = '';
-      setNotice(form ? 'Connection tested and saved.' : 'Connection disconnected.');
+      setNotice(form ? walkthrough ? 'Walkthrough connection saved.' : 'Connection tested and saved.' : 'Connection disconnected.');
       setStatus(await connectionRequest<ConnectionStatus>());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to manage workspace connections.');
@@ -62,12 +63,25 @@ export function Connections({section}: {section: Kind}) {
         </div>
       </header>
       {status && <form className="workspace-token-form" method="post" onSubmit={event => submit(event, 'ai')} autoComplete="off">
-        <p>A custom provider receives your AI Assist prompts and workflow context.</p>
+        <p>Choose a model provider or enter your own inference endpoint. Your private provider key stays server-side.</p>
+        <label>Provider <select defaultValue={catalog.models.find(row => row.base === ai?.baseUrl && row.model === ai?.model)?.model ?? ''} disabled={busy}
+          onChange={event => {
+            const selected = catalog.models.find(row => row.model === event.target.value);
+            const form = event.currentTarget.form;
+            if (selected && form) {
+              (form.elements.namedItem('baseUrl') as HTMLInputElement).value = selected.base;
+              (form.elements.namedItem('model') as HTMLInputElement).value = selected.model;
+              (form.elements.namedItem('apiKey') as HTMLInputElement).value = '';
+            }
+          }}>
+          <option value="">Custom / self-hosted</option>
+          {catalog.models.map(row => <option key={row.model} value={row.model}>{row.family} · {row.name}</option>)}
+        </select></label>
         <label>Provider URL <input name="baseUrl" type="url" defaultValue={ai?.baseUrl} placeholder="https://provider.example/v1" required maxLength={2048} disabled={busy} /></label>
-        <small>Use a public HTTPS base URL or an OpenAI-compatible Chat Completions endpoint.</small>
+        <small>Hosted inference requires a public HTTPS API base. Anthropic uses its Messages API. Other providers use Chat Completions.</small>
         <label>Model ID <input name="model" defaultValue={ai?.model} required maxLength={256} disabled={busy} /></label>
         <label>API key <input name="apiKey" type="password" autoComplete="new-password" required={!ai} maxLength={2048} disabled={busy} placeholder={ai ? 'Leave blank to keep current' : undefined} /></label>
-        {ai && <small>Leave the API key blank to keep the current secret.</small>}
+        {ai && <small>Leave the API key blank to keep the current secret for the same provider URL.</small>}
         <div className="workspace-setting-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>Test and save</button>
           <button type="submit" className="btn" value="test" disabled={busy}>Test connection</button>

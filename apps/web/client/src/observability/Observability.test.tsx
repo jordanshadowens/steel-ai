@@ -46,6 +46,7 @@ afterEach(() => {
 });
 
 it('keeps production activity views available beside the eval monitor', () => {
+  window.history.replaceState(null, '', '/observability?view=eval-monitor');
   render(<Observability />);
 
   const nav = screen.getByRole('navigation', { name: 'Observability views' });
@@ -55,18 +56,19 @@ it('keeps production activity views available beside the eval monitor', () => {
     'Traffic',
     'Usage',
     'Fleet',
-    'Executions',
+    'Execution history',
     'Workflow Runs',
     'Logs',
     'Metrics',
     'Evaluations',
-    'Eval monitor',
+    'Agent runs',
   ]) {
     expect(screen.getByRole('button', { name: label })).toBeTruthy();
   }
 
   expect(screen.getByRole('search', { name: 'Find production or evaluation activity' })).toBeTruthy();
-  // Default view is eval monitor (#23 landing); find form remains from #24.
+  expect(screen.getByRole('heading', { name: 'Agent observability', level: 1 })).toBeTruthy();
+  // The detailed evaluation view remains available.
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
   expect(screen.getByRole('group', { name: 'Evaluation' })).toBeTruthy();
   expect(screen.getByRole('group', { name: 'Production activity' })).toBeTruthy();
@@ -87,15 +89,22 @@ it('keeps production activity views available beside the eval monitor', () => {
   expect(screen.getByText('Agent evaluations panel')).toBeTruthy();
 });
 
-it('opens the eval monitor from view=transactions and view=eval-monitor query aliases', () => {
+it('opens agent runs from transactions, eval-monitor, and executions query aliases', () => {
   window.history.replaceState(null, '', '/app/#/observability?view=transactions');
   const { unmount } = render(<Observability />);
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Eval monitor' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Agent runs' }).getAttribute('aria-pressed')).toBe('true');
   unmount();
 
   window.history.replaceState(null, '', '/app/#/observability?view=eval-monitor');
-  render(<Observability />);
+  const second = render(<Observability />);
   expect(screen.getByText('Eval monitor panel')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Audit trail' }).getAttribute('aria-pressed')).toBe('false');
+  second.unmount();
+
+  window.history.replaceState(null, '', '/app/#/observability?view=executions');
+  render(<Observability />);
+  expect(screen.getByText('Eval monitor panel')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Execution history' }));
+  expect(screen.getByText('Agent activity panel')).toBeTruthy();
 });

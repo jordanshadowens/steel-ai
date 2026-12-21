@@ -163,6 +163,7 @@ export interface StepNodeData extends Record<string, unknown> {
   typeLabel: string;
   stepType: string;
   ruleCount: number;
+  isStart?: boolean;
 }
 
 // Edge identity never relies on color alone: success is solid, failure is
@@ -197,6 +198,26 @@ export function blankDefinition(): WorkflowDefinition {
       four_eyes: false,
     },
     ui: { positions: {} },
+  };
+}
+
+export function clientIntakeDefinition(): WorkflowDefinition {
+  const definition = blankDefinition();
+  return {
+    ...definition,
+    workflow_id: 'client-intake',
+    name: 'Client intake',
+    objective: 'Turn a fictional prospective client request into a concise project brief for human review.',
+    inputs: [{ name: 'request', type: 'string', required: true }],
+    steps: [
+      { step_id: 'collect', type: 'input_collection' as const, name: 'Client request',
+        config: { fields: ['request'], prompt: 'What does the client need?' }, on_success: 'summarize' },
+      { step_id: 'summarize', type: 'model_reasoning' as const, name: 'Draft the brief',
+        config: { goal: 'Summarize the client request, identify urgency, and suggest one next step. Use only the provided facts.', tools_allowed: [], max_rounds: 1 }, on_success: 'finish' },
+      { step_id: 'finish', type: 'output_composition' as const, name: 'Project brief',
+        config: { mapping: { brief: { from: 'summarize.conclusion' } } }, on_success: 'end' },
+    ],
+    outputs: { brief: { from: 'finish.brief' } },
   };
 }
 
@@ -682,6 +703,7 @@ export function definitionToFlow(
       label: s.name || s.step_id,
       typeLabel: stepTypeLabel(s),
       stepType: s.type,
+      isStart: i === 0,
       ruleCount:
         s.type === 'conditional_routing' &&
         Array.isArray((s.config as Record<string, unknown> | undefined)?.rules)
@@ -694,7 +716,9 @@ export function definitionToFlow(
   nodes.push({
     id: END_NODE_ID,
     type: 'end',
-    position: { x: maxX + 320, y: 60 },
+    // Leave room after the last step for a branch label such as
+    // "Rule 1 or if no rule matches", so the label does not run into Finish.
+    position: { x: maxX + 460, y: 60 },
     data: {},
     draggable: false,
     selected: selectedStepId === END_NODE_ID,
